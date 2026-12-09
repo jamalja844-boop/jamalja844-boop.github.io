@@ -34,32 +34,58 @@ def chunk_text(text: str, max_words: int = 8) -> list[str]:
     return chunks
 
 
+def _speech_clock(segments: list[dict]):
+    """Map a fraction (0..1) of the spoken text to a time, walking only through Whisper's speech segments."""
+    spans = [(float(s["start"]), float(s["end"])) for s in segments if float(s["end"]) > float(s["start"])]
+    total = sum(e - b for b, e in spans)
+
+    def at(frac: float) -> float:
+        left = max(0.0, min(1.0, frac)) * total
+        for b, e in spans:
+            if left <= e - b:
+                return b + left
+            left -= e - b
+        return spans[-1][1]
+
+    return at if total > 0 else None
+
+
 def subtitle_cues(scenes: list[dict]) -> list[tuple[float, float, str]]:
     """scenes: [{start, speech_seconds, narration, segments?}] -> cues.
 
-    Uses Whisper segments when available (exact timing); otherwise distributes text chunks over the
-    measured duration of the narration audio proportionally to their length.
+    The text always comes from the known narration when there is one; Whisper segments, when available,
+    only supply the timing (when speech starts, pauses, when it ends). Whisper's own text is used only for
+    scenes without narration (for example a source video with its own speech). Without segments the text
+    is spread over the measured length of the narration audio.
     """
     cues = []
     for sc in scenes:
         start = sc["start"]
-        if sc.get("segments"):
-            for seg in sc["segments"]:
-                for sub_i, sub in enumerate(chunk_text(seg["text"], 10)):
-                    parts = chunk_text(seg["text"], 10)
-                    span = (seg["end"] - seg["start"]) / len(parts)
-                    cues.append((start + seg["start"] + sub_i * span, start + seg["start"] + (sub_i + 1) * span, sub))
-            continue
         chunks = chunk_text(sc.get("narration", ""))
-        speech = sc.get("speech_seconds") or 0
-        if not chunks or speech <= 0:
+        segments = sc.get("segments") or []
+        if segments and not chunks:
+            for seg in segments:
+                parts = chunk_text(seg["text"], 10)
+                if not parts:
+                    continue
+                span = (seg["end"] - seg["start"]) / len(parts)
+                for i, sub in enumerate(parts):
+                    cues.append((start + seg["start"] + i * span, start + seg["start"] + (i + 1) * span, sub))
+            continue
+        if not chunks:
             continue
         total_chars = sum(len(c) for c in chunks)
-        t = start + 0.15
+        clock = _speech_clock(segments) if segments else None
+        if clock is None:
+            speech = sc.get("speech_seconds") or 0
+            if speech <= 0:
+                continue
+            clock = lambda f, speech=speech: 0.15 + f * speech  # noqa: E731
+        done = 0
         for c in chunks:
-            d = speech * len(c) / total_chars
-            cues.append((t, t + d, c))
-            t += d
+            a, b = clock(done / total_chars), clock((done + len(c)) / total_chars)
+            cues.append((start + a, start + max(b, a + 0.3), c))
+            done += len(c)
     return cues
 
 

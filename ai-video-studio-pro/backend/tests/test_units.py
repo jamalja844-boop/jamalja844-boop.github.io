@@ -47,6 +47,22 @@ def test_subtitles():
     assert cues[0][0] >= 10 and cues[-1][1] <= 12.2
 
 
+def test_subtitles_use_narration_text_with_whisper_timing():
+    narration = "Bijen maken honing in hun nest. Dat is een wonder."
+    garbled = [{"start": 0.5, "end": 2.0, "text": "Bij een markenholing in Den Nist."},
+               {"start": 3.0, "end": 4.0, "text": "Dat is een wonder."}]
+    cues = subtitle_cues([{"start": 10, "narration": narration, "speech_seconds": 5, "segments": garbled}])
+    assert " ".join(c[2] for c in cues) == narration  # the script's text, not Whisper's mishearing
+    assert cues[0][0] == 10.5  # starts when speech starts
+    assert abs(cues[-1][1] - 14.0) < 1e-6  # ends when speech ends
+    assert all(not (12.0 < c[0] < 13.0) for c in cues)  # no cue starts inside the pause
+
+
+def test_subtitles_from_whisper_text_without_narration():
+    cues = subtitle_cues([{"start": 0, "narration": "", "segments": [{"start": 1, "end": 2, "text": "Hallo daar"}]}])
+    assert cues == [(1, 2, "Hallo daar")]
+
+
 def test_licensing(db):
     from datetime import UTC, datetime, timedelta
 

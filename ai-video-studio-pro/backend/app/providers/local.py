@@ -155,6 +155,25 @@ class EspeakProvider(BaseProvider):
         return GenResult(file=out, meta={"non_ai": True})
 
 
+_WHISPER_MODELS: dict[tuple, object] = {}
+
+
+def _decode_audio_16k(path: Path):
+    """Decode any audio/video file to 16 kHz mono float32 samples, as Whisper expects."""
+    import subprocess
+
+    import numpy as np
+
+    from app.config import get_settings
+
+    r = subprocess.run([get_settings().ffmpeg_bin, "-nostdin", "-v", "error", "-i", str(path), "-f", "f32le",
+                        "-ac", "1", "-ar", "16000", "-"], capture_output=True, check=False)
+    if r.returncode != 0:
+        raise ProviderError(f"Audio kon niet worden gelezen: {r.stderr.decode(errors='replace')[-300:]}",
+                            retryable=False)
+    return np.frombuffer(r.stdout, dtype=np.float32)
+
+
 class WhisperLocalProvider(BaseProvider):
     kind = "whisper_local"
     label = "Whisper (faster-whisper, lokaal)"
@@ -178,9 +197,14 @@ class WhisperLocalProvider(BaseProvider):
         p = self.ctx.model_params
 
         def run():
-            model = WhisperModel(self.ctx.model_ref or "small", device=p.get("device", "auto"),
-                                 compute_type=p.get("compute_type", "int8"))
-            segs, _info = model.transcribe(str(req.input_audio), language=req.language or None, vad_filter=True)
+            key = (self.ctx.model_ref or "small", p.get("device", "auto"), p.get("compute_type", "int8"))
+            model = _WHISPER_MODELS.get(key)
+            if model is None:
+                model = _WHISPER_MODELS[key] = WhisperModel(key[0], device=key[1], compute_type=key[2])
+            # Decode with FFmpeg rather than faster-whisper's PyAV path: some PyAV releases reject the
+            # arguments faster-whisper passes, and FFmpeg is a hard dependency of the app anyway.
+            audio = _decode_audio_16k(Path(req.input_audio))
+            segs, _info = model.transcribe(audio, language=req.language or None, vad_filter=True)
             return [{"start": s.start, "end": s.end, "text": s.text.strip()} for s in segs]
 
         segments = await asyncio.to_thread(run)
