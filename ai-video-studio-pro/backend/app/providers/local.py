@@ -111,12 +111,17 @@ class PiperTTSProvider(BaseProvider):
     def _binary(self) -> str | None:
         return self.ctx.config.get("binary") or shutil.which("piper")
 
+    def _voices_dir(self) -> Path:
+        from app.config import get_settings
+
+        return Path(self.ctx.config.get("voices_dir") or get_settings().data_dir / "piper")
+
     async def health(self):
         b = self._binary()
         return {"ok": bool(b), "detail": b or "piper niet gevonden (pip install piper-tts)"}
 
     async def list_models(self):
-        d = Path(self.ctx.config.get("voices_dir", "./data/piper"))
+        d = self._voices_dir()
         return [{"name": p.name, "capability": "tts"} for p in d.glob("*.onnx")] if d.exists() else []
 
     async def generate(self, req: GenRequest) -> GenResult:
@@ -127,7 +132,9 @@ class PiperTTSProvider(BaseProvider):
         voice = req.voice or self.ctx.model_ref
         vpath = Path(voice)
         if not vpath.is_absolute():
-            vpath = Path(self.ctx.config.get("voices_dir", "./data/piper")) / voice
+            vpath = self._voices_dir() / voice
+        if not vpath.exists():
+            raise ProviderError(f"Piper-stem niet gevonden: {vpath}", retryable=False)
         out = req.out_dir / "voice.wav"
         await media.run_cmd([b, "--model", str(vpath), "--output_file", str(out)], stdin=req.prompt.encode())
         return GenResult(file=out)
