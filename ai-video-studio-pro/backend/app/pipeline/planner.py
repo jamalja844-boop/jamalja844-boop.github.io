@@ -151,6 +151,20 @@ def normalize(data: dict, total_seconds: float) -> dict:
     return {"title": data.get("title", ""), "scenes": scenes}
 
 
+def headline(text: str, max_words: int = 6) -> str:
+    """A short on-screen title for a scene: the part before a colon ("Tip 2: ..."), the first sentence if it
+    is short, otherwise its first few words."""
+    text = " ".join(text.split())
+    head, sep, _ = text.partition(":")
+    if sep and 0 < len(head.split()) <= max_words:
+        return head.strip()
+    first = re.split(r"(?<=[.!?])\s+", text, maxsplit=1)[0]
+    words = first.split()
+    if len(words) <= max_words + 2:
+        return first
+    return " ".join(words[:max_words]).rstrip(",;") + "…"
+
+
 def storyboard_from_script(project) -> dict:
     """No LLM configured: split the user's own script into scenes (one paragraph/sentence group per scene)."""
     text = project.script.strip()
@@ -163,7 +177,7 @@ def storyboard_from_script(project) -> dict:
         size = max(1, math.ceil(len(sentences) / n))
         paragraphs = [" ".join(sentences[i:i + size]) for i in range(0, len(sentences), size)]
     per = project.duration_seconds / len(paragraphs)
-    scenes = [{"title": f"Scène {i + 1}", "narration": p, "visual_prompt": f"{project.style}, {p}", "camera": "",
+    scenes = [{"title": headline(p) or f"Scène {i + 1}", "narration": p, "visual_prompt": f"{project.style}, {p}", "camera": "",
                "duration_seconds": round(max(2.0, per), 2)} for i, p in enumerate(paragraphs)]
     return {"title": project.title, "scenes": scenes}
 

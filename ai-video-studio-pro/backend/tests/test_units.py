@@ -85,3 +85,12 @@ def test_settings_accept_empty_and_comma_separated_env(monkeypatch):
     assert Settings().cors_origins == ["http://localhost:5173", "http://localhost:8080"]
     monkeypatch.setenv("AVS_CORS_ORIGINS", "https://a.example/, https://b.example")
     assert Settings().cors_origins == ["https://a.example", "https://b.example"]
+
+
+def test_scene_headlines():
+    from app.pipeline.planner import headline
+
+    assert headline("Tip één: maak je magnetron schoon met water.") == "Tip één"
+    assert headline("Wil je een keuken die straalt? Hier zijn drie tips.") == "Wil je een keuken die straalt?"
+    assert headline("Geen tijd om zelf te poetsen of te boenen in je hele huis vandaag? Wij doen het.") == \
+        "Geen tijd om zelf te poetsen…"

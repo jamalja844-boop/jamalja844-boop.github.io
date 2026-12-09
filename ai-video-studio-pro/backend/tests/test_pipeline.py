@@ -187,6 +187,9 @@ def test_scene_edit_and_regenerate(client, admin):
     p2 = client.get(f"/api/projects/{p['id']}").json()
     assert p2["scenes"][1]["status"] == "done" and p2["scenes"][1]["narration"] == "Nieuwe tekst."
     assert p2["output_file"]
+    # Without an image model the title is drawn on the card, so renaming a scene must redraw its image.
+    s3 = client.patch(f"/api/projects/{p['id']}/scenes/{sc['id']}", json={"title": "Tip 1: magnetron"}).json()
+    assert s3["status"] == "pending" and s3["image_file"] is None and s3["audio_file"]
 
 
 def test_validation(client, admin):

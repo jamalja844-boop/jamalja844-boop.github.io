@@ -58,8 +58,13 @@ class FFmpegProvider(BaseProvider):
         palette = ["0x1e293b", "0x312e81", "0x134e4a", "0x7c2d12", "0x3f3f46", "0x4c1d95"]
         c1 = palette[req.seed % len(palette)]
         text = req.extra.get("card_text") or req.prompt
-        lines = textwrap.wrap(text, width=max(18, req.width // 48))[:6]
-        fs = max(24, req.width // 28)
+        if req.height > req.width:
+            # Portrait (TikTok, Reels, Shorts): fewer, bigger words so the title reads on a phone.
+            lines = textwrap.wrap(text, width=14)[:5]
+            fs = max(24, int(req.width * 0.85 / (14 * 0.58)))
+        else:
+            lines = textwrap.wrap(text, width=max(18, req.width // 48))[:6]
+            fs = max(24, req.width // 28)
         filters = []
         for i, line in enumerate(lines):
             y = f"(h-{len(lines)}*{int(fs * 1.4)})/2+{i}*{int(fs * 1.4)}"

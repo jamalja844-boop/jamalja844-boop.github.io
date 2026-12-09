@@ -131,6 +131,12 @@ def update_project(db: Session, user: User, project: Project, data: dict) -> Pro
     return project
 
 
+def _title_on_image(db: Session, scene: Scene) -> bool:
+    """Without an image or video model the scene title is drawn on the (non-AI) title card."""
+    pipeline = (db.get(Project, scene.project_id).pipeline or {})
+    return not (pipeline.get("image") or pipeline.get("video"))
+
+
 def update_scene(db: Session, user: User, scene: Scene, data: dict) -> Scene:
     if not can_write(user):
         raise Forbidden("Geen schrijfrechten")
@@ -141,6 +147,8 @@ def update_scene(db: Session, user: User, scene: Scene, data: dict) -> Scene:
                 changed_visual = True
             if k == "narration" and scene.narration != v:
                 changed_voice = True
+            if k == "title" and scene.title != v and _title_on_image(db, scene):
+                changed_visual = True
             setattr(scene, k, v)
     if changed_visual or changed_voice:
         scene.status = "pending"
