@@ -2,7 +2,7 @@ import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 
-const NAV = [
+const NAV: { to: string; label: string; end?: boolean }[] = [
   { to: "/", label: "Overzicht", end: true },
   { to: "/projects", label: "Videoprojecten" },
   { to: "/new", label: "Nieuwe video" },
@@ -11,7 +11,7 @@ const NAV = [
   { to: "/gpu", label: "GPU's" },
   { to: "/mcp", label: "MCP" },
 ];
-const ADMIN = [{ to: "/admin", label: "Beheer" }];
+const ADMIN: typeof NAV = [{ to: "/admin", label: "Beheer" }];
 
 export default function Layout() {
   const { user, logout } = useAuth();
