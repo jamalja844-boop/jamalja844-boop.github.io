@@ -1,0 +1,70 @@
+# Start: cp .env.example .env, fill in the secrets, then `docker compose up -d`.
+# Optional GPU services: `docker compose --profile ollama --profile comfyui up -d`
+# (needs an NVIDIA GPU and the NVIDIA container toolkit).
+name: ai-video-studio-pro
+
+x-app: &app
+  image: ${AVS_IMAGE:-ghcr.io/jamalja844-boop/ai-video-studio-pro}:${AVS_VERSION:-latest}
+  build: .
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    AVS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-avs}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-avs}
+  volumes:
+    - ${AVS_DATA_PATH:-./data}/app:/data
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-avs}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-avs}
+    volumes:
+      - ${AVS_DATA_PATH:-./data}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *app
+    ports:
+      - "${AVS_BIND:-127.0.0.1}:${AVS_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ${AVS_DATA_PATH:-./data}/ollama:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+  comfyui:
+    profiles: [comfyui]
+    # There is no official ComfyUI image. Set COMFYUI_IMAGE to an image you trust.
+    image: ${COMFYUI_IMAGE:-yanwk/comfyui-boot:cu128-slim}
+    restart: unless-stopped
+    volumes:
+      - ${AVS_DATA_PATH:-./data}/comfyui:/root
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]

@@ -2,13 +2,14 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="AVS_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="AVS_", env_file=".env", extra="ignore", env_ignore_empty=True)
 
     # Core
     environment: str = "development"
@@ -16,7 +17,20 @@ class Settings(BaseSettings):
     # Used to sign JWTs and to derive the key that encrypts API keys at rest. REQUIRED in production.
     secret_key: str = Field(default="", min_length=0)
     access_token_minutes: int = 60 * 12
-    cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
+    # Comma separated in the environment: AVS_CORS_ORIGINS=https://a.example,https://b.example
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173", "http://localhost:8080"]
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, v):
+        if isinstance(v, str):
+            v = v.strip()
+            if v.startswith("["):
+                import json
+
+                return json.loads(v)
+            return [o.strip().rstrip("/") for o in v.split(",") if o.strip()]
+        return v
 
     # Storage
     data_dir: Path = Path("./data")

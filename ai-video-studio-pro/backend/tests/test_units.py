@@ -59,3 +59,13 @@ def test_licensing(db):
     body = key.split(".")
     with pytest.raises(ValueError):
         licensing.verify(f"{body[0]}.{body[1]}x.{body[2]}", licensing.public_key_pem(db))
+
+
+def test_settings_accept_empty_and_comma_separated_env(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.setenv("AVS_CORS_ORIGINS", "")
+    monkeypatch.setenv("AVS_GITHUB_TOKEN", "")
+    assert Settings().cors_origins == ["http://localhost:5173", "http://localhost:8080"]
+    monkeypatch.setenv("AVS_CORS_ORIGINS", "https://a.example/, https://b.example")
+    assert Settings().cors_origins == ["https://a.example", "https://b.example"]

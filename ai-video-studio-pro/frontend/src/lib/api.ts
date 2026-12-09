@@ -58,8 +58,9 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
 
 export const fmtUsd = (n: number) => `$${(n ?? 0).toFixed(2)}`;
 export const fmtDuration = (s: number) => {
-  const m = Math.floor(s / 60);
-  const r = Math.round(s % 60);
+  const t = Math.round(s);
+  const m = Math.floor(t / 60);
+  const r = t % 60;
   return m ? `${m}:${String(r).padStart(2, "0")} min` : `${r} s`;
 };
 export const fmtDate = (d?: string | null) => (d ? new Date(d).toLocaleString("nl-NL", { dateStyle: "short", timeStyle: "short" }) : "–");
