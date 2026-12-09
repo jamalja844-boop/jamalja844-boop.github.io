@@ -77,7 +77,21 @@ Elke betaalde stap heeft een kostenschatting. Een taak met kosten start alleen a
 
 ## AI-modellen en GPU's
 
-Onder **AI-modellen** voeg je providers toe (Ollama, ComfyUI, Replicate, fal, ElevenLabs, een OpenAI-compatibele server, Anthropic, Piper, Whisper of een eigen HTTP-JSON-dienst) en daarbinnen modellen per functie: tekst, tekst-naar-beeld, tekst-naar-video, beeld-naar-video, video-naar-video, stem, muziek, transcriptie en upscaling. Voor ComfyUI zijn workflows meegeleverd voor FLUX, Wan 2.1 (tekst en beeld naar video), LTX-Video en ESRGAN-upscaling. Ollama-modellen kun je vanuit de app installeren en bijwerken.
+Onder **AI-modellen** voeg je providers toe (Ollama, ComfyUI, Replicate, fal, ElevenLabs, een OpenAI-compatibele server, Anthropic, Piper, Whisper of een eigen HTTP-JSON-dienst) en daarbinnen modellen per functie: tekst, tekst-naar-beeld, tekst-naar-video, beeld-naar-video, video-naar-video, stem, muziek, transcriptie en upscaling. Voor ComfyUI zijn workflows meegeleverd voor FLUX, SDXL-Turbo, Wan 2.1 (tekst en beeld naar video), LTX-Video (tekst en beeld naar video) en ESRGAN-upscaling. Ollama-modellen en Piper-stemmen kun je vanuit de app installeren en bijwerken.
+
+### Laptop met een AMD-chip (bijvoorbeeld Radeon 890M) onder Windows
+
+Docker kan een AMD-videochip onder Windows niet gebruiken. Draai ComfyUI daarom los van Docker, direct op Windows, en laat de app ermee praten:
+
+1. Installeer [ComfyUI Desktop](https://www.comfy.org/download). Sinds versie 0.7.0 kiest het installatieprogramma AMD ROCm vanzelf voor ondersteunde Radeon-GPU's en Ryzen AI-processors.
+2. Zet in ComfyUI bij de serverinstellingen de poort op `8188`, want de studio gebruikt al poort 8000.
+3. Download in ComfyUI de modellen voor de workflows die je wilt gebruiken:
+   - `sd_xl_turbo_1.0_fp16.safetensors` in `models/checkpoints`, voor foto's;
+   - `ltx-video-2b-v0.9.5.safetensors` in `models/checkpoints` en een T5-tekstencoder in `models/text_encoders`, voor beweging.
+4. Voeg in de studio onder **AI-modellen** een ComfyUI-provider toe met het adres `http://host.docker.internal:8188`. Voeg daaronder de modellen toe met de workflows `sdxl_turbo_t2i` (tekst-naar-beeld) en `ltxv_i2v` (beeld-naar-video).
+5. Kies ze per project bij **Beeld** en **Video**.
+
+Gebruik je een kleinere tekstencoder dan `t5xxl_fp16.safetensors`, bijvoorbeeld een fp8-versie, zet dan in de modelparameters `{"overrides": {"text_encoder": "<bestandsnaam>"}}`. Een geïntegreerde chip deelt het werkgeheugen met Windows. Foto's gaan daarom redelijk snel, maar een videoclip kan vele minuten duren.
 
 Onder **GPU's** zie je de hardware van de server, koppel je GPU-servers en zie je welke modellen op welke GPU passen. RunPod-pods start je alleen na een expliciete bevestiging van de kosten; Vast.ai-aanbiedingen kun je vergelijken.
 

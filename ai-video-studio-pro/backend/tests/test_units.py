@@ -2,7 +2,7 @@ import pytest
 
 from app.pipeline.assembler import chunk_text, srt_time, subtitle_cues
 from app.pipeline.planner import extract_json, normalize, target_scene_count
-from app.providers.comfyui import frames_for, load_builtin_workflow
+from app.providers.comfyui import BUILTIN_WORKFLOWS, frames_for, load_builtin_workflow
 from app.providers.templating import fill, json_path
 
 
@@ -14,7 +14,7 @@ def test_template_fill_types_and_defaults():
     assert json_path({"output": [{"url": "u"}]}, "output[0].url") == "u"
 
 
-@pytest.mark.parametrize("name", ["flux_t2i", "wan21_t2v", "wan21_i2v", "ltxv_t2v", "esrgan_upscale_image"])
+@pytest.mark.parametrize("name", sorted(BUILTIN_WORKFLOWS))
 def test_builtin_workflows_are_valid_api_format(name):
     wf = load_builtin_workflow(name)
     for node_id, node in wf.items():

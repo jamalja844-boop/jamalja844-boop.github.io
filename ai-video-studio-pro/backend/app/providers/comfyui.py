@@ -24,6 +24,9 @@ BUILTIN_WORKFLOWS = {
     "wan21_t2v": ("Wan 2.1 tekst-naar-video (1.3B)", Capability.text_to_video),
     "wan21_i2v": ("Wan 2.1 beeld-naar-video (14B 480p)", Capability.image_to_video),
     "ltxv_t2v": ("LTX-Video tekst-naar-video", Capability.text_to_video),
+    # Light enough for laptop/integrated GPUs (e.g. AMD Radeon 890M with ROCm on Windows).
+    "sdxl_turbo_t2i": ("SDXL-Turbo tekst-naar-beeld (snel, licht)", Capability.text_to_image),
+    "ltxv_i2v": ("LTX-Video beeld-naar-video (licht)", Capability.image_to_video),
     "esrgan_upscale_image": ("Real-ESRGAN beeld-upscale", Capability.upscale),
 }
 

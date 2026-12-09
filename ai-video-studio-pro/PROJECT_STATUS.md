@@ -29,7 +29,7 @@ De MVP werkt van begin tot eind: een project aanmaken, laten produceren en een e
 | Migraties | Alembic | Upgrade en downgrade |
 | Workflows en scripts | actionlint, shellcheck, `docker compose config` | Geen fouten |
 
-Testaantallen: 35 backend-tests, 10 frontend-tests.
+Testaantallen: 37 backend-tests, 10 frontend-tests.
 
 ### Wat de echte AI-test opleverde
 
@@ -39,6 +39,8 @@ Testaantallen: 35 backend-tests, 10 frontend-tests.
 - Hugging Face levert modellen via een eigen CDN. Wie de app achter een strikte firewall draait, moet naast `huggingface.co` ook `cas-server.xethub.hf.co`, `cas-bridge.xethub.hf.co`, `transfer.xethub.hf.co` en `us.aws.cdn.hf.co` toestaan. Voor Ollama zijn dat `registry.ollama.ai` en zijn opslaghost.
 
 ## Gebouwd maar nog niet tegen de echte dienst getest
+
+- Lichte ComfyUI-workflows voor laptops: SDXL-Turbo (tekst-naar-beeld) en LTX-Video beeld-naar-video. Alle nodes en invoernamen zijn gecontroleerd tegen de ComfyUI-broncode van 8 december 2026; nog niet gedraaid. Bedoeld voor ComfyUI Desktop met AMD ROCm op Windows (bijvoorbeeld Radeon 890M), aangesproken via `http://host.docker.internal:8188`.
 
 - ComfyUI-workflows voor FLUX, Wan 2.1 (tekst en beeld naar video), LTX-Video en ESRGAN. De nodenamen zijn gecontroleerd in de actuele ComfyUI-broncode, maar de workflows hebben nog niet op een GPU gedraaid.
 - Replicate, fal, ElevenLabs (stem en muziek), OpenAI-compatibele servers, Anthropic
