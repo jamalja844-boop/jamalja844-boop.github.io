@@ -1,0 +1,15 @@
+"""Example plugin. Rename to .py to load it. Shows how to add your own provider without touching core code."""
+
+from app.providers.base import BaseProvider, Capability, GenRequest, GenResult
+from app.providers.registry import register
+
+
+@register
+class MyCustomTTS(BaseProvider):
+    kind = "my_custom_tts"
+    label = "Mijn eigen TTS"
+    capabilities = {Capability.tts}
+
+    async def generate(self, req: GenRequest) -> GenResult:
+        ...  # call your model here and write the audio file into req.out_dir
+        raise NotImplementedError

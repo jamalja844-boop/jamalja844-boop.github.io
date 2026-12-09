@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans-condensed/500.css";
+@import "@fontsource/ibm-plex-sans-condensed/600.css";
+
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-cond: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif;
+  --color-ink: #121a2b;
+  --color-panel: #1b2540;
+  --color-raised: #243055;
+  --color-line: #2e3b63;
+  --color-text: #e6ebf5;
+  --color-muted: #8c97b0;
+  --color-tally: #f2b33d;
+  --color-done: #4fc3b0;
+  --color-fail: #ef6f6c;
+}
+
+html { background: var(--color-ink); color: var(--color-text); }
+body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-cond); letter-spacing: -0.01em; }
+:focus-visible { outline: 2px solid var(--color-tally); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium bg-raised text-text hover:bg-line disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply bg-tally text-ink hover:brightness-110; }
+  .btn-danger { @apply bg-transparent text-fail border border-fail/50 hover:bg-fail/10; }
+  .btn-ghost { @apply bg-transparent hover:bg-raised; }
+  .input { @apply w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-text placeholder:text-muted/70 focus:border-tally focus:outline-none; }
+  .label { @apply block text-sm text-muted mb-1; }
+  .panel { @apply rounded-lg border border-line bg-panel; }
+  .table { @apply w-full text-sm; }
+  .table th { @apply text-left font-medium text-muted px-3 py-2 border-b border-line; }
+  .table td { @apply px-3 py-2 border-b border-line/60 align-top; }
+}
