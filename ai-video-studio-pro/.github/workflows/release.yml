@@ -1,0 +1,90 @@
+name: Release
+
+# Two ways to release:
+#  1. Actions > Release > Run workflow, choose patch/minor/major: bumps the version in all files,
+#     commits, tags vX.Y.Z, then tests, builds the image and publishes the GitHub release.
+#  2. Push a tag vX.Y.Z yourself (the version files must already say X.Y.Z).
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      ref: ${{ steps.v.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        name: Determine version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            v="$(python3 scripts/version.py check "$GITHUB_REF_NAME")"
+            echo "ref=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            v="$(python3 scripts/version.py bump "$BUMP")"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Release v$v"
+            git tag "v$v"
+            git push origin "HEAD:${GITHUB_REF_NAME}" "v$v"
+            echo "ref=v$v" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    needs: [version, test]
+    uses: ./.github/workflows/docker.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      ref: ${{ needs.version.outputs.ref }}
+
+  publish:
+    needs: [version, image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.version.outputs.ref }}
+      - name: Install bundle
+        run: |
+          mkdir -p dist/ai-video-studio-pro
+          cp -r docker-compose.yml .env.example scripts README.md dist/ai-video-studio-pro/
+          tar -czf "dist/ai-video-studio-pro-v${{ needs.version.outputs.version }}.tar.gz" -C dist ai-video-studio-pro
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" \
+            "dist/ai-video-studio-pro-$TAG.tar.gz"
+
+  deploy:
+    needs: [version, publish]
+    if: vars.AVS_AUTO_DEPLOY == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit

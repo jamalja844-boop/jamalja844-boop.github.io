@@ -1,0 +1,93 @@
+name: Deploy to server
+
+# Deploys a released version to your own server over SSH. The server runs scripts/updater.sh,
+# which backs up the database, switches the image, checks health and rolls back automatically.
+#
+# Settings > Environments > "production", add these secrets (nothing is stored in the code):
+#   DEPLOY_HOST          server name or IP
+#   DEPLOY_USER          SSH user (must be able to run docker)
+#   DEPLOY_SSH_KEY       private key for that user (a dedicated deploy key)
+#   DEPLOY_KNOWN_HOSTS   output of `ssh-keyscan -t ed25519 <host>` (pins the server key)
+#   DEPLOY_PATH          folder of the installation on the server, e.g. /opt/ai-video-studio-pro
+#   GHCR_PULL_TOKEN      optional: token with read:packages, needed when the image is private
+# Add required reviewers to the environment if every deploy should be approved first.
+# Set the repository variable AVS_AUTO_DEPLOY=true to deploy every release automatically.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to deploy (e.g. 0.2.0), or "rollback:<version>"
+        required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      HAS_GHCR_TOKEN: ${{ secrets.GHCR_PULL_TOKEN != '' }}
+    steps:
+      - name: Pick version
+        id: v
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          raw="$INPUT"
+          action=deploy
+          case "$raw" in rollback:*) action=rollback; raw="${raw#rollback:}";; esac
+          v="${raw#v}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || { echo "Invalid version: $raw"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+      - name: SSH setup
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+      - name: Log the server in to GHCR
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+        if: env.HAS_GHCR_TOKEN == 'true'
+        run: |
+          printf '%s' "$TOKEN" | ssh -i ~/.ssh/deploy "$USER@$HOST" \
+            "docker login ghcr.io -u '${{ github.repository_owner }}' --password-stdin"
+      - name: Update scripts and deploy
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          DIR: ${{ secrets.DEPLOY_PATH }}
+          VERSION: ${{ steps.v.outputs.version }}
+          ACTION: ${{ steps.v.outputs.action }}
+        run: |
+          ssh -i ~/.ssh/deploy "$USER@$HOST" bash -s -- "$DIR" "$ACTION" "$VERSION" <<'EOF'
+          set -euo pipefail
+          cd "$1"
+          if [ -d .git ]; then git fetch --tags --quiet && git checkout --quiet "v$3"; fi
+          ./scripts/updater.sh "$2" "$3"
+          EOF
+      - name: Health
+        if: always()
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          DIR: ${{ secrets.DEPLOY_PATH }}
+        run: ssh -i ~/.ssh/deploy "$USER@$HOST" "cd '$DIR' && ./scripts/updater.sh status"
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/deploy
