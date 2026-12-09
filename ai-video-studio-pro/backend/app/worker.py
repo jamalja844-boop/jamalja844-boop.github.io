@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import session_factory
-from app.models import AIModel, Job, JobStatus, Project, Provider
+from app.models import AIModel, Job, JobStatus, Project, Provider, Setting
 from app.pipeline.costs import check_budget, estimate_project
 from app.pipeline.producer import HANDLERS, Cancelled, JobContext
 from app.providers.base import ProviderError
@@ -28,6 +28,44 @@ from app.providers.registry import instantiate
 
 log = logging.getLogger("avs.worker")
 PROJECT_JOBS = set(HANDLERS)
+WORKER_KEY = "worker:"
+WORKER_ALIVE_SECONDS = 60  # a worker that has not checked in for this long counts as offline
+
+
+def mark_alive(db: Session, worker_id: str, job_id: str | None = None) -> None:
+    """Record that this worker is alive, so the UI can tell users whether queued jobs will be picked up."""
+    key = WORKER_KEY + worker_id
+    row = db.get(Setting, key)
+    value = {"ts": datetime.now(UTC).isoformat(), "job": job_id}
+    if row is None:
+        db.add(Setting(key=key, value=value))
+    else:
+        row.value = value
+    db.commit()
+
+
+def workers_online(db: Session) -> int:
+    cutoff = datetime.now(UTC) - timedelta(seconds=WORKER_ALIVE_SECONDS)
+    n = 0
+    for row in db.scalars(select(Setting).where(Setting.key.startswith(WORKER_KEY))):
+        try:
+            if datetime.fromisoformat(row.value["ts"]) >= cutoff:
+                n += 1
+        except (TypeError, KeyError, ValueError):
+            continue
+    return n
+
+
+def queue_position(db: Session, job: Job) -> int | None:
+    """1-based position among queued jobs that are ready to run, or None if the job is not waiting."""
+    if job.status != JobStatus.queued:
+        return None
+    ahead = db.scalar(text("""
+        SELECT count(*) FROM jobs
+        WHERE status = 'queued' AND (run_after IS NULL OR run_after <= now()) AND id <> :id
+          AND (priority < :p OR (priority = :p AND created_at < :c))"""),
+        {"id": job.id, "p": job.priority, "c": job.created_at})
+    return int(ahead or 0) + 1
 
 
 def enqueue(db: Session, kind: str, *, project: Project | None = None, user_id: str | None = None,
@@ -119,7 +157,7 @@ async def execute(db: Session, job: Job) -> None:
         db.commit()
 
 
-async def heartbeat_loop(job_id: str, stop: asyncio.Event) -> None:
+async def heartbeat_loop(job_id: str, stop: asyncio.Event, worker_id: str = "") -> None:
     while not stop.is_set():
         try:
             await asyncio.wait_for(stop.wait(), timeout=15)
@@ -127,6 +165,8 @@ async def heartbeat_loop(job_id: str, stop: asyncio.Event) -> None:
             with session_factory()() as db:
                 db.execute(update(Job).where(Job.id == job_id).values(heartbeat_at=datetime.now(UTC)))
                 db.commit()
+                if worker_id:
+                    mark_alive(db, worker_id, job_id)
 
 
 async def run_one(worker_id: str) -> bool:
@@ -136,7 +176,8 @@ async def run_one(worker_id: str) -> bool:
             return False
         log.info("Job %s (%s) claimed", job.id, job.kind)
         stop = asyncio.Event()
-        hb = asyncio.create_task(heartbeat_loop(job.id, stop))
+        mark_alive(db, worker_id, job.id)
+        hb = asyncio.create_task(heartbeat_loop(job.id, stop, worker_id))
         try:
             await execute(db, job)
         finally:
@@ -151,6 +192,7 @@ async def main() -> None:
     from app.bootstrap import init_app_state
 
     init_app_state()
+    logging.getLogger("avs").setLevel(logging.INFO)  # migrations load alembic.ini, which sets root to WARN
     worker_id = f"{socket.gethostname()}:{os.getpid()}"
     stopping = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -163,6 +205,7 @@ async def main() -> None:
     poll = get_settings().worker_poll_seconds
     while not stopping.is_set():
         with session_factory()() as db:
+            mark_alive(db, worker_id)
             n = requeue_stale(db)
             if n:
                 log.warning("Re-queued %d stale job(s)", n)
@@ -172,6 +215,11 @@ async def main() -> None:
                 await asyncio.wait_for(stopping.wait(), timeout=poll)
             except TimeoutError:
                 pass
+    with session_factory()() as db:
+        row = db.get(Setting, WORKER_KEY + worker_id)
+        if row is not None:
+            db.delete(row)
+            db.commit()
     log.info("Worker stopped")
 
 

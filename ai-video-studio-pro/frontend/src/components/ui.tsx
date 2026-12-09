@@ -40,10 +40,12 @@ export function Status({ value }: { value: string }) {
   );
 }
 
-export function Progress({ value }: { value: number }) {
+export function Progress({ value, working = false }: { value: number; working?: boolean }) {
+  const pct = Math.round(value * 100);
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded bg-ink" role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full bg-tally transition-[width]" style={{ width: `${Math.round(value * 100)}%` }} />
+    <div className="relative h-2 w-full overflow-hidden rounded bg-ink" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full bg-tally transition-[width] duration-700" style={{ width: `${pct}%` }} />
+      {working && <div className="progress-sweep absolute inset-y-0 w-1/4" />}
     </div>
   );
 }

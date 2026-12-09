@@ -82,7 +82,7 @@ def get_project(project_id: str, user: User = Depends(current_user), db: Session
     p = services.get_project(db, user, project_id)
     d = services.project_dict(p)
     active = db.scalar(select(Job).where(Job.project_id == p.id).order_by(Job.created_at.desc()))
-    d["last_job"] = services.job_dict(active) if active else None
+    d["last_job"] = services.job_live(db, active) if active else None
     return d
 
 

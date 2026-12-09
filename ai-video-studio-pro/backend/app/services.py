@@ -240,6 +240,29 @@ def scene_dict(s: Scene) -> dict:
     return d
 
 
+def typical_seconds(db: Session, kind: str) -> float | None:
+    """Median wall-clock time of the last finished jobs of this kind on this installation."""
+    rows = db.execute(select(Job.started_at, Job.finished_at).where(
+        Job.kind == kind, Job.status == JobStatus.succeeded, Job.started_at.is_not(None),
+        Job.finished_at.is_not(None)).order_by(Job.finished_at.desc()).limit(10)).all()
+    secs = sorted((f - s).total_seconds() for s, f in rows if f > s)
+    return round(secs[len(secs) // 2], 1) if secs else None
+
+
+def job_live(db: Session, j: Job) -> dict:
+    """job_dict plus what a waiting user needs: queue position, live workers, recent log lines."""
+    from app.worker import queue_position, workers_online
+
+    d = job_dict(j)
+    d["queue_position"] = queue_position(db, j)
+    d["workers_online"] = workers_online(db)
+    d["run_after"] = j.run_after
+    d["typical_seconds"] = typical_seconds(db, j.kind)
+    d["recent_logs"] = [{"ts": e.ts, "level": e.level, "message": e.message.split("\n", 1)[0][:300]}
+                        for e in job_logs(db, j.id, 6)]
+    return d
+
+
 def job_dict(j: Job) -> dict:
     return {k: getattr(j, k) for k in ("id", "project_id", "kind", "status", "step", "progress", "attempts",
                                        "max_attempts", "error", "payload", "cost_estimate", "cost_actual",

@@ -41,9 +41,15 @@ def test_produce_with_local_fallbacks(client, admin):
                                            "resolution": "720p", "options": {"subtitles": "soft", "music": False}}).json()
     job = client.post(f"/api/projects/{p['id']}/jobs", json={"kind": "produce"}).json()
     assert job["status"] == "queued"
+    # Waiting job: the UI is told its queue position and that no worker has checked in yet.
+    live = client.get(f"/api/projects/{p['id']}").json()["last_job"]
+    assert live["queue_position"] == 1 and live["workers_online"] == 0 and live["typical_seconds"] is None
     assert run_jobs() == 1
     job = client.get(f"/api/jobs/{job['id']}").json()
     assert job["status"] == "succeeded", job
+    assert job["workers_online"] == 1 and job["queue_position"] is None
+    assert job["typical_seconds"] > 0
+    assert job["recent_logs"][-1]["message"].startswith("Export klaar"), job["recent_logs"]
     p = client.get(f"/api/projects/{p['id']}").json()
     assert p["status"] == "done" and len(p["scenes"]) == 3
     info = probe(output_path(p))

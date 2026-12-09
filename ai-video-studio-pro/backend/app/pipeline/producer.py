@@ -17,7 +17,7 @@ from app.config import get_settings
 from app.models import AIModel, Job, Project, Provider, Scene
 from app.pipeline import assembler, media
 from app.pipeline.costs import estimate_project, model_for, unit_cost
-from app.pipeline.planner import plan_storyboard, project_seed, storyboard_from_script, visual_prompt
+from app.pipeline.planner import headline, plan_storyboard, project_seed, storyboard_from_script, visual_prompt
 from app.providers.base import BaseProvider, Capability, GenRequest, GenResult, ProviderError
 from app.providers.registry import instantiate
 
@@ -373,6 +373,7 @@ async def run_produce(ctx: JobContext, project: Project) -> None:
             ctx.checkpoint(key)
             continue
         ctx.progress(f"scène {i + 1}/{len(scenes)}", 0.05 + 0.85 * i / max(1, len(scenes)))
+        ctx.log(f"Scène {i + 1}/{len(scenes)}: {scene.title or headline(scene.narration) or 'zonder tekst'}")
         await produce_scene(ctx, project, scene)
         ctx.checkpoint(key)
     await assemble(ctx, project)

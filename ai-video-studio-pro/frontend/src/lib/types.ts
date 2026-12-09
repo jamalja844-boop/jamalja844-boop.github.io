@@ -10,6 +10,8 @@ export interface Job {
   id: string; project_id: string | null; kind: string; status: string; step: string; progress: number;
   attempts: number; max_attempts: number; error: string | null; cost_estimate: number; cost_actual: number;
   created_at: string; started_at: string | null; finished_at: string | null; payload: Record<string, unknown>;
+  queue_position?: number | null; workers_online?: number; run_after?: string | null; typical_seconds?: number | null;
+  recent_logs?: { ts: string; level: string; message: string }[];
 }
 export interface Project {
   id: string; title: string; topic: string; script: string; language: string; style: string; duration_seconds: number;

@@ -36,7 +36,7 @@ def list_jobs(status: str | None = None, project_id: str | None = None, limit: i
 
 @router.get("/{job_id}")
 def get_job(job_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    return services.job_dict(_job(db, user, job_id))
+    return services.job_live(db, _job(db, user, job_id))
 
 
 @router.get("/{job_id}/logs")

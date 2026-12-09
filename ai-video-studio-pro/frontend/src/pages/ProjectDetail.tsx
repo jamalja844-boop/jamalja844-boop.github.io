@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { api, fmtDuration, fmtUsd, mediaUrl } from "../lib/api";
 import { LANGUAGES, type Estimate, type Job, type Project, type Scene } from "../lib/types";
-import { ErrorNote, Field, Modal, PageHeader, Progress, Section, Status } from "../components/ui";
+import { ErrorNote, Field, Modal, PageHeader, Section, Status } from "../components/ui";
 import PipelinePicker from "../components/PipelinePicker";
+import JobProgress from "../components/JobProgress";
 
 const ACTIVE = ["queued", "running"];
 
@@ -58,7 +59,7 @@ export default function ProjectDetail() {
               {["failed", "cancelled"].includes(lj.status) && <button className="btn px-2 py-1 text-xs" onClick={() => resume.mutate(lj.id)}>Hervatten waar het stopte</button>}
             </span>
           </div>
-          {busy && <Progress value={lj.progress} />}
+          {busy && <JobProgress job={lj} />}
           {lj.error && <p className="mt-2 text-sm text-fail">{lj.error}</p>}
           {lj.status === "awaiting_approval" && <BudgetApproval project={p} estimate={estimate.data} onDone={refresh} />}
         </div>
