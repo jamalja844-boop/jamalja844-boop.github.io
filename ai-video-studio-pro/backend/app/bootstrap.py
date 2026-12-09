@@ -25,7 +25,15 @@ BUILTIN = [
         ("Lanczos-upscale (geen AI)", "upscale", "lanczos", {}),
     ]),
     ("eSpeak NG (lokaal)", "espeak", "", [("eSpeak stem (geen AI)", "tts", "", {})]),
+    # Natural neural voices. Listed but not downloaded: an admin installs one (about 60 MB) from AI-modellen.
+    ("Piper (lokaal)", "piper", "", [
+        ("Piper Pim, Nederlands (man)", "tts", "nl_NL-pim-medium", {}),
+        ("Piper Ronnie, Nederlands (man)", "tts", "nl_NL-ronnie-medium", {}),
+        ("Piper Nathalie, Vlaams (vrouw)", "tts", "nl_BE-nathalie-medium", {}),
+        ("Piper Lessac, Engels (vrouw)", "tts", "en_US-lessac-medium", {}),
+    ]),
 ]
+NOT_DOWNLOADED = {"piper"}
 
 
 def migrate() -> None:
@@ -47,9 +55,11 @@ def ensure_builtin_providers(db) -> None:
             db.add(p)
             db.flush()
         for mname, cap, ref, params in models:
-            if not db.scalar(select(AIModel).where(AIModel.provider_id == p.id, AIModel.capability == cap)):
+            if not db.scalar(select(AIModel).where(AIModel.provider_id == p.id, AIModel.capability == cap,
+                                                   AIModel.model_ref == ref)):
+                state = "not_installed" if kind in NOT_DOWNLOADED else "installed"
                 db.add(AIModel(provider_id=p.id, name=mname, capability=cap, model_ref=ref, params=params,
-                               install_state="installed", max_clip_seconds=60))
+                               install_state=state, max_clip_seconds=60))
     db.commit()
 
 

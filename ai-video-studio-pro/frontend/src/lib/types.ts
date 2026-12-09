@@ -48,7 +48,7 @@ export const STEP_LABEL: Record<string, string> = {
 export const STATUS_LABEL: Record<string, string> = {
   draft: "Concept", storyboard: "Storyboard klaar", producing: "Wordt gemaakt", done: "Klaar", failed: "Mislukt",
   queued: "In wachtrij", running: "Bezig", succeeded: "Gelukt", cancelled: "Geannuleerd",
-  awaiting_approval: "Wacht op budget", pending: "Nog maken", extern: "Extern", online: "Online", offline: "Offline", unknown: "Onbekend",
+  awaiting_approval: "Wacht op budget", pending: "Nog maken", extern: "Extern", not_installed: "Niet geïnstalleerd", online: "Online", offline: "Offline", unknown: "Onbekend",
 };
 export const LANGUAGES: Record<string, string> = {
   nl: "Nederlands", en: "Engels", de: "Duits", fr: "Frans", es: "Spaans", ar: "Arabisch", tr: "Turks", it: "Italiaans", pt: "Portugees", pl: "Pools",

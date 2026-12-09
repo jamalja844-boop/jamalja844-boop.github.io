@@ -22,13 +22,14 @@ De MVP werkt van begin tot eind: een project aanmaken, laten produceren en een e
 | MCP-server | Echte MCP-client over HTTP en stdio | 15 tools; project maken, produceren, scène bewerken en opnieuw maken; zonder token 401 |
 | MCP-client | Tegen de eigen server, HTTP en stdio | Tools ophalen en aanroepen; import van Claude-, VS Code- en Codex-configuraties |
 | Voortgang tijdens het maken | Playwright tegen echte API, worker en Ollama | Toont stap, percentage, verstreken en resterende tijd en de laatste logregels; plek in de wachtrij; tijdstip van een nieuwe poging; waarschuwing met oplossing als er geen worker draait |
+| Piper-stemmen standaard aanwezig | Echte app: stem geïnstalleerd met de knop op AI-modellen, daarna video gemaakt zonder stemkeuze | Piper werd automatisch gekozen in plaats van eSpeak. Nog niet gedownloade stemmen worden nooit als standaard gekozen |
 | Duur (CPU, geen GPU) | Echte productie, 30 s verticaal, 5 scènes, Qwen 2.5 3B + Piper + Whisper small | Storyboard 39 s; scènes, montage en export 36 s. Eerste keer langer doordat Whisper zijn model laadt |
 | Webapp | Playwright, desktop en mobiel | Alle schermen laden zonder fouten; beheertabbladen werken |
 | Beveiliging | Pytest | Inlogblokkade na 5 pogingen, rollen, versleutelde sleutels, ondertekende media-links |
 | Migraties | Alembic | Upgrade en downgrade |
 | Workflows en scripts | actionlint, shellcheck, `docker compose config` | Geen fouten |
 
-Testaantallen: 34 backend-tests, 10 frontend-tests.
+Testaantallen: 35 backend-tests, 10 frontend-tests.
 
 ### Wat de echte AI-test opleverde
 

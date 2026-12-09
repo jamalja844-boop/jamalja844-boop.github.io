@@ -63,9 +63,9 @@ export default function Models() {
                   <td className="text-muted">{m.provider_name}</td>
                   <td className="whitespace-nowrap">{costLabel(m)}</td>
                   <td>{m.min_vram_gb ? `${m.min_vram_gb} GB` : "–"}</td>
-                  <td><Status value={m.install_state === "installed" ? "done" : m.install_state === "installing" ? "running" : m.install_state === "failed" ? "failed" : "extern"} /></td>
+                  <td><Status value={m.install_state === "installed" ? "done" : m.install_state === "installing" ? "running" : m.install_state === "failed" ? "failed" : m.install_state === "not_installed" ? "not_installed" : "extern"} /></td>
                   <td className="whitespace-nowrap text-right">
-                    {m.provider_kind === "ollama" && <button className="btn btn-ghost px-2 py-1 text-xs" onClick={() => install.mutate(m.id)}>{m.install_state === "installed" ? "Updaten" : "Installeren"}</button>}
+                    {["ollama", "piper"].includes(m.provider_kind) && <button className="btn btn-ghost px-2 py-1 text-xs" onClick={() => install.mutate(m.id)}>{m.install_state === "installed" ? "Updaten" : "Installeren"}</button>}
                     <button className="btn btn-ghost px-2 py-1 text-xs" onClick={() => setEditModel(m)}>Bewerken</button>
                     <button className="btn btn-ghost px-2 py-1 text-xs text-fail" onClick={() => confirm(`Model ${m.name} verwijderen?`) && delModel.mutate(m.id)}>Verwijderen</button>
                   </td>

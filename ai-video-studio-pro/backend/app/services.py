@@ -89,6 +89,7 @@ def default_pipeline(db: Session) -> dict:
             AIModel.capability.in_(caps), AIModel.enabled.is_(True), Provider.enabled.is_(True),
             Provider.is_paid.is_(False), AIModel.cost_per_unit == 0,
             Provider.kind.notin_(["ffmpeg_local", "espeak"]),
+            AIModel.install_state.notin_(["not_installed", "installing", "failed"]),
             # only use models whose provider answered its last health check
             Provider.last_check["ok"].as_boolean().is_(True),
         ).order_by(AIModel.created_at))

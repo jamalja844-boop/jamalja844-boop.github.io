@@ -94,3 +94,24 @@ def test_scene_headlines():
     assert headline("Wil je een keuken die straalt? Hier zijn drie tips.") == "Wil je een keuken die straalt?"
     assert headline("Geen tijd om zelf te poetsen of te boenen in je hele huis vandaag? Wij doen het.") == \
         "Geen tijd om zelf te poetsen…"
+
+
+def test_installed_piper_voice_replaces_espeak(db):
+    from sqlalchemy import select
+
+    from app.bootstrap import ensure_builtin_providers
+    from app.models import AIModel, Provider
+    from app.pipeline.producer import local_voice
+
+    ensure_builtin_providers(db)
+    ensure_builtin_providers(db)  # idempotent
+    voices = db.scalars(select(AIModel).join(Provider).where(Provider.kind == "piper")).all()
+    assert len(voices) == 4 and {v.install_state for v in voices} == {"not_installed"}
+    assert local_voice(db, "nl") is None  # nothing downloaded: eSpeak stays the fallback
+    by_ref = {v.model_ref: v for v in voices}
+    by_ref["en_US-lessac-medium"].install_state = "installed"
+    by_ref["nl_BE-nathalie-medium"].install_state = "installed"
+    db.commit()
+    assert local_voice(db, "nl").model_ref == "nl_BE-nathalie-medium"
+    assert local_voice(db, "en").model_ref == "en_US-lessac-medium"
+    assert local_voice(db, "de") is None

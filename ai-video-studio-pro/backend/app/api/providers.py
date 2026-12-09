@@ -192,6 +192,7 @@ def install_model(mid: str, user: User = Depends(admin_only), db: Session = Depe
     if not m:
         raise HTTPException(404, "Model niet gevonden")
     job = enqueue(db, "model_install", user_id=user.id, payload={"model_id": m.id})
+    m.install_state = "installing"  # shown at once, so the model list keeps polling until the job ends
     audit(db, user.id, "model.install", name=m.name)
     db.commit()
     return {"job_id": job.id}

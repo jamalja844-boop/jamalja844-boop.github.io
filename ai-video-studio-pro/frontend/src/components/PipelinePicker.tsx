@@ -7,7 +7,7 @@ const HINT: Record<string, string> = {
   script: "Zonder tekstmodel wordt je eigen script in scènes verdeeld.",
   image: "Zonder beeldmodel: titelkaarten met FFmpeg (geen AI).",
   video: "Zonder videomodel worden beelden met Ken Burns-beweging geanimeerd (geen AI).",
-  tts: "Zonder stemmodel: eSpeak (robotstem, geen AI).",
+  tts: "Zonder keuze: een geïnstalleerde Piper-stem in de taal van de video, anders eSpeak (robotstem).",
   music: "Optioneel. Je kunt ook eigen muziek uploaden.",
   transcribe: "Optioneel: Whisper voor exacte ondertiteltiming.",
   upscale: "Alleen bij 4K. Zonder model: lanczos-schaling (geen AI).",
@@ -25,7 +25,7 @@ export default function PipelinePicker({ value, onChange, resolution }: { value:
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {steps.map((step) => {
-        const options = (models.data ?? []).filter((m) => m.enabled && STEP_CAPS[step].includes(m.capability) && m.is_ai !== false);
+        const options = (models.data ?? []).filter((m) => m.enabled && STEP_CAPS[step].includes(m.capability) && m.is_ai !== false && !["not_installed", "failed"].includes(m.install_state));
         return (
           <label key={step} className="block">
             <span className="label">{STEP_LABEL[step]}</span>

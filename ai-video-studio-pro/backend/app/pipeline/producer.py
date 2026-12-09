@@ -113,6 +113,17 @@ def fallback_model(db: Session, kind: str, capability: str) -> AIModel | None:
                                                          AIModel.enabled.is_(True), Provider.enabled.is_(True)))
 
 
+def local_voice(db: Session, language: str) -> AIModel | None:
+    """An installed Piper voice for the project language, preferred over the eSpeak robot voice."""
+    from sqlalchemy import select
+
+    lang = (language or "nl").split("-")[0].lower()
+    voices = db.scalars(select(AIModel).join(Provider).where(
+        Provider.kind == "piper", Provider.enabled.is_(True), AIModel.enabled.is_(True),
+        AIModel.capability == "tts", AIModel.install_state == "installed").order_by(AIModel.created_at)).all()
+    return next((v for v in voices if v.model_ref.split("_")[0] == lang), None)
+
+
 # ---------------------------------------------------------------- plan
 
 async def plan(ctx: JobContext, project: Project, force: bool = False) -> None:
@@ -164,7 +175,12 @@ async def gen_voice(ctx: JobContext, project: Project, scene: Scene) -> None:
     if not model:
         if not (project.options or {}).get("voice", True):
             return
-        model = fallback_model(ctx.db, "espeak", "tts")
+        model = local_voice(ctx.db, project.language)
+        if model is None:
+            model = fallback_model(ctx.db, "espeak", "tts")
+            if model and scene.index == 0:
+                ctx.log("Robotstem (eSpeak): installeer een Piper-stem bij AI-modellen voor een natuurlijke stem",
+                        "warning")
         if not model:
             return
     d = scene_dir(project, scene)

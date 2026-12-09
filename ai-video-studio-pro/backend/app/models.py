@@ -130,7 +130,7 @@ class AIModel(Base, Timestamped):
     cost_unit: Mapped[str] = mapped_column(String(30), default="call")  # call|second|image|1k_chars|minute
     max_clip_seconds: Mapped[float] = mapped_column(Float, default=5)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
-    install_state: Mapped[str] = mapped_column(String(30), default="external")  # external|installed|installing|failed
+    install_state: Mapped[str] = mapped_column(String(30), default="external")  # external|not_installed|installed|installing|failed
 
     provider: Mapped[Provider] = relationship(back_populates="models")
 
