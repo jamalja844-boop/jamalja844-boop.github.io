@@ -53,6 +53,31 @@ def test_provider_health_and_install(client, admin, respx_mock):
     assert pull.called and client.get("/api/models", params={"capability": "text"}).json()[0]["install_state"] == "installed"
 
 
+def test_piper_voice_install(client, admin, respx_mock):
+    from app.config import get_settings
+    from app.providers.local import PIPER_VOICES_URL
+    from tests.conftest import run_jobs
+
+    base = f"{PIPER_VOICES_URL}/nl/nl_NL/pim/medium/nl_NL-pim-medium"
+    respx_mock.get(base + ".onnx.json").mock(return_value=httpx.Response(200, json={"audio": {"sample_rate": 22050}}))
+    respx_mock.get(base + ".onnx").mock(return_value=httpx.Response(200, content=b"onnx-bytes"))
+    prov = client.post("/api/providers", json={"name": "p", "kind": "piper"}).json()
+    m = client.post("/api/models", json={"provider_id": prov["id"], "name": "Pim", "capability": "tts",
+                                         "model_ref": "nl_NL-pim-medium"}).json()
+    client.post(f"/api/models/{m['id']}/install")
+    run_jobs()
+    voice = get_settings().data_dir / "piper" / "nl_NL-pim-medium.onnx"
+    assert voice.read_bytes() == b"onnx-bytes" and voice.with_suffix(".onnx.json").exists()
+    names = [x["name"] for x in client.get(f"/api/providers/{prov['id']}/remote-models").json()]
+    assert "nl_NL-pim-medium.onnx" in names
+
+    bad = client.post("/api/models", json={"provider_id": prov["id"], "name": "x", "capability": "tts",
+                                           "model_ref": "../../etc/passwd"}).json()
+    client.post(f"/api/models/{bad['id']}/install")
+    run_jobs()
+    assert client.get("/api/models", params={"capability": "tts"}).json()
+
+
 def test_mcp_in_process(client, admin):
     from mcp import Client
 

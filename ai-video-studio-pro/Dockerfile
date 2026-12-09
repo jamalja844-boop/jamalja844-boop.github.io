@@ -10,9 +10,8 @@ RUN npm run build
 
 FROM python:3.13-slim AS app
 ARG VERSION=dev
-ARG WITH_WHISPER=0
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    AVS_DATA_DIR=/data AVS_ENVIRONMENT=production
+    AVS_DATA_DIR=/data AVS_ENVIRONMENT=production HF_HOME=/data/huggingface
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-dejavu-core curl \
  && apt-get clean && rm -rf /var/lib/apt/lists/* \
@@ -20,7 +19,8 @@ RUN apt-get update \
 WORKDIR /app
 COPY backend/pyproject.toml ./
 COPY backend/app ./app
-RUN pip install . && if [ "$WITH_WHISPER" = "1" ]; then pip install ".[whisper]"; fi
+# Piper (Dutch and other neural voices) and faster-whisper (subtitle timing) run free on the CPU.
+RUN pip install ".[whisper,piper]"
 COPY backend/alembic.ini ./
 COPY backend/alembic ./alembic
 COPY backend/workflows ./workflows

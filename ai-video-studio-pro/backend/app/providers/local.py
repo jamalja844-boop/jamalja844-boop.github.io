@@ -105,6 +105,9 @@ class FFmpegProvider(BaseProvider):
         return GenResult(file=out, meta={"non_ai": True})
 
 
+PIPER_VOICES_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
+
+
 class PiperTTSProvider(BaseProvider):
     kind = "piper"
     label = "Piper TTS (lokaal, neuraal)"
@@ -125,6 +128,33 @@ class PiperTTSProvider(BaseProvider):
         b = self._binary()
         return {"ok": bool(b), "detail": b or "piper niet gevonden (pip install piper-tts)"}
 
+    async def install_model(self, model_ref: str):
+        """Download a voice from the official Piper collection, e.g. nl_NL-pim-medium."""
+        import re
+
+        import httpx
+
+        name = model_ref.removesuffix(".onnx")
+        m = re.fullmatch(r"([a-z]{2,3})_([A-Z]{2})-([A-Za-z0-9_]+)-(x_low|low|medium|high)", name)
+        if not m:
+            raise ProviderError("Stemnaam moet zijn zoals nl_NL-pim-medium (taal_LAND-naam-kwaliteit)", retryable=False)
+        lang, region, voice, quality = m.groups()
+        base = f"{PIPER_VOICES_URL}/{lang}/{lang}_{region}/{voice}/{quality}/{name}"
+        d = self._voices_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        async with httpx.AsyncClient(timeout=httpx.Timeout(30, read=300), follow_redirects=True) as c:
+            for suffix in (".onnx.json", ".onnx"):
+                tmp = d / f"{name}{suffix}.part"
+                async with c.stream("GET", base + suffix) as r:
+                    if r.status_code == 404:
+                        raise ProviderError(f"Stem {name} bestaat niet in de Piper-collectie", retryable=False)
+                    r.raise_for_status()
+                    with tmp.open("wb") as f:
+                        async for chunk in r.aiter_bytes(1 << 20):
+                            f.write(chunk)
+                tmp.replace(d / f"{name}{suffix}")
+        return {"installed": name, "path": str(d / f"{name}.onnx")}
+
     async def list_models(self):
         d = self._voices_dir()
         return [{"name": p.name, "capability": "tts"} for p in d.glob("*.onnx")] if d.exists() else []
@@ -135,6 +165,8 @@ class PiperTTSProvider(BaseProvider):
         if not b:
             raise ProviderError("piper niet geinstalleerd", retryable=False)
         voice = req.voice or self.ctx.model_ref
+        if not voice.endswith(".onnx"):
+            voice += ".onnx"
         vpath = Path(voice)
         if not vpath.is_absolute():
             vpath = self._voices_dir() / voice
