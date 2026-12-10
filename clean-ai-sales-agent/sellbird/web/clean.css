@@ -1,0 +1,88 @@
+/* Clean Schoonmaakbedrijf house style over the Sellbird dashboard.
+   Only tokens and a few Clean-page components: app.css stays untouched,
+   so an upstream update keeps working. Brand blue #13517c, teal #14B8A6. */
+
+:root {
+  --accent: #13517C; --accent-h: #0F4265; --on: #FFFFFF; --soft: #E6EFF6;
+  --accent-line: #C3D7E7; --chart-muted: #B9D0E3;
+  --active: #13517C; --active-bg: #E6EFF6;
+  --c1: #13517C; --c2: #14B8A6; --c3: #1B6CA8; --c4: #7A4E8C;
+  --fg: #1A2A33;
+  --canvas: #E3E7EC; --subtle: #F1F4F7; --hover: #F5F7FA; --chip: #F1F4F7;
+  --line: #E1E6EB; --line2: #CFD7DF;
+}
+:root[data-theme='dark'] {
+  --accent: #6FB0DC; --accent-h: #9CCAEA; --on: #0A1A26; --soft: #14303F;
+  --accent-line: #24506B; --chart-muted: #2A4C63;
+  --active: #6FB0DC; --active-bg: #14303F;
+  --c1: #6FB0DC; --c2: #2DD4BF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --accent: #6FB0DC; --accent-h: #9CCAEA; --on: #0A1A26; --soft: #14303F;
+    --accent-line: #24506B; --chart-muted: #2A4C63;
+    --active: #6FB0DC; --active-bg: #14303F;
+    --c1: #6FB0DC; --c2: #2DD4BF;
+  }
+}
+
+/* The Clean logo instead of the Sellbird signature. */
+.brandbtn { display: inline-flex; align-items: center; gap: 10px; }
+.brandbtn .logo, .logo {
+  -webkit-mask: none; mask: none; background: url('/static/clean-logo.png') left center / contain no-repeat;
+  height: 34px; aspect-ratio: 360 / 142;
+}
+:root[data-theme='dark'] .logo { background-image: url('/static/clean-logo-wit.png'); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .logo { background-image: url('/static/clean-logo-wit.png'); }
+}
+.clean-product {
+  font: 600 var(--fs-caption)/1 var(--sans); letter-spacing: .04em; text-transform: uppercase;
+  color: var(--accent); padding: 5px 8px; border-radius: 999px; background: var(--soft); white-space: nowrap;
+}
+@media (max-width: 640px) { .clean-product { display: none; } .brandbtn .logo { height: 28px; } }
+
+/* Primary buttons get a gentle brand gradient. */
+.btn-primary { background: linear-gradient(135deg, var(--accent), #1B6CA8); }
+:root[data-theme='dark'] .btn-primary { background: var(--accent); }
+
+/* Clean page */
+.clean-empty { color: var(--fg2); padding: 8px 6px; margin: 0; }
+.clean-note { color: var(--fg2); font-size: var(--fs-caption); margin: 0 6px; line-height: 1.5; }
+.clean-item {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  padding: 12px; border-radius: var(--r-md); transition: background .15s var(--ease-out);
+}
+.clean-item:hover { background: var(--hover); }
+.clean-item > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.clean-sub { color: var(--fg3); font-size: var(--fs-caption); overflow-wrap: anywhere; }
+.clean-quote, .clean-reason { margin: 4px 0 0; color: var(--fg2); font-size: var(--fs-ui); line-height: 1.5; white-space: pre-line; }
+.clean-reason { color: var(--wait); }
+.clean-select select {
+  min-height: 36px; max-width: 280px; border-radius: var(--r-sm); border: 1px solid var(--field-edge);
+  background: var(--surface); color: var(--fg); padding: 0 8px; font: inherit; font-size: var(--fs-ui);
+}
+.clean-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 6px; }
+.clean-import { display: flex; flex-direction: column; gap: 8px; padding: 12px 6px 0; align-items: flex-start; }
+.clean-import label { font-weight: 560; font-size: var(--fs-ui); }
+.clean-import input[type=email], .clean-import input[type=file] {
+  min-height: 40px; width: min(420px, 100%); border-radius: var(--r-sm); border: 1px solid var(--field-edge);
+  padding: 6px 10px; background: var(--surface); color: var(--fg); font: inherit;
+}
+.clean-import .clean-check { font-weight: 400; display: flex; gap: 8px; align-items: center; }
+.clean-list { list-style: none; margin: 0; padding: 0 6px; display: flex; flex-direction: column; gap: 6px; }
+.clean-list li { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-ui); }
+.clean-dialog {
+  border: 0; border-radius: var(--r-lg); padding: 24px; width: min(720px, 92vw);
+  background: var(--surface); color: var(--fg); box-shadow: var(--shadow-pop);
+}
+.clean-dialog::backdrop { background: rgb(10 26 38 / .45); }
+.clean-dialog pre {
+  white-space: pre-wrap; font: var(--fs-ui)/1.6 var(--sans); max-height: 60vh; overflow: auto;
+  background: var(--subtle); border-radius: var(--r-md); padding: 16px;
+}
+@media (max-width: 640px) {
+  .clean-item { flex-direction: column; }
+  .clean-select select { max-width: 100%; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .clean-item { transition: none; } }

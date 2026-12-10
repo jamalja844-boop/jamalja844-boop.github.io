@@ -1,0 +1,146 @@
+# Clean AI Sales Agent: configuratie voor Clean Schoonmaakbedrijf B.V.
+# Bij installatie gekopieerd naar sellbird.local.yaml (dat bestand wint en
+# wordt nooit gecommit). Pas het daar aan, of via het dashboard (Set up).
+# Alle bedrijfsfeiten komen van www.cleanschoonmaakbedrijf.nl.
+
+persona:
+  name: ""                       # TODO: uw voornaam en achternaam (staat onder elke e-mail)
+  company: "Clean Schoonmaakbedrijf B.V."
+  role: "Zakelijke schoonmaak"
+  email: "info@cleanschoonmaakbedrijf.nl"   # vervang door het verzendadres (liefst een apart verzenddomein)
+  linkedin: ""
+  tone: "vakkundig, persoonlijk, rustig en betrouwbaar; spreekt de klant aan met u"
+
+product:
+  name: "Zakelijke schoonmaak door Clean"
+  description: >-
+    Clean Schoonmaakbedrijf verzorgt vanuit Zeist de schoonmaak van kantoren,
+    bedrijfspanden, VvE-trappenhuizen en portieken, scholen en hotels:
+    dagelijkse of periodieke kantoorschoonmaak, sanitair, kantine en pantry,
+    glasbewassing tot vier verdiepingen zonder hoogwerker, vloeronderhoud
+    (machinaal reinigen, kristalliseren), opleverings- en eindejaarsschoonmaak.
+    Vaste schoonmakers, een vast aanspreekpunt en een heldere prijs vooraf.
+  pricing: "Offerte op maat na een gratis en vrijblijvend locatiebezoek; prijs hangt af van pand, werkzaamheden en frequentie."
+  key_benefits:
+    - "Vast schoonmaakteam en waar mogelijk een vaste medewerker op uw locatie"
+    - "Eén vast aanspreekpunt dat uw pand en aandachtspunten kent"
+    - "Heldere offerte vooraf met werkzaamheden, frequentie en prijs"
+    - "Alles bij één partij: kantoorschoonmaak, glas, vloeren, sanitair en oplevering"
+    - "Bereikbaar maandag tot en met vrijdag van 09.00 tot 22.00 uur"
+  objection_responses:
+    "we hebben al een schoonmaker": "Dat begrijp ik. Mocht er iets zijn wat beter kan, dan kijken we graag vrijblijvend mee tijdens een gratis locatiebezoek."
+    "te duur": "De prijs hangt af van pand en frequentie. Na een gratis locatiebezoek ziet u precies wat het kost, zonder verplichting."
+    "geen tijd": "Het locatiebezoek duurt kort en we stemmen het af op uw agenda."
+  offer:
+    primary: "Vaste zakelijke schoonmaak volgens een schoonmaakplan op maat"
+    entry: "Een gratis en vrijblijvend locatiebezoek met een offerte op maat"
+    goal: "book_call"
+    booking_method: "ask_preference"
+    booking_url: ""
+    meeting_duration: "30 minuten"
+    meeting_owner: ""            # TODO: wie doet het locatiebezoek
+
+icp:
+  industries:
+    - "advocatenkantoor"
+    - "notaris"
+    - "accountantskantoor"
+    - "administratiekantoor"
+    - "tandartspraktijk"
+    - "huisartsenpraktijk"
+    - "fysiotherapiepraktijk"
+    - "makelaar"
+    - "verzekeringskantoor"
+    - "architectenbureau"
+    - "ict-bedrijf"
+    - "adviesbureau"
+    - "uitzendbureau"
+    - "kinderopvang"
+    - "sportschool"
+    - "hotel"
+    - "autobedrijf"
+  company_size: "5-250 medewerkers"
+  titles:
+    - "Eigenaar"
+    - "Directeur"
+    - "Facilitair manager"
+    - "Officemanager"
+    - "Bedrijfsleider"
+    - "Praktijkmanager"
+    - "Bestuur VvE"
+  # Werkgebied: heel Nederland. Begin dichtbij (de regio van de website) en
+  # breid uit; elke stad × branche is een zoekopdracht.
+  geography:
+    - "Zeist, Nederland"
+    - "Utrecht, Nederland"
+    - "Amersfoort, Nederland"
+    - "Nieuwegein, Nederland"
+    - "Houten, Nederland"
+    - "De Bilt, Nederland"
+    - "Bunnik, Nederland"
+    - "Maarssen, Nederland"
+    - "IJsselstein, Nederland"
+    - "Woerden, Nederland"
+    - "Veenendaal, Nederland"
+    - "Hilversum, Nederland"
+    - "Amsterdam, Nederland"
+    - "Rotterdam, Nederland"
+    - "Den Haag, Nederland"
+    - "Eindhoven, Nederland"
+    - "Arnhem, Nederland"
+  hiring_signals:
+    - "schoonmaker"
+    - "schoonmaakmedewerker"
+    - "facilitair medewerker"
+    - "officemanager"
+    - "huismeester"
+
+channels:
+  email:
+    enabled: true
+    provider: "gmail"            # gmail | microsoft (Outlook/Microsoft 365) | smtp
+    max_daily_sends: 30
+    require_approval: true       # elke e-mail wacht op uw goedkeuring
+    link_domains: ["cleanschoonmaakbedrijf.nl"]
+    phone_numbers: ["030-2378037", "030 23 78 037", "06-17982220"]
+    send_to_risky: false
+    max_bounce_rate: 0.03
+    warmup:
+      start_date: ""
+      min_days: 14
+      start_sends: 5
+      daily_increase: 3
+      dkim_selector: ""
+    send_window:
+      start: "08:30"
+      end: "17:00"
+      weekdays_only: true
+      recipient_timezone: false
+    signature:
+      logo: "sellbird/web/clean-logo.png"
+      width: 140
+      alt: "Clean Schoonmaakbedrijf"
+      link: "https://www.cleanschoonmaakbedrijf.nl"
+      direction: "auto"
+  linkedin:
+    enabled: false
+
+usage:
+  max_daily_claude_percent: 60
+  heartbeat_interval_minutes: 15
+  quiet_hours:
+    start: "21:00"
+    end: "07:00"
+    timezone: "Europe/Amsterdam"
+
+compliance:
+  nl_b2b: true                   # Tw art. 11.7 + AVG, zie sellbird/nl_compliance.py
+  postal_address: "Clean Schoonmaakbedrijf B.V. · Laan van Vollenhove 2081, 3706 GS Zeist · KvK 86104292 · 030-2378037"
+  source_line: "U ontvangt dit bericht omdat uw zakelijke contactgegevens openbaar op uw website staan. Privacy: www.cleanschoonmaakbedrijf.nl"
+  opt_out_line: "Geen interesse? Antwoord met 'afmelden', dan mailen wij u niet meer."
+  do_not_contact: []             # bestaande klanten en concurrenten (adres of domein)
+  precleared:
+    enabled: false
+
+writer:
+  sequence_length: 3
