@@ -1,0 +1,16 @@
+{
+  "name": "loopwave-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Loopwave: 24/7 livestreams van vooraf opgenomen video's",
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.0.2"
+  }
+}

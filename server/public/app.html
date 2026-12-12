@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loopwave — Dashboard</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--bg:#0b0b10;--bg2:#12121a;--card:#171722;--card2:#1e1e2c;--line:#262636;--text:#f1f1f6;--muted:#9a9ab0;--accent:#7c5cff;--accent2:#d946ef;--ok:#2fd27a;--live:#ff3b5c;--warn:#ffb020}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+  a{color:inherit;text-decoration:none}
+  button,input,select{font:inherit;color:inherit}
+  .hidden{display:none!important}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:12px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--card2);cursor:pointer;transition:background .15s,transform .1s}
+  .btn:hover{background:#262638}.btn:active{transform:scale(.98)}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#fff}
+  .btn-primary:hover{filter:brightness(1.1);background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .btn-danger{color:#ff7a8a}
+  .btn-sm{padding:6px 12px;font-size:13px;border-radius:9px}
+  .btn-live{background:var(--live);border:0;color:#fff}
+  input[type=text],input[type=email],input[type=password],select{width:100%;padding:12px 14px;border-radius:11px;border:1px solid var(--line);background:var(--bg2);outline:none;font-size:15px}
+  input:focus,select:focus{border-color:var(--accent)}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px;font-weight:600}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}
+  .logo-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:14px}
+
+  /* auth */
+  .auth{min-height:100vh;display:grid;place-items:center;padding:30px 20px;background:radial-gradient(circle at 20% 10%,rgba(124,92,255,.25),transparent 50%),radial-gradient(circle at 90% 90%,rgba(217,70,239,.18),transparent 50%)}
+  .auth-box{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px}
+  .auth-box .logo{justify-content:center;margin-bottom:22px}
+  .tabs{display:flex;background:var(--bg2);border-radius:12px;padding:4px;margin-bottom:8px}
+  .tabs button{flex:1;padding:10px;border:0;background:none;border-radius:9px;font-weight:600;color:var(--muted);cursor:pointer}
+  .tabs button.on{background:var(--card2);color:var(--text)}
+  .auth-box .btn-primary{width:100%;margin-top:22px;padding:13px}
+  .err{color:#ff7a8a;font-size:14px;margin-top:12px;min-height:20px}
+  .gbtn{width:100%;background:#fff;color:#1f1f1f;border:0;padding:12px;font-size:15px;margin-top:6px}
+  .gbtn:hover{background:#f1f1f1}
+  .gbtn.btn-sm{width:auto;padding:6px 12px;font-size:13px;margin:0}
+  .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:18px 0 0}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  .linked{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ok);justify-content:flex-end}
+  .linked img{width:22px;height:22px;border-radius:50%}
+  .auth-foot{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
+  .auth-foot a{color:var(--text);text-decoration:underline}
+
+  /* app shell */
+  .shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+  aside{background:var(--bg2);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+  aside .logo{padding:0 8px 22px}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:var(--muted);cursor:pointer;font-weight:600;font-size:15px;border:0;background:none;text-align:left;width:100%}
+  .nav-item:hover{background:var(--card);color:var(--text)}
+  .nav-item.on{background:var(--card2);color:var(--text)}
+  .nav-item .count{margin-left:auto;font-size:12px;background:var(--card);padding:1px 8px;border-radius:999px}
+  .user{margin-top:auto;padding:14px 10px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:14px}
+  .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:700;flex:none}
+  .user small{display:block;color:var(--muted);font-size:12px}
+  main{padding:30px 34px;overflow:auto}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+  .head h1{font-size:28px;letter-spacing:-.02em}
+  .head p{color:var(--muted);font-size:14px}
+  .empty{border:2px dashed var(--line);border-radius:18px;padding:50px 20px;text-align:center;color:var(--muted)}
+  .empty h3{color:var(--text);margin-bottom:6px}
+  .empty .btn{margin-top:16px}
+  @media(max-width:820px){
+    .shell{grid-template-columns:1fr}
+    aside{flex-direction:row;overflow-x:auto;padding:10px;gap:6px;border-right:0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+    aside .logo,.user small,.user span.name{display:none}
+    .nav-item{white-space:nowrap;width:auto}
+    .user{margin:0 0 0 auto;padding:0;border:0}
+    main{padding:20px 16px}
+  }
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+  @media(max-width:900px){.stats{grid-template-columns:1fr 1fr}}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  .stat small{color:var(--muted);font-size:13px}
+  .stat b{display:block;font-size:26px;letter-spacing:-.02em;margin-top:2px}
+
+  /* stream cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+  .scard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+  .scard.is-live{border-color:rgba(255,59,92,.45)}
+  .thumb{aspect-ratio:16/9;position:relative;overflow:hidden}
+  .thumb .rain{position:absolute;inset:0;background-image:repeating-linear-gradient(105deg,transparent 0 14px,rgba(255,255,255,.06) 14px 15px)}
+  .is-live .thumb .rain{animation:rain 1.2s linear infinite}
+  @keyframes rain{to{background-position:60px 220px}}
+  .pill{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.6);padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700}
+  .dot{width:8px;height:8px;border-radius:50%;background:#777}
+  .is-live .dot{background:var(--live);animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .now{position:absolute;left:12px;right:12px;bottom:10px;font-size:13px}
+  .now small{display:block;color:rgba(255,255,255,.7);font-size:11px}
+  .progress{height:3px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:6px;overflow:hidden}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .sbody{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+  .sbody h3{font-size:17px}
+  .meta{color:var(--muted);font-size:13px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);color:var(--muted)}
+  .is-live .chip{background:rgba(47,210,122,.1);border-color:rgba(47,210,122,.25);color:var(--ok)}
+  .actions{display:flex;gap:8px;margin-top:auto}
+
+  /* library */
+  .drop{border:2px dashed var(--line);border-radius:18px;padding:30px;text-align:center;color:var(--muted);margin-bottom:20px;cursor:pointer;transition:border-color .15s,background .15s}
+  .drop.over,.drop:hover{border-color:var(--accent);background:rgba(124,92,255,.06)}
+  .drop b{color:var(--text)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em;background:var(--bg2)}
+  tr:last-child td{border-bottom:0}
+  .vt{display:flex;align-items:center;gap:12px}
+  .vt i{width:56px;height:32px;border-radius:7px;flex:none}
+  .ready{color:var(--ok);font-size:13px}
+  @media(max-width:700px){.hide-sm{display:none}}
+
+  /* playlists */
+  .plist{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+  .plist-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .prow{display:flex;align-items:center;gap:12px;padding:8px;border-radius:10px;background:var(--bg2);margin-bottom:6px;font-size:14px}
+  .prow i{width:44px;height:26px;border-radius:6px;flex:none}
+  .prow .n{color:var(--muted);width:22px;font-size:12px}
+  .prow .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .icon-btn{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 7px;border-radius:6px;font-size:14px}
+  .icon-btn:hover{background:var(--card2);color:var(--text)}
+
+  /* plans */
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:900px){.plans{grid-template-columns:1fr}}
+  .plan{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+  .plan.cur{border-color:var(--accent)}
+  .plan .price{font-size:36px;font-weight:800;margin:8px 0}
+  .plan .price small{font-size:14px;color:var(--muted);font-weight:500}
+  .plan ul{list-style:none;margin:12px 0 20px;color:var(--muted);font-size:14px}
+  .plan li{padding:4px 0}.plan li::before{content:"✓  ";color:var(--ok)}
+  .plan .btn{width:100%}
+
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px;z-index:100}
+  .modal{width:100%;max-width:520px;max-height:90vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
+  .modal h2{font-size:21px;margin-bottom:4px}
+  .modal .sub{color:var(--muted);font-size:14px}
+  .modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+  .check{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;cursor:pointer;font-size:14px;color:var(--text);font-weight:500}
+  .check > input{accent-color:var(--accent);width:16px;height:16px;flex:none}
+  .check .key{margin-left:auto;width:55%}
+  .check .key input{padding:7px 10px;font-size:13px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:12px 20px;border-radius:12px;font-size:14px;z-index:200;box-shadow:0 20px 40px -10px rgba(0,0,0,.6)}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div class="auth hidden" id="auth">
+  <form class="auth-box" id="authForm" novalidate>
+    <a href="stream.html" class="logo"><span class="logo-mark">▶</span>Loopwave</a>
+    <div id="offline" class="hidden">
+      <h3 style="margin-bottom:8px">De Loopwave-server is niet bereikbaar</h3>
+      <p class="meta">Probeer het over een paar minuten opnieuw. Werkt het dan nog niet, neem contact met ons op.</p>
+      <button type="button" class="btn btn-primary" style="width:100%;margin-top:18px" onclick="location.reload()">Opnieuw proberen</button>
+    </div>
+    <div id="authFields">
+      <div id="gWrap" class="hidden">
+        <button type="button" class="btn gbtn" id="gBtn"><span class="gicon"></span> Doorgaan met Google</button>
+        <div class="or">of met e-mail</div>
+      </div>
+      <div class="tabs" style="margin-top:14px">
+        <button type="button" data-mode="login" class="on">Inloggen</button>
+        <button type="button" data-mode="register">Account maken</button>
+      </div>
+      <div id="nameField" class="hidden">
+        <label for="aName">Naam</label>
+        <input type="text" id="aName" autocomplete="name" placeholder="Je naam">
+      </div>
+      <label for="aEmail">E-mail</label>
+      <input type="email" id="aEmail" autocomplete="email" placeholder="jij@voorbeeld.nl">
+      <label for="aPass">Wachtwoord</label>
+      <input type="password" id="aPass" autocomplete="current-password" placeholder="Minstens 8 tekens">
+      <div class="err" id="authErr"></div>
+      <button class="btn btn-primary" id="authBtn" type="submit">Inloggen</button>
+      <p class="auth-foot" id="authFoot">Nog geen account? <a href="#" data-switch="register">Maak er een</a></p>
+    </div>
+  </form>
+</div>
+
+<!-- APP -->
+<div class="shell hidden" id="app">
+  <aside>
+    <a href="stream.html" class="logo"><span class="logo-mark">▶</span>Loopwave</a>
+    <button class="nav-item" data-view="streams">📡 Livestreams <span class="count" id="cStreams"></span></button>
+    <button class="nav-item" data-view="library">🎞️ Bibliotheek <span class="count" id="cVideos"></span></button>
+    <button class="nav-item" data-view="playlists">🔁 Playlists <span class="count" id="cPlaylists"></span></button>
+    <button class="nav-item" data-view="plan">💳 Pakket</button>
+    <div class="user">
+      <div class="avatar" id="uAvatar"></div>
+      <span class="name"><span id="uName"></span><small id="uPlan"></small></span>
+      <button class="btn btn-sm" id="logout" style="margin-left:auto;white-space:nowrap">Uitloggen</button>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<input type="file" id="fileInput" accept="video/*" multiple class="hidden">
+
+<script>
+const API = ""; // same server
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const GRADS = ["#3b2a7a,#141a3a", "#1f6b55,#0f2a24", "#7a2a4f,#2a1020", "#8a4a1a,#2a150a", "#1f4a7a,#0c1a2e", "#5a1f6b,#1e0c26", "#6b5a1f,#26200c"];
+const grad = id => GRADS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS.length];
+const G_ICON = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
+document.querySelectorAll(".gicon").forEach(e => e.outerHTML = G_ICON);
+
+let cfg = null, S = null, view = "streams", ticker = null, poller = null, clockOffset = 0;
+const uploads = new Map(); // name -> percent
+
+function fmt(sec) { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); }
+function bytes(n) { if (!n) return "—"; const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; while (n >= 1024 && i < 4) { n /= 1024; i++ } return n.toFixed(i ? 1 : 0).replace(".", ",") + " " + u[i]; }
+function toast(msg) { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 4000); }
+const serverNow = () => Date.now() + clockOffset;
+
+/* ---------- API ---------- */
+class ApiError extends Error { constructor(msg, status, body) { super(msg); this.status = status; this.body = body; } }
+async function api(path, opts = {}) {
+  let r;
+  try {
+    r = await fetch(API + path, { credentials: "same-origin", ...opts, headers: { ...(opts.body && !(opts.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) } });
+  } catch { throw new ApiError("De server is niet bereikbaar. Controleer je internetverbinding.", 0); }
+  const ct = r.headers.get("content-type") || "";
+  const body = ct.includes("application/json") ? await r.json().catch(() => ({})) : null;
+  if (!body) throw new ApiError("De Loopwave-server is niet bereikbaar.", r.status || 0);
+  if (!r.ok) throw new ApiError(body.error || "Er ging iets mis.", r.status, body);
+  return body;
+}
+const post = (p, data) => api(p, { method: "POST", body: JSON.stringify(data || {}) });
+const patch = (p, data) => api(p, { method: "PATCH", body: JSON.stringify(data || {}) });
+const del = p => api(p, { method: "DELETE" });
+
+/* ---------- Google ---------- */
+const YT_SCOPE = "https://www.googleapis.com/auth/youtube";
+let gisLoading = null;
+function loadGis() {
+  if (!cfg?.googleClientId) return;
+  if (!gisLoading) gisLoading = new Promise(r => { if (window.google?.accounts?.oauth2) return r(); const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.onload = r; s.onerror = r; document.head.appendChild(s); });
+}
+// Call straight from a click, so the Google window is not blocked.
+function googleToken(scope, hint) {
+  return new Promise((res, rej) => {
+    if (!cfg?.googleClientId) return rej(new Error("Inloggen met Google is nog niet ingesteld."));
+    if (!window.google?.accounts?.oauth2) { loadGis(); return rej(new Error("Google wordt nog geladen. Probeer het over een paar seconden opnieuw.")); }
+    const c = google.accounts.oauth2.initTokenClient({
+      client_id: cfg.googleClientId, scope, hint,
+      callback: r => r.error ? rej(new Error(r.error_description || r.error)) : res(r.access_token),
+      error_callback: e => rej(new Error(e.type === "popup_closed" ? "Het Google-venster is gesloten." : e.type === "popup_failed_to_open" ? "Het Google-venster werd geblokkeerd. Sta pop-ups toe voor deze site." : (e.message || e.type))),
+    });
+    c.requestAccessToken({ prompt: "" });
+  });
+}
+
+/* ---------- auth ---------- */
+let mode = "login";
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+  $("#nameField").classList.toggle("hidden", m !== "register");
+  $("#authBtn").textContent = m === "register" ? "Account maken" : "Inloggen";
+  $("#aPass").autocomplete = m === "register" ? "new-password" : "current-password";
+  $("#authFoot").innerHTML = m === "register" ? 'Heb je al een account? <a href="#" data-switch="login">Inloggen</a>' : 'Nog geen account? <a href="#" data-switch="register">Maak er een</a>';
+  $("#authErr").textContent = "";
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$("#authFoot").onclick = e => { const s = e.target.dataset.switch; if (s) { e.preventDefault(); setMode(s); } };
+
+$("#authForm").onsubmit = async e => {
+  e.preventDefault();
+  const btn = $("#authBtn"), err = $("#authErr");
+  err.textContent = ""; btn.disabled = true;
+  try {
+    const body = { email: $("#aEmail").value.trim(), password: $("#aPass").value };
+    if (mode === "register") await post("/api/register", { ...body, name: $("#aName").value.trim() });
+    else await post("/api/login", body);
+    await enterApp();
+  } catch (x) { err.textContent = x.message; }
+  finally { btn.disabled = false; }
+};
+
+$("#gBtn").onclick = async () => {
+  const err = $("#authErr"); err.textContent = "";
+  try {
+    const t = await googleToken("openid email profile");
+    await post("/api/google", { accessToken: t });
+    await enterApp();
+  } catch (x) { err.textContent = x.message; }
+};
+
+$("#logout").onclick = async () => {
+  try { await post("/api/logout"); } catch {}
+  stopTimers(); S = null;
+  history.replaceState(null, "", location.pathname);
+  showAuth();
+};
+
+function showAuth() {
+  $("#app").classList.add("hidden"); $("#auth").classList.remove("hidden");
+  setMode(new URLSearchParams(location.search).get("mode") === "register" ? "register" : "login");
+}
+
+async function boot() {
+  try { cfg = await api("/api/config"); }
+  catch {
+    $("#auth").classList.remove("hidden"); $("#authFields").classList.add("hidden"); $("#offline").classList.remove("hidden");
+    if (/\.github\.io$/.test(location.hostname)) $("#offline .meta").textContent = "Deze pagina staat op GitHub Pages, en daar kan niet worden gestreamd. Het dashboard werkt op je eigen Loopwave-server (zie server/README.md).";
+    return;
+  }
+  if (cfg.googleClientId) { $("#gWrap").classList.remove("hidden"); loadGis(); }
+  try { await enterApp(); } catch { showAuth(); }
+}
+
+async function enterApp() {
+  await refresh();
+  $("#auth").classList.add("hidden"); $("#app").classList.remove("hidden");
+  go(location.hash.slice(1) || "streams");
+  stopTimers();
+  poller = setInterval(() => { if (!document.hidden) refresh().then(() => softRender()).catch(e => { if (e.status === 401) { stopTimers(); showAuth(); } }); }, 5000);
+}
+function stopTimers() { clearInterval(poller); clearInterval(ticker); }
+
+async function refresh() {
+  S = await api("/api/state");
+  clockOffset = S.now - Date.now();
+  const u = S.user;
+  $("#uName").textContent = u.name;
+  $("#uAvatar").textContent = u.picture ? "" : (u.name[0] || "?").toUpperCase();
+  $("#uAvatar").style.background = u.picture ? `center/cover url("${encodeURI(u.picture)}")` : "";
+  $("#uPlan").textContent = cfg.plans[u.plan].name;
+  $("#cStreams").textContent = S.streams.length; $("#cVideos").textContent = S.videos.length; $("#cPlaylists").textContent = S.playlists.length;
+}
+async function reload() { await refresh(); render(); }
+
+/* ---------- nav ---------- */
+document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => go(b.dataset.view));
+function go(v) {
+  if (!["streams", "library", "playlists", "plan"].includes(v)) v = "streams";
+  view = v; history.replaceState(null, "", location.pathname + location.search.replace(/[?&]mode=register/, "") + "#" + v);
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  render();
+}
+function render() { clearInterval(ticker); ({ streams: renderStreams, library: renderLibrary, playlists: renderPlaylists, plan: renderPlan })[view](); }
+// Re-render after a background refresh, unless a dialog is open or the user is typing.
+function softRender() { if (document.querySelector(".overlay") || document.activeElement?.matches("input,select")) return; render(); }
+
+/* ---------- streams ---------- */
+const vid = id => S.videos.find(v => v.id === id);
+const nVideos = n => n === 1 ? "1 video" : n + " video's";
+const pl = id => S.playlists.find(p => p.id === id);
+function nowPlaying(s) {
+  const p = pl(s.playlistId); if (!p) return null;
+  const vs = p.videoIds.map(vid).filter(v => v && v.status === "ready"); if (!vs.length) return null;
+  if (s.status !== "live" || !s.running) return { v: vs[0], pos: 0, next: vs[1] || null };
+  const total = vs.reduce((a, v) => a + v.duration, 0);
+  let t = (serverNow() - s.segmentStartedAt) / 1000;
+  if (!p.loop && t >= total) return { v: vs[vs.length - 1], pos: vs[vs.length - 1].duration, next: null };
+  t %= total;
+  for (let i = 0; i < vs.length; i++) { if (t < vs[i].duration) return { v: vs[i], pos: t, next: p.loop || i < vs.length - 1 ? vs[(i + 1) % vs.length] : null }; t -= vs[i].duration; }
+}
+const liveHours = () => S.streams.reduce((a, s) => a + s.totalLiveMs + (s.status === "live" ? serverNow() - s.startedAt : 0), 0) / 36e5;
+
+function renderStreams() {
+  const plan = cfg.plans[S.user.plan];
+  $("#main").innerHTML = `
+    <div class="head"><div><h1>Livestreams</h1><p>Je streams draaien op onze server — je mag dit tabblad en je computer gerust sluiten.</p></div>
+      <button class="btn btn-primary" id="newStream">+ Nieuwe stream</button></div>
+    <div class="stats">
+      <div class="stat"><small>Nu live</small><b>${S.streams.filter(s => s.status === "live").length} / ${plan.streams}</b></div>
+      <div class="stat"><small>Uren gestreamd</small><b id="hrs">${liveHours().toFixed(1).replace(".", ",")}</b></div>
+      <div class="stat"><small>Video's klaar</small><b>${S.videos.filter(v => v.status === "ready").length}</b></div>
+      <div class="stat"><small>Pakket</small><b>${plan.name}</b></div>
+    </div>
+    ${S.streams.length ? `<div class="grid">${S.streams.map(streamCard).join("")}</div>` :
+      `<div class="empty"><h3>Nog geen streams</h3><p>Upload eerst video's, zet ze in een playlist en maak dan een stream.</p><button class="btn btn-primary" onclick="streamModal()">+ Nieuwe stream</button></div>`}`;
+  $("#newStream").onclick = () => streamModal();
+  $("#main").querySelectorAll("[data-act]").forEach(b => b.onclick = () => streamAction(b.dataset.act, b.dataset.id, b));
+  ticker = setInterval(tick, 1000);
+}
+function destLabel(d) {
+  if (d.platform === "YouTube" && d.linked) return "YouTube" + (S.youtube ? " · " + S.youtube.title : "");
+  return d.platform + (d.keyHint ? " " + d.keyHint : "");
+}
+function streamCard(s) {
+  const np = nowPlaying(s), p = pl(s.playlistId), isLive = s.status === "live", connecting = isLive && !s.running;
+  return `<div class="scard ${isLive ? "is-live" : ""}" data-sid="${s.id}">
+    <div class="thumb" style="background:linear-gradient(160deg,${grad(np ? np.v.id : s.id)})"><div class="rain"></div>
+      <div class="pill"><span class="dot"></span><span class="up">${isLive ? (connecting ? "VERBINDEN…" : "LIVE " + fmt((serverNow() - s.startedAt) / 1000)) : "OFFLINE"}</span> · ${esc(s.quality)}</div>
+      <div class="now">${np ? `<span class="np-title">${isLive ? "▶ " : ""}${esc(np.v.name)}</span><small class="np-sub">${isLive ? fmt(np.pos) + " / " + fmt(np.v.duration) + (np.next ? " · Hierna: " + esc(np.next.name) : "") : "Begint met deze video"}</small>
+        <div class="progress"><i style="width:${isLive ? np.pos / np.v.duration * 100 : 0}%"></i></div>` : `<small>Geen video's die klaar zijn</small>`}</div>
+    </div>
+    <div class="sbody">
+      <div><h3>${esc(s.name)}</h3><div class="meta">${p ? "🔁 " + esc(p.name) + " · " + nVideos(p.videoIds.length) + (p.loop ? "" : " · speelt één keer") : "⚠ Geen playlist"}</div></div>
+      ${s.lastError ? `<div class="meta" style="color:${isLive ? "var(--warn)" : "var(--muted)"}">⚠ ${esc(s.lastError)}</div>` : ""}
+      <div class="chips">${s.destinations.map(d => `<span class="chip">● ${esc(destLabel(d))}</span>`).join("") || '<span class="chip">Geen platforms</span>'}</div>
+      <div class="actions">
+        ${isLive ? `<button class="btn btn-sm btn-live" data-act="stop" data-id="${s.id}">■ Stoppen</button>` : `<button class="btn btn-sm btn-primary" data-act="start" data-id="${s.id}">▶ Live gaan</button>`}
+        <button class="btn btn-sm" data-act="edit" data-id="${s.id}">Bewerken</button>
+        <button class="btn btn-sm btn-danger" data-act="del" data-id="${s.id}" style="margin-left:auto">Verwijderen</button>
+      </div>
+    </div></div>`;
+}
+function tick() {
+  S.streams.forEach(s => {
+    if (s.status !== "live" || !s.running) return;
+    const el = document.querySelector(`[data-sid="${s.id}"]`); if (!el) return;
+    const np = nowPlaying(s);
+    el.querySelector(".up").textContent = "LIVE " + fmt((serverNow() - s.startedAt) / 1000);
+    if (np) {
+      el.querySelector(".np-title").textContent = "▶ " + np.v.name;
+      el.querySelector(".np-sub").textContent = fmt(np.pos) + " / " + fmt(np.v.duration) + (np.next ? " · Hierna: " + np.next.name : "");
+      el.querySelector(".progress i").style.width = np.pos / np.v.duration * 100 + "%";
+    }
+  });
+  const h = $("#hrs"); if (h) h.textContent = liveHours().toFixed(1).replace(".", ",");
+}
+
+async function streamAction(act, id, btn) {
+  const s = S.streams.find(x => x.id === id); if (!s) return;
+  if (act === "edit") return streamModal(s);
+  try {
+    if (act === "start") {
+      const needsYt = s.destinations.some(d => d.platform === "YouTube" && d.linked);
+      btn.disabled = true;
+      let body = {};
+      if (needsYt) body.youtubeToken = await googleToken(YT_SCOPE, S.user.email);
+      const r = await post(`/api/streams/${id}/start`, body);
+      toast(r.broadcastId ? "🔴 Live! YouTube start de uitzending zodra het beeld binnenkomt (± 30 sec)." : "🔴 Je bent live");
+    } else if (act === "stop") {
+      if (!confirm(`Stream "${s.name}" stoppen?`)) return;
+      await post(`/api/streams/${id}/stop`); toast("Stream gestopt");
+    } else if (act === "del") {
+      if (!confirm(`Stream "${s.name}" verwijderen?`)) return;
+      await del(`/api/streams/${id}`);
+    }
+  } catch (x) { toast(x.message); }
+  finally { if (btn) btn.disabled = false; }
+  await reload();
+}
+
+/* ---------- modal ---------- */
+function modal(html, onSave, saveLabel = "Opslaan") {
+  const o = document.createElement("div"); o.className = "overlay";
+  o.innerHTML = `<div class="modal">${html}<div class="err" data-err></div><div class="modal-foot"><button class="btn" data-x>Annuleren</button><button class="btn btn-primary" data-ok>${saveLabel}</button></div></div>`;
+  document.body.appendChild(o);
+  const close = () => o.remove();
+  o.onclick = e => { if (e.target === o || e.target.dataset.x !== undefined) close(); };
+  const ok = o.querySelector("[data-ok]");
+  ok.onclick = async () => {
+    ok.disabled = true; o.querySelector("[data-err]").textContent = "";
+    try { if ((await onSave(o)) !== false) close(); }
+    catch (x) { o.querySelector("[data-err]").textContent = x.message; }
+    finally { ok.disabled = false; }
+  };
+  const f = o.querySelector("input,select"); if (f) f.focus();
+  return o;
+}
+
+function ytSlot() {
+  if (S.youtube) return `<span class="linked">${S.youtube.thumb ? `<img src="${esc(S.youtube.thumb)}" alt="">` : ""}✓ ${esc(S.youtube.title)} <button type="button" class="icon-btn" data-unlink title="Ontkoppelen">✕</button></span>`;
+  return `<button type="button" class="btn btn-sm gbtn" data-link>${G_ICON}<span> Koppel met Google</span></button>`;
+}
+
+function streamModal(s) {
+  const plan = cfg.plans[S.user.plan], isNew = !s;
+  s = s || { name: "", playlistId: S.playlists[0]?.id || "", destinations: [], quality: plan.qualities[0], ytPrivacy: "public" };
+  const useLink = !!cfg.googleClientId;
+  const rows = Object.entries(cfg.platforms).map(([pf, info]) => {
+    const d = s.destinations.find(x => x.platform === pf);
+    if (pf === "YouTube" && useLink) return `<div class="check" data-row="YouTube"><input type="checkbox" data-pf="YouTube" ${d ? "checked" : ""}><span>YouTube</span><span class="key" id="ytSlot">${ytSlot()}</span></div>`;
+    const keyPh = d?.keyHint ? `Opgeslagen (${d.keyHint})` : (pf === "Eigen RTMP" ? "Stream key (optioneel)" : "Stream key");
+    return `<div class="check dest" data-row="${esc(pf)}"><input type="checkbox" data-pf="${esc(pf)}" ${d ? "checked" : ""}><span>${esc(pf)}</span>
+      <span class="key">${info.needsServer ? `<input type="text" data-server="${esc(pf)}" placeholder="Server (rtmp://…)" value="${esc(d?.serverUrl || "")}">` : ""}<input type="password" data-key="${esc(pf)}" placeholder="${esc(keyPh)}" autocomplete="off"></span></div>`;
+  }).join("");
+  const o = modal(`<h2>${isNew ? "Nieuwe stream" : "Stream bewerken"}</h2><p class="sub">Je pakket: maximaal ${plan.destinations} platform(s) per stream, ${plan.qualities.join(" of ")}.${s.status === "live" ? " Wijzigingen onderbreken de stream een paar seconden." : ""}</p>
+    <label>Naam van de stream</label><input type="text" id="mName" value="${esc(s.name)}" placeholder="bijv. Lo-fi radio 24/7" maxlength="100">
+    <label>Playlist</label><select id="mPl">${S.playlists.map(p => `<option value="${p.id}" ${p.id === s.playlistId ? "selected" : ""}>${esc(p.name)} (${nVideos(p.videoIds.length)})</option>`).join("") || '<option value="">Nog geen playlists — maak er eerst een</option>'}</select>
+    <label>Kwaliteit</label><select id="mQ">${["720p", "1080p"].map(q => `<option ${q === s.quality ? "selected" : ""} ${plan.qualities.includes(q) ? "" : "disabled"}>${q}${plan.qualities.includes(q) ? "" : " (hoger pakket)"}</option>`).join("")}</select>
+    <label>Platforms</label>${rows}
+    <p class="meta" style="margin-top:6px">Stream keys worden versleuteld opgeslagen en nooit meer getoond.${!useLink ? "" : " YouTube koppel je met je Google-account, zonder key."}</p>
+    <div id="ytPrivWrap" class="${useLink ? "" : "hidden"}"><label>Zichtbaarheid op YouTube</label><select id="mPriv">
+      ${[["public", "Openbaar"], ["unlisted", "Verborgen (alleen met link)"], ["private", "Privé"]].map(([v, l]) => `<option value="${v}" ${v === s.ytPrivacy ? "selected" : ""}>${l}</option>`).join("")}</select></div>`,
+    async o => {
+      const dests = [...o.querySelectorAll("[data-pf]:checked")].map(c => {
+        const pf = c.dataset.pf;
+        if (pf === "YouTube" && useLink) return { platform: pf, linked: true };
+        return { platform: pf, key: o.querySelector(`[data-key="${CSS.escape(pf)}"]`)?.value.trim() || "", serverUrl: o.querySelector(`[data-server="${CSS.escape(pf)}"]`)?.value.trim() || "" };
+      });
+      const body = { name: o.querySelector("#mName").value.trim(), playlistId: o.querySelector("#mPl").value, quality: o.querySelector("#mQ").value, ytPrivacy: o.querySelector("#mPriv").value, destinations: dests };
+      if (isNew) await post("/api/streams", body); else await patch(`/api/streams/${s.id}`, body);
+      toast(isNew ? "Stream aangemaakt" : "Stream opgeslagen");
+      await reload();
+    });
+  o.querySelectorAll(".check").forEach(row => row.addEventListener("click", e => { if (e.target === row || e.target.tagName === "SPAN" && !e.target.closest(".key")) { const c = row.querySelector("[data-pf]"); c.checked = !c.checked; } }));
+  o.querySelectorAll(".check .key input").forEach(i => i.addEventListener("input", () => { if (i.value) i.closest(".check").querySelector("[data-pf]").checked = true; }));
+  const slot = o.querySelector("#ytSlot");
+  if (slot) slot.addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    e.preventDefault();
+    try {
+      if (b.dataset.unlink !== undefined) {
+        if (!confirm("YouTube-kanaal ontkoppelen?")) return;
+        await del("/api/youtube/link"); S.youtube = null; slot.innerHTML = ytSlot(); toast("YouTube ontkoppeld"); return;
+      }
+      b.disabled = true; b.lastChild.textContent = " Bezig…";
+      const t = await googleToken(YT_SCOPE, S.user.email);
+      const r = await post("/api/youtube/link", { accessToken: t });
+      S.youtube = r.youtube; slot.innerHTML = ytSlot();
+      o.querySelector('[data-pf="YouTube"]').checked = true;
+      toast("✓ YouTube-kanaal gekoppeld");
+    } catch (x) { toast(x.message); slot.innerHTML = ytSlot(); }
+  });
+}
+
+/* ---------- library ---------- */
+function renderLibrary() {
+  const plan = cfg.plans[S.user.plan];
+  const pct = Math.min(100, S.storageUsed / (plan.storageGb * 1e9) * 100);
+  $("#main").innerHTML = `
+    <div class="head"><div><h1>Bibliotheek</h1><p>${S.videos.length} video's · ${bytes(S.storageUsed)} van ${plan.storageGb} GB gebruikt</p></div>
+      <button class="btn btn-primary" id="upBtn">⬆ Video's uploaden</button></div>
+    <div class="progress" style="height:6px;margin:-10px 0 20px"><i style="width:${pct}%"></i></div>
+    <div class="drop" id="drop"><b>Sleep videobestanden hierheen</b> of klik om te bladeren<br><small>MP4, MOV, MKV, WEBM… tot ${cfg.maxUploadMb >= 1024 ? (cfg.maxUploadMb / 1024).toFixed(0) + " GB" : cfg.maxUploadMb + " MB"} per bestand. Na het uploaden zetten we elke video om voor soepel streamen.</small></div>
+    <div id="upList">${[...uploads].map(([n, p]) => `<div class="prow"><span class="grow">⬆ ${esc(n)}</span><span class="meta">${p}%</span></div>`).join("")}</div>
+    ${S.videos.length ? `<table><thead><tr><th>Video</th><th>Lengte</th><th class="hide-sm">Grootte</th><th class="hide-sm">Status</th><th></th></tr></thead><tbody>
+    ${S.videos.map(v => `<tr><td><div class="vt"><i style="background:linear-gradient(135deg,${grad(v.id)})"></i>${esc(v.name)}</div>${v.status === "failed" ? `<div class="meta" style="color:#ff7a8a;margin-top:4px">${esc(v.error || "Mislukt")}</div>` : ""}</td>
+      <td>${v.status === "ready" ? fmt(v.duration) : "—"}</td><td class="hide-sm">${bytes(v.size)}</td>
+      <td class="hide-sm">${v.status === "ready" ? '<span class="ready">● Klaar</span>' : v.status === "processing" ? '<span style="color:var(--warn)">● Omzetten…</span>' : '<span style="color:#ff7a8a">● Mislukt</span>'}</td>
+      <td style="text-align:right"><button class="icon-btn" data-del="${v.id}" title="Verwijderen">🗑</button></td></tr>`).join("")}</tbody></table>` :
+      `<div class="empty"><h3>Je bibliotheek is leeg</h3><p>Upload de video's die je wilt streamen.</p></div>`}`;
+  const drop = $("#drop"), fi = $("#fileInput");
+  $("#upBtn").onclick = drop.onclick = () => fi.click();
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); uploadFiles(e.dataTransfer.files); };
+  $("#main").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    const v = vid(b.dataset.del);
+    if (!confirm(`"${v.name}" verwijderen? De video wordt ook uit je playlists gehaald. Draait hij live, dan herstart de stream even.`)) return;
+    try { await del(`/api/videos/${v.id}`); } catch (x) { toast(x.message); }
+    await reload();
+  });
+}
+$("#fileInput").onchange = e => { uploadFiles(e.target.files); e.target.value = ""; };
+
+function uploadOne(file) {
+  return new Promise((res, rej) => {
+    const fd = new FormData(); fd.append("file", file);
+    const x = new XMLHttpRequest();
+    x.open("POST", API + "/api/videos");
+    x.upload.onprogress = e => { if (e.lengthComputable) { uploads.set(file.name, Math.round(e.loaded / e.total * 100)); if (view === "library") updateUploads(); } };
+    x.onload = () => { let b = {}; try { b = JSON.parse(x.responseText); } catch {} x.status < 300 ? res(b) : rej(new Error(b.error || "Uploaden mislukt.")); };
+    x.onerror = () => rej(new Error("Uploaden mislukt. Controleer je internetverbinding."));
+    x.send(fd);
+  });
+}
+function updateUploads() { const l = $("#upList"); if (l) l.innerHTML = [...uploads].map(([n, p]) => `<div class="prow"><span class="grow">⬆ ${esc(n)}</span><span class="meta">${p}%</span></div>`).join(""); }
+async function uploadFiles(files) {
+  const list = [...files].filter(f => f.type.startsWith("video/") || /\.(mp4|mov|mkv|webm|avi|m4v|flv|ts)$/i.test(f.name));
+  if (!list.length) return toast("Kies videobestanden (mp4, mov, webm…)");
+  list.forEach(f => uploads.set(f.name, 0)); updateUploads();
+  let ok = 0; const failed = [];
+  for (const f of list) {
+    try { await uploadOne(f); ok++; } catch (x) { failed.push(`${f.name}: ${x.message}`); toast(failed.at(-1)); }
+    uploads.delete(f.name); updateUploads();
+  }
+  const msg = ok ? `${ok} video('s) geüpload. Ze worden nu omgezet; dat duurt ongeveer zo lang als de video zelf.` : "";
+  if (ok || failed.length > 1) toast([msg, failed.length ? "Niet gelukt: " + failed.join(" · ") : ""].filter(Boolean).join(" "));
+  await reload();
+}
+
+/* ---------- playlists ---------- */
+function renderPlaylists() {
+  $("#main").innerHTML = `
+    <div class="head"><div><h1>Playlists</h1><p>Video's spelen op volgorde. Met herhalen blijft de stream eindeloos doorgaan. Wijzigingen in een live playlist onderbreken de stream een paar seconden.</p></div>
+      <button class="btn btn-primary" id="newPl">+ Nieuwe playlist</button></div>
+    ${S.playlists.map(p => {
+      const vs = p.videoIds.map(vid).filter(Boolean);
+      return `<div class="plist">
+      <div class="plist-head"><div><h3>${esc(p.name)}</h3><div class="meta">${nVideos(vs.length)} · ${fmt(vs.reduce((a, v) => a + (v.status === "ready" ? v.duration : 0), 0))}${p.loop ? " · ↻ Herhaalt" : " · speelt één keer"}</div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm" data-pact="loop" data-id="${p.id}">${p.loop ? "↻ Herhalen aan" : "Herhalen uit"}</button><button class="btn btn-sm" data-pact="shuffle" data-id="${p.id}">🔀 Husselen</button><button class="btn btn-sm" data-pact="add" data-id="${p.id}">+ Video's</button><button class="btn btn-sm btn-danger" data-pact="del" data-id="${p.id}">Verwijderen</button></div></div>
+      ${vs.map((v, i) => `<div class="prow"><span class="n">${String(i + 1).padStart(2, "0")}</span><i style="background:linear-gradient(135deg,${grad(v.id)})"></i><span class="grow">${esc(v.name)}${v.status !== "ready" ? ` <span class="meta">(${v.status === "processing" ? "wordt omgezet" : "mislukt, wordt overgeslagen"})</span>` : ""}</span><span class="meta">${v.status === "ready" ? fmt(v.duration) : ""}</span>
+        <button class="icon-btn" data-mv="-1" data-p="${p.id}" data-i="${i}" title="Omhoog">↑</button><button class="icon-btn" data-mv="1" data-p="${p.id}" data-i="${i}" title="Omlaag">↓</button><button class="icon-btn" data-rm="${i}" data-p="${p.id}" title="Weghalen">✕</button></div>`).join("") || `<p class="meta">Nog geen video's — klik op "+ Video's".</p>`}
+    </div>`;
+    }).join("") || `<div class="empty"><h3>Nog geen playlists</h3><p>Zet je video's in een playlist die je stream gaat afspelen.</p></div>`}`;
+  $("#newPl").onclick = () => playlistModal();
+  const m = $("#main");
+  const save = async (p, data, msg) => { try { await patch(`/api/playlists/${p.id}`, data); if (msg) toast(msg); } catch (x) { toast(x.message); } await reload(); };
+  m.querySelectorAll("[data-pact]").forEach(b => b.onclick = async () => {
+    const p = pl(b.dataset.id), a = b.dataset.pact;
+    if (a === "loop") return save(p, { loop: !p.loop });
+    if (a === "shuffle") { const ids = [...p.videoIds]; for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; } return save(p, { videoIds: ids }, "Playlist gehusseld"); }
+    if (a === "add") return playlistModal(p);
+    if (a === "del") { if (!confirm(`Playlist "${p.name}" verwijderen?`)) return; try { await del(`/api/playlists/${p.id}`); } catch (x) { toast(x.message); } await reload(); }
+  });
+  m.querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { const p = pl(b.dataset.p), i = +b.dataset.i, j = i + +b.dataset.mv; if (j < 0 || j >= p.videoIds.length) return; const ids = [...p.videoIds]; [ids[i], ids[j]] = [ids[j], ids[i]]; save(p, { videoIds: ids }); });
+  m.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { const p = pl(b.dataset.p); const ids = [...p.videoIds]; ids.splice(+b.dataset.rm, 1); save(p, { videoIds: ids }); });
+}
+function playlistModal(p) {
+  const isNew = !p;
+  modal(`<h2>${isNew ? "Nieuwe playlist" : "Video's in " + esc(p.name)}</h2><p class="sub">Vink de video's aan die erin moeten.</p>
+    ${isNew ? `<label>Naam van de playlist</label><input type="text" id="mPn" placeholder="bijv. Studiemuziek" maxlength="80">` : ""}
+    <label>Video's</label>
+    ${S.videos.map(v => `<label class="check"><input type="checkbox" value="${v.id}" ${p && p.videoIds.includes(v.id) ? "checked" : ""}>${esc(v.name)}<span class="meta" style="margin-left:auto">${v.status === "ready" ? fmt(v.duration) : v.status === "processing" ? "omzetten…" : "mislukt"}</span></label>`).join("") || `<p class="meta">Je bibliotheek is leeg. Upload eerst video's.</p>`}`,
+    async o => {
+      const ids = [...o.querySelectorAll(".check input:checked")].map(c => c.value);
+      if (isNew) await post("/api/playlists", { name: o.querySelector("#mPn").value.trim(), videoIds: ids });
+      else await patch(`/api/playlists/${p.id}`, { videoIds: [...p.videoIds.filter(i => ids.includes(i)), ...ids.filter(i => !p.videoIds.includes(i))] });
+      toast("Playlist opgeslagen");
+      await reload();
+    });
+}
+
+/* ---------- plan ---------- */
+function renderPlan() {
+  $("#main").innerHTML = `<div class="head"><div><h1>Pakket</h1><p>Elk pakket streamt 24/7 zonder urenlimiet.</p></div></div>
+    <div class="plans">${Object.entries(cfg.plans).map(([k, p]) => `<div class="plan ${k === S.user.plan ? "cur" : ""}"><h3>${p.name}</h3><div class="price">€${p.price}<small>/maand</small></div>
+      <ul><li>${p.streams} livestream${p.streams > 1 ? "s" : ""} tegelijk</li><li>${p.qualities.join(" of ")}</li><li>Tot ${p.destinations} platform${p.destinations > 1 ? "s" : ""} per stream</li><li>${p.storageGb >= 1000 ? p.storageGb / 1000 + " TB" : p.storageGb + " GB"} opslag</li></ul>
+      ${k === S.user.plan ? '<button class="btn" disabled>Huidig pakket</button>' : cfg.allowPlanSwitch ? `<button class="btn btn-primary" data-plan="${k}">Overstappen naar ${p.name}</button>` : '<button class="btn" disabled>Neem contact op</button>'}</div>`).join("")}</div>`;
+  $("#main").querySelectorAll("[data-plan]").forEach(b => b.onclick = async () => {
+    try { await post("/api/me/plan", { plan: b.dataset.plan }); toast("Overgestapt naar " + cfg.plans[b.dataset.plan].name); } catch (x) { toast(x.message); }
+    await reload();
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
