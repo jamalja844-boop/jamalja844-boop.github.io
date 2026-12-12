@@ -35,6 +35,13 @@
   .tabs button.on{background:var(--card2);color:var(--text)}
   .auth-box .btn-primary{width:100%;margin-top:22px;padding:13px}
   .err{color:#ff7a8a;font-size:14px;margin-top:12px;min-height:20px}
+  .gbtn{width:100%;background:#fff;color:#1f1f1f;border:0;padding:12px;font-size:15px;margin-top:6px}
+  .gbtn:hover{background:#f1f1f1}
+  .gbtn.btn-sm{width:auto;padding:6px 12px;font-size:13px;margin:0}
+  .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:18px 0 0}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  .linked{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ok);justify-content:flex-end}
+  .linked img{width:22px;height:22px;border-radius:50%}
   .auth-foot{text-align:center;color:var(--muted);font-size:13px;margin-top:18px}
   .auth-foot a{color:var(--text);text-decoration:underline}
 
@@ -151,7 +158,9 @@
 <div class="auth hidden" id="auth">
   <form class="auth-box" id="authForm" novalidate>
     <a href="stream.html" class="logo"><span class="logo-mark">▶</span>Loopwave</a>
-    <div class="tabs">
+    <button type="button" class="btn gbtn" id="gBtn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg> Doorgaan met Google</button>
+    <div class="or">of met e-mail</div>
+    <div class="tabs" style="margin-top:14px">
       <button type="button" data-mode="login" class="on">Inloggen</button>
       <button type="button" data-mode="register">Account maken</button>
     </div>
@@ -189,6 +198,55 @@
 <input type="file" id="fileInput" accept="video/*" multiple class="hidden">
 
 <script>
+/* ---------- Google ----------
+   Plak hieronder je eigen OAuth Client ID uit Google Cloud Console
+   (eindigt op .apps.googleusercontent.com). Leeg = Google-knoppen tonen uitleg. */
+const GOOGLE_CLIENT_ID="";
+const YT_SCOPE="https://www.googleapis.com/auth/youtube";
+const G_ICON=`<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>`;
+let gisLoading=null;
+function loadGis(){
+  if(!GOOGLE_CLIENT_ID)return Promise.resolve();
+  if(!gisLoading)gisLoading=new Promise(r=>{if(window.google?.accounts?.oauth2)return r();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.onload=r;s.onerror=r;document.head.appendChild(s)});
+  return gisLoading;
+}
+// Must be called straight from a click, so the Google window is not blocked.
+function googleToken(scope,hint){
+  return new Promise((res,rej)=>{
+    if(!GOOGLE_CLIENT_ID)return rej(new Error("NO_CLIENT_ID"));
+    if(!window.google?.accounts?.oauth2){loadGis();return rej(new Error("Google wordt nog geladen. Probeer het over een paar seconden opnieuw."))}
+    const c=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope,hint,
+      callback:r=>r.error?rej(new Error(r.error_description||r.error)):res(r.access_token),
+      error_callback:e=>rej(new Error(e.type==="popup_closed"?"Het Google-venster is gesloten.":e.type==="popup_failed_to_open"?"Het Google-venster werd geblokkeerd. Sta pop-ups toe voor deze site.":(e.message||e.type)))});
+    c.requestAccessToken({prompt:""});
+  });
+}
+async function gfetch(url,token,opts={}){
+  const r=await fetch(url,{...opts,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"}});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.error?.message||("HTTP "+r.status));e.reason=j.error?.errors?.[0]?.reason;throw e}
+  return j;
+}
+function gErr(e){
+  if(e.message==="NO_CLIENT_ID")return "Inloggen met Google is nog niet ingesteld op deze site (Google Client ID ontbreekt).";
+  if(e.reason==="liveStreamingNotEnabled")return "Live streamen staat nog niet aan op je YouTube-kanaal. Verifieer je kanaal in YouTube Studio; daarna kan het tot 24 uur duren.";
+  if(e.reason==="insufficientPermissions"||/insufficient/i.test(e.message))return "Geef Loopwave toestemming om je YouTube-kanaal te beheren en probeer het opnieuw.";
+  return e.message;
+}
+async function linkYouTube(){
+  const t=await googleToken(YT_SCOPE,user.email);
+  const ch=await gfetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true",t);
+  if(!ch.items?.length)throw new Error("Er is geen YouTube-kanaal gevonden bij dit Google-account.");
+  const c=ch.items[0];
+  const ls=await gfetch("https://www.googleapis.com/youtube/v3/liveStreams?part=id,snippet&mine=true&maxResults=50",t);
+  let st=(ls.items||[]).find(x=>x.snippet?.title==="Loopwave 24/7");
+  if(!st)st=await gfetch("https://www.googleapis.com/youtube/v3/liveStreams?part=snippet,cdn,contentDetails",t,{method:"POST",
+    body:JSON.stringify({snippet:{title:"Loopwave 24/7"},cdn:{ingestionType:"rtmp",resolution:"variable",frameRate:"variable"},contentDetails:{isReusable:true}})});
+  // The stream key itself is never stored; only which channel and stream are linked.
+  data.youtube={channelId:c.id,title:c.snippet.title,thumb:c.snippet.thumbnails?.default?.url||"",streamId:st.id,linkedAt:Date.now()};
+  save();return data.youtube;
+}
+
 /* ---------- storage ---------- */
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -204,7 +262,7 @@ let user=null, data=null, view="streams", ticker=null;
 
 function fmt(sec){sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0")}
 function bytes(n){if(!n)return "—";const u=["B","KB","MB","GB"];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0).replace(".",",")+" "+u[i]}
-function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function toast(msg){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function save(){LS.set("lw_data_"+user.email,data);counts()}
 
 function seed(){
@@ -241,22 +299,37 @@ $("#authForm").onsubmit=async e=>{
     LS.set("lw_users",users);LS.set("lw_data_"+email,seed());
   }else{
     if(!users[email])return err.textContent="Geen account gevonden met dit e-mailadres. Maak eerst een account aan.";
+    if(!users[email].hash)return err.textContent="Dit account gebruikt Google. Klik op \"Doorgaan met Google\".";
     if(users[email].hash!==h)return err.textContent="Verkeerd wachtwoord.";
   }
   LS.set("lw_session",email);start();
 };
 
+$("#gBtn").onclick=async()=>{
+  const err=$("#authErr");err.textContent="";
+  try{
+    const t=await googleToken("openid email profile");
+    const u=await gfetch("https://www.googleapis.com/oauth2/v3/userinfo",t);
+    if(!u.email)throw new Error("Google gaf geen e-mailadres terug.");
+    const email=u.email.toLowerCase(), users=LS.get("lw_users",{});
+    if(!users[email]){users[email]={name:u.name||email.split("@")[0],google:true,picture:u.picture||"",plan:"starter",trialEnds:Date.now()+3*864e5};LS.set("lw_data_"+email,seed())}
+    else{users[email].google=true;if(u.picture)users[email].picture=u.picture}
+    LS.set("lw_users",users);LS.set("lw_session",email);start();
+  }catch(e){err.textContent=gErr(e)}
+};
+
 function start(){
+  loadGis();
   const email=LS.get("lw_session",null), users=LS.get("lw_users",{});
   if(!email||!users[email]){user=null;$("#app").classList.add("hidden");$("#auth").classList.remove("hidden");
     setMode(new URLSearchParams(location.search).get("mode")==="register"?"register":"login");return}
   user={email,...users[email]};data=LS.get("lw_data_"+email,null)||seed();
   $("#auth").classList.add("hidden");$("#app").classList.remove("hidden");
-  $("#uName").textContent=user.name;$("#uAvatar").textContent=user.name[0].toUpperCase();
+  $("#uName").textContent=user.name;$("#uAvatar").textContent=user.picture?"":user.name[0].toUpperCase();$("#uAvatar").style.background=user.picture?`center/cover url("${encodeURI(user.picture)}")`:"";
   $("#uPlan").textContent=PLANS[user.plan].name+(user.trialEnds>Date.now()?" · proefperiode":"");
   counts();go(location.hash.slice(1)||"streams");
 }
-$("#logout").onclick=()=>{localStorage.removeItem("lw_session");history.replaceState(null,"","app.html");start()};
+$("#logout").onclick=()=>{localStorage.removeItem("lw_session");history.replaceState(null,"",location.pathname);start()};
 
 /* ---------- nav ---------- */
 document.querySelectorAll(".nav-item").forEach(b=>b.onclick=()=>go(b.dataset.view));
@@ -311,7 +384,7 @@ function streamCard(s){
     </div>
     <div class="sbody">
       <div><h3>${esc(s.name)}</h3><div class="meta">${p?"🔁 "+esc(p.name)+" · "+p.videoIds.length+" video's":"⚠ Geen playlist"}${isLive?' · <span style="color:var(--ok)">Je computer mag uit</span>':""}</div></div>
-      <div class="chips">${s.destinations.map(d=>`<span class="chip">● ${esc(d.platform)}</span>`).join("")||'<span class="chip">Geen platforms</span>'}</div>
+      <div class="chips">${s.destinations.map(d=>`<span class="chip">● ${esc(d.platform)}${d.platform==="YouTube"&&data.youtube?" · "+esc(data.youtube.title):""}</span>`).join("")||'<span class="chip">Geen platforms</span>'}</div>
       <div class="actions">
         ${isLive?`<button class="btn btn-sm btn-live" data-act="stop" data-id="${s.id}">■ Stoppen</button>`:`<button class="btn btn-sm btn-primary" data-act="start" data-id="${s.id}">▶ Live gaan</button>`}
         <button class="btn btn-sm" data-act="edit" data-id="${s.id}">Bewerken</button>
@@ -355,27 +428,39 @@ function modal(html,onSave){
   const f=o.querySelector("input,select");if(f)f.focus();
   return o;
 }
+function ytSlot(){
+  if(data.youtube)return `<span class="linked">${data.youtube.thumb?`<img src="${esc(data.youtube.thumb)}" alt="">`:""}✓ ${esc(data.youtube.title)} <button type="button" class="icon-btn" data-unlink title="Ontkoppelen">✕</button></span>`;
+  return `<button type="button" class="btn btn-sm gbtn">${G_ICON}<span> Koppel met Google</span></button>`;
+}
 function streamModal(s){
   const plan=PLANS[user.plan], isNew=!s;
   s=s||{name:"",playlistId:data.playlists[0]?.id||"",destinations:[],quality:plan.q};
   const qs=["720p","1080p","1080p60"];
-  const o=modal(`<h2>${isNew?"Nieuwe stream":"Stream bewerken"}</h2><p class="sub">Je pakket staat maximaal ${plan.dest} platform(s) en ${plan.q} toe.</p>
+  const o=modal(`<h2>${isNew?"Nieuwe stream":"Stream bewerken"}</h2><p class="sub">Je pakket staat maximaal ${plan.dest} platform(s) en ${plan.q} toe. YouTube koppel je met je Google-account, zonder stream key.</p>
     <label>Naam van de stream</label><input type="text" id="mName" value="${esc(s.name)}" placeholder="bijv. Lo-fi radio 24/7">
     <label>Playlist</label><select id="mPl">${data.playlists.map(p=>`<option value="${p.id}" ${p.id===s.playlistId?"selected":""}>${esc(p.name)} (${p.videoIds.length} video's)</option>`).join("")||'<option value="">Nog geen playlists</option>'}</select>
     <label>Kwaliteit</label><select id="mQ">${qs.map(q=>`<option ${q===s.quality?"selected":""} ${qs.indexOf(q)>qs.indexOf(plan.q)?"disabled":""}>${q}</option>`).join("")}</select>
     <label>Platforms</label>
-    ${PLATFORMS.map(pf=>{const d=s.destinations.find(x=>x.platform===pf);return `<label class="check"><input type="checkbox" data-pf="${pf}" ${d?"checked":""}>${pf}<span class="key"><input type="password" placeholder="Stream key" value="${esc(d?.key||"")}" data-key="${pf}"></span></label>`}).join("")}`,
+    ${PLATFORMS.map(pf=>{const d=s.destinations.find(x=>x.platform===pf);if(pf==="YouTube")return `<label class="check"><input type="checkbox" data-pf="YouTube" ${d?"checked":""}>YouTube<span class="key" id="ytSlot">${ytSlot()}</span></label>`;return `<label class="check"><input type="checkbox" data-pf="${pf}" ${d?"checked":""}>${pf}<span class="key"><input type="password" placeholder="Stream key" value="${esc(d?.key||"")}" data-key="${pf}"></span></label>`}).join("")}`,
   o=>{
     const name=o.querySelector("#mName").value.trim();
     if(!name){toast("Geef je stream een naam.");return false}
-    const dest=[...o.querySelectorAll("[data-pf]:checked")].map(c=>({platform:c.dataset.pf,key:o.querySelector(`[data-key="${c.dataset.pf}"]`).value.trim()}));
+    const dest=[...o.querySelectorAll("[data-pf]:checked")].map(c=>c.dataset.pf==="YouTube"?{platform:"YouTube",linked:true,key:""}:{platform:c.dataset.pf,key:o.querySelector(`[data-key="${c.dataset.pf}"]`).value.trim()});
+    if(dest.some(d=>d.platform==="YouTube")&&!data.youtube){toast("Koppel eerst je YouTube-kanaal met Google.");return false}
     if(dest.length>plan.dest){toast(`Je pakket staat ${plan.dest} platform(s) toe.`);return false}
-    if(dest.some(d=>!d.key)){toast("Vul een stream key in voor elk gekozen platform.");return false}
+    if(dest.some(d=>!d.key&&!d.linked)){toast("Vul een stream key in voor elk gekozen platform.");return false}
     const vals={name,playlistId:o.querySelector("#mPl").value,quality:o.querySelector("#mQ").value,destinations:dest};
     if(isNew)data.streams.push({id:uid(),status:"offline",startedAt:null,totalLive:0,...vals});else Object.assign(s,vals);
     save();render();toast(isNew?"Stream aangemaakt":"Stream opgeslagen");
   });
   o.querySelectorAll(".check .key").forEach(k=>k.onclick=e=>e.preventDefault());
+  o.querySelector("#ytSlot").addEventListener("click",async e=>{
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.unlink!==undefined){if(!confirm("YouTube-kanaal ontkoppelen?"))return;delete data.youtube;save();o.querySelector("#ytSlot").innerHTML=ytSlot();return}
+    b.disabled=true;b.lastChild.textContent=" Bezig…";
+    try{await linkYouTube();o.querySelector("#ytSlot").innerHTML=ytSlot();o.querySelector('[data-pf="YouTube"]').checked=true;toast("✓ YouTube-kanaal gekoppeld")}
+    catch(err){toast(gErr(err));o.querySelector("#ytSlot").innerHTML=ytSlot()}
+  });
 }
 
 /* ---------- library ---------- */
