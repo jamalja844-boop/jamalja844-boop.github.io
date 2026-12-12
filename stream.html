@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loopwave — 24/7 livestreams van vooraf opgenomen video's</title>
+<meta name="description" content="Maak van vooraf opgenomen video's een 24/7 livestream op YouTube, Twitch, Kick en meer. Draait in de cloud, dus je computer kan uit.">
+<style>
+  :root{
+    --bg:#0b0b10; --bg2:#12121a; --card:#171722; --line:#262636;
+    --text:#f1f1f6; --muted:#9a9ab0; --accent:#7c5cff; --accent2:#d946ef; --ok:#2fd27a;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:14px 26px;border-radius:999px;font-weight:700;font-size:16px;transition:transform .15s,box-shadow .15s,background .15s;cursor:pointer;border:0}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 10px 30px -10px var(--accent)}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 36px -10px var(--accent)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .btn-ghost:hover{background:var(--card)}
+  .eyebrow{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  h1{font-size:clamp(38px,6vw,68px);line-height:1.05;letter-spacing:-.03em;font-weight:800}
+  h2{font-size:clamp(30px,4.2vw,48px);line-height:1.1;letter-spacing:-.025em;font-weight:800;margin-bottom:16px}
+  h3{font-size:21px;font-weight:700;margin-bottom:8px}
+  .lead{font-size:19px;color:var(--muted);max-width:640px}
+  section{padding:100px 0}
+  .center{text-align:center}.center .lead{margin:0 auto}
+  .grad{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  /* nav */
+  nav{position:sticky;top:0;z-index:50;background:rgba(11,11,16,.75);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}
+  .logo-mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center}
+  .nav-links{display:flex;gap:28px;font-size:15px;color:var(--muted)}
+  .nav-links a:hover{color:var(--text)}
+  nav .btn{padding:10px 20px;font-size:14px}
+  @media(max-width:820px){.nav-links{display:none}}
+
+  /* hero */
+  .hero{padding:80px 0 60px;position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:-200px -200px auto auto;width:700px;height:700px;background:radial-gradient(circle,rgba(124,92,255,.22),transparent 65%);pointer-events:none}
+  .hero-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:center}
+  @media(max-width:980px){.hero-grid{grid-template-columns:1fr}}
+  .hero h1 span{display:block}
+  .hero .lead{margin:22px 0 32px}
+  .hero-cta{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .fine{font-size:14px;color:var(--muted);margin-top:14px}
+  .proof{display:flex;align-items:center;gap:14px;margin-top:34px;color:var(--muted);font-size:14px}
+  .avatars{display:flex}
+  .avatars span{width:34px;height:34px;border-radius:50%;border:2px solid var(--bg);margin-left:-10px;display:grid;place-items:center;font-size:15px}
+  .avatars span:first-child{margin-left:0}
+
+  /* dashboard mock */
+  .dash{background:var(--bg2);border:1px solid var(--line);border-radius:22px;box-shadow:0 40px 80px -30px rgba(0,0,0,.8);overflow:hidden}
+  .dash-top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .dash-tabs{display:flex;gap:16px}.dash-tabs b{color:var(--text)}
+  .dash-body{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;padding:16px}
+  @media(max-width:560px){.dash-body{grid-template-columns:1fr}}
+  .player{border-radius:14px;aspect-ratio:16/10;position:relative;overflow:hidden;background:linear-gradient(160deg,#2a1b4a,#13213f 55%,#0d1a2b)}
+  .player .rain{position:absolute;inset:0;background-image:repeating-linear-gradient(105deg,transparent 0 14px,rgba(255,255,255,.06) 14px 15px);animation:rain 1.2s linear infinite}
+  @keyframes rain{to{background-position:60px 220px}}
+  .player .moon{position:absolute;top:18%;right:16%;width:54px;height:54px;border-radius:50%;background:#ffe9b8;box-shadow:0 0 50px 10px rgba(255,233,184,.35)}
+  .player .city{position:absolute;bottom:0;left:0;right:0;height:42%;background:linear-gradient(to top,#07070c,#0e1220);clip-path:polygon(0 60%,8% 60%,8% 30%,16% 30%,16% 50%,24% 50%,24% 15%,32% 15%,32% 45%,42% 45%,42% 25%,50% 25%,50% 55%,60% 55%,60% 10%,68% 10%,68% 40%,78% 40%,78% 28%,88% 28%,88% 52%,100% 52%,100% 100%,0 100%)}
+  .live-pill{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.55);padding:5px 10px;border-radius:8px;font-size:12px;font-weight:700}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:#ff3b5c;animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .player .title{position:absolute;left:14px;bottom:38px;font-weight:700;font-size:15px}
+  .player .status{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--ok);background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px}
+  .side h4{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px;display:flex;justify-content:space-between}
+  .q{display:flex;gap:10px;align-items:center;padding:7px;border-radius:10px;background:var(--card);margin-bottom:6px;font-size:13px}
+  .q i{width:42px;height:28px;border-radius:6px;flex:none}
+  .q small{display:block;color:var(--muted);font-size:11px}
+  .dest{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .dest span{font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(47,210,122,.12);color:var(--ok);border:1px solid rgba(47,210,122,.25)}
+
+  /* marquee */
+  .platforms{padding:40px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg2)}
+  .platforms p{text-align:center;color:var(--muted);font-size:14px;margin-bottom:18px}
+  .marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+  .track{display:flex;gap:14px;width:max-content;animation:scroll 40s linear infinite}
+  .marquee:hover .track{animation-play-state:paused}
+  @keyframes scroll{to{transform:translateX(-50%)}}
+  .chip{display:flex;align-items:center;gap:10px;padding:12px 20px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-weight:600;white-space:nowrap}
+  .chip b{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:12px;color:#fff}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:56px}
+  @media(max-width:900px){.steps{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+  .step-visual{height:170px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);margin-bottom:22px;padding:14px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+  .drop{border:2px dashed var(--line);border-radius:10px;text-align:center;padding:12px;color:var(--muted);font-size:13px}
+  .file{display:flex;justify-content:space-between;font-size:12px;background:var(--card);padding:7px 10px;border-radius:8px}
+  .file em{font-style:normal;color:var(--ok)}
+  .step-no{font-size:13px;color:var(--accent);font-weight:700;margin-bottom:6px}
+  .card p{color:var(--muted)}
+
+  /* why */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:50px}
+  @media(max-width:800px){.compare{grid-template-columns:1fr}}
+  .compare ul{list-style:none;margin-top:14px}
+  .compare li{padding:10px 0;border-bottom:1px solid var(--line);color:var(--muted);display:flex;gap:10px}
+  .compare li:last-child{border:0}
+  .bad li::before{content:"✕";color:#ff6b6b;font-weight:700}
+  .good{border-color:rgba(124,92,255,.45);background:linear-gradient(180deg,rgba(124,92,255,.08),var(--card))}
+  .good li{color:var(--text)}
+  .good li::before{content:"✓";color:var(--ok);font-weight:700}
+
+  /* features */
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:50px}
+  @media(max-width:900px){.features{grid-template-columns:1fr 1fr}}
+  @media(max-width:600px){.features{grid-template-columns:1fr}}
+  .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:rgba(124,92,255,.12);margin-bottom:16px}
+
+  /* use cases */
+  .uses{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:46px}
+  @media(max-width:900px){.uses{grid-template-columns:1fr 1fr}}
+  .use{border-radius:var(--radius);aspect-ratio:4/5;position:relative;overflow:hidden;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;border:1px solid var(--line)}
+  .use .live-pill{position:absolute}
+  .use strong{font-size:18px}.use small{color:rgba(255,255,255,.75)}
+
+  /* pricing */
+  .toggle{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin-top:26px}
+  .toggle button{background:none;border:0;color:var(--muted);padding:9px 20px;border-radius:999px;font-weight:600;cursor:pointer;font-size:14px}
+  .toggle button.on{background:var(--text);color:var(--bg)}
+  .toggle .save{color:var(--ok);font-size:12px;margin-left:4px}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:40px;text-align:left}
+  @media(max-width:900px){.plans{grid-template-columns:1fr}}
+  .plan{position:relative}
+  .plan.pop{border-color:var(--accent);box-shadow:0 30px 60px -30px rgba(124,92,255,.5)}
+  .badge{position:absolute;top:-12px;right:22px;background:linear-gradient(135deg,var(--accent),var(--accent2));font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px}
+  .price{font-size:46px;font-weight:800;letter-spacing:-.03em;margin:14px 0 2px}
+  .price small{font-size:16px;color:var(--muted);font-weight:500}
+  .plan ul{list-style:none;margin:20px 0 26px}
+  .plan li{padding:7px 0;color:var(--muted);display:flex;gap:10px}
+  .plan li::before{content:"✓";color:var(--ok);font-weight:700}
+  .plan .btn{width:100%;justify-content:center}
+
+  /* faq */
+  .faq{max-width:820px;margin:46px auto 0}
+  details{border-bottom:1px solid var(--line);padding:22px 0}
+  summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:20px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-size:26px;line-height:1;color:var(--accent);transition:transform .2s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details p{color:var(--muted);margin-top:12px}
+
+  /* cta */
+  .cta{border-radius:28px;padding:70px 40px;text-align:center;background:radial-gradient(circle at 30% 0%,rgba(124,92,255,.35),transparent 60%),radial-gradient(circle at 80% 100%,rgba(217,70,239,.25),transparent 55%),var(--card);border:1px solid var(--line)}
+  .cta .hero-cta{justify-content:center;margin-top:30px}
+  .ticks{display:flex;gap:24px;justify-content:center;flex-wrap:wrap;margin-top:24px;color:var(--muted);font-size:14px}
+  .ticks span::before{content:"✓ ";color:var(--ok)}
+
+  footer{border-top:1px solid var(--line);padding:50px 0;color:var(--muted);font-size:14px}
+  footer .wrap{display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap}
+  footer a:hover{color:var(--text)}
+  .foot-links{display:flex;gap:22px;flex-wrap:wrap}
+
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}.track,.rain,.live-dot{animation:none}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a href="#" class="logo"><span class="logo-mark">▶</span>Loopwave</a>
+    <div class="nav-links">
+      <a href="#how">Hoe het werkt</a>
+      <a href="#features">Functies</a>
+      <a href="#pricing">Prijzen</a>
+      <a href="#faq">Vragen</a>
+    </div>
+    <span style="display:flex;gap:18px;align-items:center"><a href="app.html" style="color:var(--muted);font-size:15px;font-weight:600">Inloggen</a><a href="app.html?mode=register" class="btn btn-primary">Gratis starten</a></span>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">24/7 livestreamen</span>
+      <h1><span>Je kanaal blijft live.</span><span class="grad">Je laptop mag slapen.</span></h1>
+      <p class="lead">Maak van vooraf opgenomen video's een livestream die nooit stopt, op YouTube, Twitch, Kick en meer — één stream naar maximaal 10 platforms tegelijk. Alles draait in de cloud, dus je kanaal gaat door terwijl je computer uit staat.</p>
+      <div class="hero-cta">
+        <a href="app.html?mode=register" class="btn btn-primary">3 dagen gratis proberen →</a>
+        <a href="#how" class="btn btn-ghost">Bekijk hoe het werkt</a>
+      </div>
+      <p class="fine">Vanaf €19 per maand · Altijd opzegbaar</p>
+      <div class="proof">
+        <div class="avatars">
+          <span style="background:#5b3df5">🎧</span><span style="background:#e0457b">🎮</span><span style="background:#1f9d74">📚</span><span style="background:#e58a1f">🔥</span><span style="background:#2b7de9">🎙️</span>
+        </div>
+        Gemaakt voor lo-fi-, gaming-, studie- en sfeerkanalen
+      </div>
+    </div>
+
+    <div class="dash reveal" aria-hidden="true">
+      <div class="dash-top">
+        <div class="dash-tabs"><b>Livestreams</b><span>Bibliotheek</span><span>Playlists</span></div>
+        <span>+ Nieuwe stream</span>
+      </div>
+      <div class="dash-body">
+        <div>
+          <div class="player">
+            <div class="moon"></div><div class="rain"></div><div class="city"></div>
+            <div class="live-pill"><span class="live-dot"></span>LIVE <span id="uptime">128:42:17</span> · 1080p</div>
+            <div class="title">Late Night Lofi · Rain Room</div>
+            <div class="status">● Computer uit · Stream draait</div>
+          </div>
+          <div class="dest">
+            <span>● YouTube</span><span>● Twitch</span><span>● Kick</span><span>● Facebook</span><span>● Rumble</span>
+          </div>
+        </div>
+        <div class="side">
+          <h4>Hierna <span>↻ Herhalen</span></h4>
+          <div class="q"><i style="background:linear-gradient(135deg,#3a2a6e,#1b2c55)"></i><div>Rainy Night Vibes<small>45:20 · Klaar</small></div></div>
+          <div class="q"><i style="background:linear-gradient(135deg,#1f5b4a,#173a33)"></i><div>Late Study Session<small>1:02:15 · Klaar</small></div></div>
+          <div class="q"><i style="background:linear-gradient(135deg,#6e3a1f,#3d1d12)"></i><div>Cabin Fireplace<small>38:40 · Klaar</small></div></div>
+          <div class="q"><i style="background:linear-gradient(135deg,#5a1f4a,#2b1430)"></i><div>Midnight Window<small>52:08 · Klaar</small></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="platforms">
+  <p>Stream naar de platforms waar je publiek al zit</p>
+  <div class="marquee"><div class="track" id="track"></div></div>
+</div>
+
+<section id="how">
+  <div class="wrap center">
+    <span class="eyebrow">Hoe het werkt</span>
+    <h2>Live in drie stappen.</h2>
+    <p class="lead">Eén keer uploaden, een playlist maken, op Start drukken. Na de eenmalige instelling ben je binnen een paar minuten live.</p>
+    <div class="steps" style="text-align:left">
+      <div class="card reveal">
+        <div class="step-visual">
+          <div class="drop">⬆ Sleep video's hierheen of blader</div>
+          <div class="file">late-night-lofi.mp4 <em>Klaar</em></div>
+          <div class="file">calculus-lesson-4.mp4 <em>Verwerken…</em></div>
+        </div>
+        <div class="step-no">STAP 01</div>
+        <h3>Upload je video's</h3>
+        <p>Zet je bestanden in je mediabibliotheek. Wij maken ze klaar voor soepel, stabiel afspelen.</p>
+      </div>
+      <div class="card reveal">
+        <div class="step-visual">
+          <div class="file"><span>01 · Rainy Night Vibes</span><span>45:20</span></div>
+          <div class="file"><span>02 · Late Study Session</span><span>1:02:15</span></div>
+          <div class="file"><span>03 · Cabin Fireplace</span><span>38:40</span></div>
+          <div style="font-size:12px;color:var(--muted);text-align:center">↻ Playlist herhaalt automatisch</div>
+        </div>
+        <div class="step-no">STAP 02</div>
+        <h3>Maak je playlist</h3>
+        <p>Kies je video's, bepaal de volgorde en koppel de platforms waarop je wilt uitzenden.</p>
+      </div>
+      <div class="card reveal">
+        <div class="step-visual" style="align-items:center">
+          <div class="live-pill" style="position:static;font-size:14px"><span class="live-dot"></span>LIVE 312:41:08</div>
+          <div style="font-weight:700">Late Night Lofi · Rain Room</div>
+          <div style="font-size:12px;color:var(--ok)">Je computer: uit · Stream: draait</div>
+        </div>
+        <div class="step-no">STAP 03</div>
+        <h3>Ga live. Log uit.</h3>
+        <p>Start meteen of plan het voor later. Je playlist blijft draaien in de cloud.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--bg2)">
+  <div class="wrap center">
+    <span class="eyebrow">Waarom de cloud</span>
+    <h2>Een 24/7 kanaal moet niet afhangen<br>van één computer.</h2>
+    <p class="lead">Dag en nacht streamen vanaf huis betekent dat stroom, internet en OBS altijd moeten blijven werken. Eén hapering en je stream is weg.</p>
+    <div class="compare" style="text-align:left">
+      <div class="card bad">
+        <h3>Streamen vanaf je eigen pc</h3>
+        <ul>
+          <li>Je computer moet dag en nacht aan blijven</li>
+          <li>Stroomuitval of wifi-storing stopt je stream</li>
+          <li>Crashes en updates van OBS onderbreken het afspelen</li>
+          <li>Hoge stroomrekening en lawaaiige ventilatoren</li>
+          <li>Je uploadsnelheid beperkt de kwaliteit</li>
+        </ul>
+      </div>
+      <div class="card good">
+        <h3>Streamen met Loopwave</h3>
+        <ul>
+          <li>Draait op onze servers — klap je laptop dicht</li>
+          <li>Maakt automatisch opnieuw verbinding bij een storing</li>
+          <li>Geen OBS, geen software om in de gaten te houden</li>
+          <li>Stabiel 1080p, elk uur van de dag</li>
+          <li>Eén stream naar maximaal 10 platforms tegelijk</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap center">
+    <span class="eyebrow">Functies</span>
+    <h2>Alles wat een kanaal dat nooit stopt nodig heeft.</h2>
+    <div class="features" style="text-align:left">
+      <div class="card reveal"><div class="ico">☁️</div><h3>Afspelen in de cloud</h3><p>Je playlist speelt dag en nacht af vanaf onze servers, zonder urenlimiet.</p></div>
+      <div class="card reveal"><div class="ico">📡</div><h3>Multistreamen</h3><p>Stuur één stream naar YouTube, Twitch, Kick, Facebook en meer — of naar elk RTMP/SRT-adres.</p></div>
+      <div class="card reveal"><div class="ico">🔁</div><h3>Herhalen & husselen</h3><p>Playlists herhalen eindeloos. Hussel de volgorde zodat het fris blijft.</p></div>
+      <div class="card reveal"><div class="ico">✏️</div><h3>Aanpassen tijdens live</h3><p>Voeg video's toe, haal ze weg of verander de volgorde zonder de uitzending te onderbreken.</p></div>
+      <div class="card reveal"><div class="ico">🗓️</div><h3>Inplannen</h3><p>Bepaal wanneer streams starten en stoppen, zodat premières en evenementen op tijd beginnen.</p></div>
+      <div class="card reveal"><div class="ico">🖼️</div><h3>Overlays</h3><p>Zet je logo, een klok of een "nu te zien"-titel over elke video.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--bg2)">
+  <div class="wrap center">
+    <span class="eyebrow">Gemaakt voor</span>
+    <h2>Kanalen die nooit stil mogen vallen.</h2>
+    <div class="uses" style="text-align:left">
+      <div class="use" style="background:linear-gradient(160deg,#3b2a7a,#141a3a)"><div class="live-pill"><span class="live-dot"></span>LIVE</div><strong>Lo-fi radio</strong><small>Muziek, dag en nacht</small></div>
+      <div class="use" style="background:linear-gradient(160deg,#1f6b55,#0f2a24)"><div class="live-pill"><span class="live-dot"></span>LIVE</div><strong>Studiekanaal</strong><small>Lessen op herhaling</small></div>
+      <div class="use" style="background:linear-gradient(160deg,#7a2a4f,#2a1020)"><div class="live-pill"><span class="live-dot"></span>LIVE</div><strong>Game-replays</strong><small>Je beste runs, nonstop</small></div>
+      <div class="use" style="background:linear-gradient(160deg,#8a4a1a,#2a150a)"><div class="live-pill"><span class="live-dot"></span>LIVE</div><strong>Haardvuur</strong><small>Ontspannende beelden, 24/7</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap center">
+    <span class="eyebrow">Prijzen</span>
+    <h2>Simpele pakketten. Allemaal 24/7 live.</h2>
+    <p class="lead">Begin met 3 dagen gratis. Op elk moment upgraden, downgraden of opzeggen.</p>
+    <div class="toggle" role="group" aria-label="Betaalperiode">
+      <button class="on" data-period="m">Maandelijks</button>
+      <button data-period="y">Jaarlijks <span class="save">−20%</span></button>
+    </div>
+    <div class="plans">
+      <div class="card plan">
+        <h3>Starter</h3>
+        <p>Voor je eerste 24/7 kanaal</p>
+        <div class="price" data-m="19" data-y="15">€19<small>/maand</small></div>
+        <ul><li>1 livestream</li><li>720p-beeld</li><li>1 platform</li><li>50 GB bibliotheek</li><li>Support via e-mail</li></ul>
+        <a href="app.html?mode=register" class="btn btn-ghost">Start free trial</a>
+      </div>
+      <div class="card plan pop">
+        <span class="badge">Meest gekozen</span>
+        <h3>Creator</h3>
+        <p>Voor groeiende kanalen</p>
+        <div class="price" data-m="39" data-y="31">€39<small>/maand</small></div>
+        <ul><li>2 livestreams</li><li>1080p-beeld</li><li>Tot 5 platforms</li><li>200 GB bibliotheek</li><li>Overlays & inplannen</li></ul>
+        <a href="app.html?mode=register" class="btn btn-primary">Start free trial</a>
+      </div>
+      <div class="card plan">
+        <h3>Studio</h3>
+        <p>Voor netwerken en bureaus</p>
+        <div class="price" data-m="89" data-y="71">€89<small>/maand</small></div>
+        <ul><li>5 livestreams</li><li>1080p60-beeld</li><li>Tot 10 platforms</li><li>1 TB bibliotheek</li><li>Voorrang bij support</li></ul>
+        <a href="app.html?mode=register" class="btn btn-ghost">Start free trial</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="background:var(--bg2)">
+  <div class="wrap center">
+    <span class="eyebrow">Vragen</span>
+    <h2>Voordat je live gaat.</h2>
+    <div class="faq" style="text-align:left">
+      <details open><summary>Hoe start ik een 24/7 livestream met vooraf opgenomen video's?</summary><p>Maak een account aan, upload je video's, maak een playlist, plak de stream key van je platform en druk op Start. Loopwave zendt je playlist nonstop uit — zonder OBS of eigen server.</p></details>
+      <details><summary>Heb ik OBS of een snelle computer nodig?</summary><p>Nee. Alles draait in de cloud. Zodra je stream loopt, kun je je laptop dichtklappen — de stream gaat gewoon door.</p></details>
+      <details><summary>Mag ik vooraf opgenomen video's 24/7 streamen?</summary><p>Ja, zolang de video's van jou zijn of je er een licentie voor hebt, en je je aan de regels van elk platform houdt. We verbinden met je eigen stream key via de officiële live-ingang van het platform.</p></details>
+      <details><summary>Naar welke platforms kan ik streamen?</summary><p>YouTube, Twitch, Kick, Rumble, TikTok, Facebook, LinkedIn, X, Vimeo, Dailymotion en elk eigen RTMP- of SRT-adres — meerdere tegelijk.</p></details>
+      <details><summary>Kan ik de playlist aanpassen terwijl ik live ben?</summary><p>Ja. Voeg video's toe, haal ze weg of verander de volgorde zonder de uitzending te stoppen. Wijzigingen gelden vanaf de volgende video.</p></details>
+      <details><summary>Kan ik altijd opzeggen?</summary><p>Ja. Je betaalt per maand of per jaar en kunt je pakket op elk moment opzeggen of wijzigen in je dashboard.</p></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta">
+      <span class="eyebrow">Klaar wanneer jij dat bent</span>
+      <h2>Start vanavond nog je 24/7 kanaal.</h2>
+      <p class="lead" style="margin:0 auto">Kies een pakket, upload je video's en ga live vanuit de cloud.</p>
+      <div class="hero-cta">
+        <a href="app.html?mode=register" class="btn btn-primary">3 dagen gratis proberen →</a>
+        <a href="#pricing" class="btn btn-ghost">Bekijk prijzen</a>
+      </div>
+      <div class="ticks"><span>Geen OBS nodig</span><span>Werkt met je computer uit</span><span>Vanaf €19 per maand</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a href="#" class="logo" style="margin-bottom:10px"><span class="logo-mark">▶</span>Loopwave</a>
+      <p>Vooraf opgenomen video's, 24/7 live uitgezonden.</p>
+      <p style="margin-top:8px">© <span id="yr"></span> Loopwave</p>
+    </div>
+    <div class="foot-links">
+      <a href="#how">Hoe het werkt</a>
+      <a href="#pricing">Prijzen</a>
+      <a href="#faq">Vragen</a>
+      <a href="terms.html">Voorwaarden</a>
+      <a href="privacy.html">Privacy</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // platform marquee
+  const platforms=[["YouTube","#ff0000","▶"],["Twitch","#9146ff","T"],["Kick","#53fc18","K"],["Rumble","#85c742","R"],["TikTok","#111","♪"],["Facebook","#1877f2","f"],["LinkedIn Live","#0a66c2","in"],["X","#000","X"],["Vimeo","#1ab7ea","V"],["Dailymotion","#0066dc","D"],["Steam","#1b2838","S"],["RTMP / SRT","#555","⇄"]];
+  const html=platforms.map(([n,c,l])=>`<div class="chip"><b style="background:${c}">${l}</b>${n}</div>`).join("");
+  document.getElementById("track").innerHTML=html+html;
+
+  // live uptime counter
+  let secs=128*3600+42*60+17;
+  const up=document.getElementById("uptime");
+  setInterval(()=>{secs++;const h=Math.floor(secs/3600),m=String(Math.floor(secs%3600/60)).padStart(2,"0"),s=String(secs%60).padStart(2,"0");up.textContent=`${h}:${m}:${s}`},1000);
+
+  // pricing toggle
+  document.querySelectorAll(".toggle button").forEach(b=>b.addEventListener("click",()=>{
+    document.querySelectorAll(".toggle button").forEach(x=>x.classList.toggle("on",x===b));
+    const p=b.dataset.period;
+    document.querySelectorAll(".price").forEach(el=>{el.innerHTML=`€${el.dataset[p]}<small>/maand${p==="y"?", per jaar betaald":""}</small>`});
+  }));
+
+  // reveal on scroll
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.15});
+  document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+
+  document.getElementById("yr").textContent=new Date().getFullYear();
+</script>
+</body>
+</html>
