@@ -290,7 +290,7 @@ function renderStreams(){
       <button class="btn btn-primary" id="newStream">+ Nieuwe stream</button></div>
     <div class="stats">
       <div class="stat"><small>Nu live</small><b>${live.length} / ${plan.streams}</b></div>
-      <div class="stat"><small>Uren gestreamd</small><b id="hrs">${hours.toFixed(1)}</b></div>
+      <div class="stat"><small>Uren gestreamd</small><b id="hrs">${hours.toFixed(1).replace(".",",")}</b></div>
       <div class="stat"><small>Video's in bibliotheek</small><b>${data.videos.length}</b></div>
       <div class="stat"><small>Pakket</small><b>${plan.name}</b></div>
     </div>
