@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --color-ink-950: #07090f;
+  --color-ink-900: #0c111c;
+  --color-ink-850: #111827;
+  --color-ink-800: #161e2e;
+  --color-ink-700: #22304a;
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+  --color-brand-900: #4c1d95;
+  --color-accent-400: #f472b6;
+}
+
+html[dir="rtl"] body { font-family: "Noto Sans Arabic", "Inter Variable", sans-serif; }
+body { @apply bg-ink-950 text-slate-200 antialiased; }
+::selection { background: rgb(139 92 246 / 0.35); }
+
+@utility card { @apply rounded-2xl border border-white/[0.06] bg-ink-900/80 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset,0_20px_40px_-20px_rgba(0,0,0,0.6)] backdrop-blur; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition duration-150 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60; }
+@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition duration-150 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60 bg-gradient-to-r from-brand-600 to-fuchsia-600 text-white shadow-lg shadow-brand-900/40 hover:brightness-110; }
+@utility btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition duration-150 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60 border border-white/10 bg-white/[0.03] text-slate-200 hover:bg-white/[0.07]; }
+@utility btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition duration-150 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60 border border-rose-500/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20; }
+@utility input { @apply w-full rounded-xl border border-white/10 bg-ink-850 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/20; }
+@utility label { @apply mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-400; }
+@utility badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset; }
+@utility table-head { @apply px-4 py-3 text-start text-xs font-medium uppercase tracking-wide text-slate-500; }
+@utility table-cell { @apply border-t border-white/[0.05] px-4 py-3 text-sm; }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-fade-up { animation: fade-up .35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .animate-fade-up { animation: none; } }

@@ -1,0 +1,16 @@
+# Geheimen
+.env
+*.env
+!.env.example
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# Node / Next
+node_modules/
+.next/
+*.tsbuildinfo
+# Gegenereerde media
+backend/data/
