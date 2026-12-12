@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -145,27 +145,27 @@
 </head>
 <body>
 
-<div class="demo-bar">Demo — accounts and data are only saved in this browser. Nothing is actually streamed.</div>
+<div class="demo-bar">Demo — accounts en gegevens worden alleen in deze browser bewaard. Er wordt niet echt gestreamd.</div>
 
 <!-- AUTH -->
 <div class="auth hidden" id="auth">
   <form class="auth-box" id="authForm" novalidate>
     <a href="stream.html" class="logo"><span class="logo-mark">▶</span>Loopwave</a>
     <div class="tabs">
-      <button type="button" data-mode="login" class="on">Log in</button>
-      <button type="button" data-mode="register">Create account</button>
+      <button type="button" data-mode="login" class="on">Inloggen</button>
+      <button type="button" data-mode="register">Account maken</button>
     </div>
     <div id="nameField" class="hidden">
-      <label for="aName">Name</label>
-      <input type="text" id="aName" autocomplete="name" placeholder="Your name">
+      <label for="aName">Naam</label>
+      <input type="text" id="aName" autocomplete="name" placeholder="Je naam">
     </div>
-    <label for="aEmail">Email</label>
-    <input type="email" id="aEmail" autocomplete="email" placeholder="you@example.com">
-    <label for="aPass">Password</label>
-    <input type="password" id="aPass" autocomplete="current-password" placeholder="At least 6 characters">
+    <label for="aEmail">E-mail</label>
+    <input type="email" id="aEmail" autocomplete="email" placeholder="jij@voorbeeld.nl">
+    <label for="aPass">Wachtwoord</label>
+    <input type="password" id="aPass" autocomplete="current-password" placeholder="Minstens 6 tekens">
     <div class="err" id="authErr"></div>
-    <button class="btn btn-primary" id="authBtn" type="submit">Log in</button>
-    <p class="auth-foot" id="authFoot">No account yet? <a href="#" data-switch="register">Create one</a></p>
+    <button class="btn btn-primary" id="authBtn" type="submit">Inloggen</button>
+    <p class="auth-foot" id="authFoot">Nog geen account? <a href="#" data-switch="register">Maak er een</a></p>
   </form>
 </div>
 
@@ -173,14 +173,14 @@
 <div class="shell hidden" id="app">
   <aside>
     <a href="stream.html" class="logo"><span class="logo-mark">▶</span>Loopwave</a>
-    <button class="nav-item" data-view="streams">📡 Live streams <span class="count" id="cStreams"></span></button>
-    <button class="nav-item" data-view="library">🎞️ Library <span class="count" id="cVideos"></span></button>
+    <button class="nav-item" data-view="streams">📡 Livestreams <span class="count" id="cStreams"></span></button>
+    <button class="nav-item" data-view="library">🎞️ Bibliotheek <span class="count" id="cVideos"></span></button>
     <button class="nav-item" data-view="playlists">🔁 Playlists <span class="count" id="cPlaylists"></span></button>
-    <button class="nav-item" data-view="plan">💳 Plan</button>
+    <button class="nav-item" data-view="plan">💳 Pakket</button>
     <div class="user">
       <div class="avatar" id="uAvatar"></div>
       <span class="name"><span id="uName"></span><small id="uPlan"></small></span>
-      <button class="btn btn-sm" id="logout" style="margin-left:auto;white-space:nowrap">Log out</button>
+      <button class="btn btn-sm" id="logout" style="margin-left:auto;white-space:nowrap">Uitloggen</button>
     </div>
   </aside>
   <main id="main"></main>
@@ -196,14 +196,14 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const $=s=>document.querySelector(s);
 async function hash(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 
-const PLATFORMS=["YouTube","Twitch","Kick","Facebook","TikTok","Rumble","X","Custom RTMP"];
+const PLATFORMS=["YouTube","Twitch","Kick","Facebook","TikTok","Rumble","X","Eigen RTMP"];
 const PLANS={starter:{name:"Starter",price:19,streams:1,dest:1,q:"720p"},creator:{name:"Creator",price:39,streams:2,dest:5,q:"1080p"},studio:{name:"Studio",price:89,streams:5,dest:10,q:"1080p60"}};
 const GRADS=["#3b2a7a,#141a3a","#1f6b55,#0f2a24","#7a2a4f,#2a1020","#8a4a1a,#2a150a","#1f4a7a,#0c1a2e","#5a1f6b,#1e0c26","#6b5a1f,#26200c"];
 
 let user=null, data=null, view="streams", ticker=null;
 
 function fmt(sec){sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0")}
-function bytes(n){if(!n)return "—";const u=["B","KB","MB","GB"];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+" "+u[i]}
+function bytes(n){if(!n)return "—";const u=["B","KB","MB","GB"];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0).replace(".",",")+" "+u[i]}
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function save(){LS.set("lw_data_"+user.email,data);counts()}
 
@@ -219,9 +219,9 @@ function setMode(m){
   mode=m;
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.mode===m));
   $("#nameField").classList.toggle("hidden",m!=="register");
-  $("#authBtn").textContent=m==="register"?"Create account":"Log in";
+  $("#authBtn").textContent=m==="register"?"Account maken":"Inloggen";
   $("#aPass").autocomplete=m==="register"?"new-password":"current-password";
-  $("#authFoot").innerHTML=m==="register"?'Already have an account? <a href="#" data-switch="login">Log in</a>':'No account yet? <a href="#" data-switch="register">Create one</a>';
+  $("#authFoot").innerHTML=m==="register"?'Heb je al een account? <a href="#" data-switch="login">Inloggen</a>':'Nog geen account? <a href="#" data-switch="register">Maak er een</a>';
   $("#authErr").textContent="";
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
@@ -231,17 +231,17 @@ $("#authForm").onsubmit=async e=>{
   e.preventDefault();
   const email=$("#aEmail").value.trim().toLowerCase(), pass=$("#aPass").value, name=$("#aName").value.trim();
   const err=$("#authErr"), users=LS.get("lw_users",{});
-  if(!/^\S+@\S+\.\S+$/.test(email))return err.textContent="Enter a valid email address.";
-  if(pass.length<6)return err.textContent="Password must be at least 6 characters.";
+  if(!/^\S+@\S+\.\S+$/.test(email))return err.textContent="Vul een geldig e-mailadres in.";
+  if(pass.length<6)return err.textContent="Je wachtwoord moet minstens 6 tekens hebben.";
   const h=await hash(email+":"+pass);
   if(mode==="register"){
-    if(!name)return err.textContent="Enter your name.";
-    if(users[email])return err.textContent="An account with this email already exists. Log in instead.";
+    if(!name)return err.textContent="Vul je naam in.";
+    if(users[email])return err.textContent="Er bestaat al een account met dit e-mailadres. Log in.";
     users[email]={name,hash:h,plan:"starter",trialEnds:Date.now()+3*864e5};
     LS.set("lw_users",users);LS.set("lw_data_"+email,seed());
   }else{
-    if(!users[email])return err.textContent="No account found with this email. Create one first.";
-    if(users[email].hash!==h)return err.textContent="Wrong password.";
+    if(!users[email])return err.textContent="Geen account gevonden met dit e-mailadres. Maak eerst een account aan.";
+    if(users[email].hash!==h)return err.textContent="Verkeerd wachtwoord.";
   }
   LS.set("lw_session",email);start();
 };
@@ -253,7 +253,7 @@ function start(){
   user={email,...users[email]};data=LS.get("lw_data_"+email,null)||seed();
   $("#auth").classList.add("hidden");$("#app").classList.remove("hidden");
   $("#uName").textContent=user.name;$("#uAvatar").textContent=user.name[0].toUpperCase();
-  $("#uPlan").textContent=PLANS[user.plan].name+(user.trialEnds>Date.now()?" · trial":"");
+  $("#uPlan").textContent=PLANS[user.plan].name+(user.trialEnds>Date.now()?" · proefperiode":"");
   counts();go(location.hash.slice(1)||"streams");
 }
 $("#logout").onclick=()=>{localStorage.removeItem("lw_session");history.replaceState(null,"","app.html");start()};
@@ -286,16 +286,16 @@ function renderStreams(){
   const hours=data.streams.reduce((a,s)=>a+s.totalLive+(s.status==="live"?(Date.now()-s.startedAt):0),0)/36e5;
   const plan=PLANS[user.plan];
   $("#main").innerHTML=`
-    <div class="head"><div><h1>Live streams</h1><p>Your streams run in the cloud — you can close this tab.</p></div>
-      <button class="btn btn-primary" id="newStream">+ New stream</button></div>
+    <div class="head"><div><h1>Livestreams</h1><p>Je streams draaien in de cloud — je mag dit tabblad sluiten.</p></div>
+      <button class="btn btn-primary" id="newStream">+ Nieuwe stream</button></div>
     <div class="stats">
-      <div class="stat"><small>Live now</small><b>${live.length} / ${plan.streams}</b></div>
-      <div class="stat"><small>Hours streamed</small><b id="hrs">${hours.toFixed(1)}</b></div>
-      <div class="stat"><small>Videos in library</small><b>${data.videos.length}</b></div>
-      <div class="stat"><small>Plan</small><b>${plan.name}</b></div>
+      <div class="stat"><small>Nu live</small><b>${live.length} / ${plan.streams}</b></div>
+      <div class="stat"><small>Uren gestreamd</small><b id="hrs">${hours.toFixed(1)}</b></div>
+      <div class="stat"><small>Video's in bibliotheek</small><b>${data.videos.length}</b></div>
+      <div class="stat"><small>Pakket</small><b>${plan.name}</b></div>
     </div>
     ${data.streams.length?`<div class="grid">${data.streams.map(streamCard).join("")}</div>`:
-    `<div class="empty"><h3>No streams yet</h3><p>Create a stream, pick a playlist and choose where to broadcast.</p><button class="btn btn-primary" onclick="streamModal()">+ New stream</button></div>`}`;
+    `<div class="empty"><h3>Nog geen streams</h3><p>Maak een stream, kies een playlist en kies waar je wilt uitzenden.</p><button class="btn btn-primary" onclick="streamModal()">+ Nieuwe stream</button></div>`}`;
   $("#newStream").onclick=()=>streamModal();
   $("#main").querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>streamAction(b.dataset.act,b.dataset.id));
   ticker=setInterval(tick,1000);
@@ -306,16 +306,16 @@ function streamCard(s){
   return `<div class="scard ${isLive?"is-live":""}" data-sid="${s.id}">
     <div class="thumb" style="background:linear-gradient(160deg,${grad})"><div class="rain"></div>
       <div class="pill"><span class="dot"></span><span class="up">${isLive?"LIVE "+fmt((Date.now()-s.startedAt)/1000):"OFFLINE"}</span> · ${esc(s.quality)}</div>
-      <div class="now">${np?`<span class="np-title">${isLive?"▶ ":""}${esc(np.v.name)}</span><small class="np-sub">${isLive?fmt(np.pos)+" / "+fmt(np.v.duration)+(np.next?" · Next: "+esc(np.next.name):""):"Starts with this video"}</small>
-        <div class="progress"><i style="width:${isLive?np.pos/np.v.duration*100:0}%"></i></div>`:`<small>Playlist is empty</small>`}</div>
+      <div class="now">${np?`<span class="np-title">${isLive?"▶ ":""}${esc(np.v.name)}</span><small class="np-sub">${isLive?fmt(np.pos)+" / "+fmt(np.v.duration)+(np.next?" · Hierna: "+esc(np.next.name):""):"Begint met deze video"}</small>
+        <div class="progress"><i style="width:${isLive?np.pos/np.v.duration*100:0}%"></i></div>`:`<small>Playlist is leeg</small>`}</div>
     </div>
     <div class="sbody">
-      <div><h3>${esc(s.name)}</h3><div class="meta">${p?"🔁 "+esc(p.name)+" · "+p.videoIds.length+" videos":"⚠ No playlist"}${isLive?' · <span style="color:var(--ok)">Your computer: off is fine</span>':""}</div></div>
-      <div class="chips">${s.destinations.map(d=>`<span class="chip">● ${esc(d.platform)}</span>`).join("")||'<span class="chip">No destinations</span>'}</div>
+      <div><h3>${esc(s.name)}</h3><div class="meta">${p?"🔁 "+esc(p.name)+" · "+p.videoIds.length+" video's":"⚠ Geen playlist"}${isLive?' · <span style="color:var(--ok)">Je computer mag uit</span>':""}</div></div>
+      <div class="chips">${s.destinations.map(d=>`<span class="chip">● ${esc(d.platform)}</span>`).join("")||'<span class="chip">Geen platforms</span>'}</div>
       <div class="actions">
-        ${isLive?`<button class="btn btn-sm btn-live" data-act="stop" data-id="${s.id}">■ Stop</button>`:`<button class="btn btn-sm btn-primary" data-act="start" data-id="${s.id}">▶ Go live</button>`}
-        <button class="btn btn-sm" data-act="edit" data-id="${s.id}">Edit</button>
-        <button class="btn btn-sm btn-danger" data-act="del" data-id="${s.id}" style="margin-left:auto">Delete</button>
+        ${isLive?`<button class="btn btn-sm btn-live" data-act="stop" data-id="${s.id}">■ Stoppen</button>`:`<button class="btn btn-sm btn-primary" data-act="start" data-id="${s.id}">▶ Live gaan</button>`}
+        <button class="btn btn-sm" data-act="edit" data-id="${s.id}">Bewerken</button>
+        <button class="btn btn-sm btn-danger" data-act="del" data-id="${s.id}" style="margin-left:auto">Verwijderen</button>
       </div>
     </div></div>`;
 }
@@ -325,29 +325,29 @@ function tick(){
     const el=document.querySelector(`[data-sid="${s.id}"]`);if(!el)return;
     const np=nowPlaying(s);
     el.querySelector(".up").textContent="LIVE "+fmt((Date.now()-s.startedAt)/1000);
-    if(np){el.querySelector(".np-title").textContent="▶ "+np.v.name;el.querySelector(".np-sub").textContent=fmt(np.pos)+" / "+fmt(np.v.duration)+(np.next?" · Next: "+np.next.name:"");
+    if(np){el.querySelector(".np-title").textContent="▶ "+np.v.name;el.querySelector(".np-sub").textContent=fmt(np.pos)+" / "+fmt(np.v.duration)+(np.next?" · Hierna: "+np.next.name:"");
       el.querySelector(".progress i").style.width=np.pos/np.v.duration*100+"%";el.querySelector(".thumb").style.background=`linear-gradient(160deg,${np.v.grad})`}
   });
-  const hrs=$("#hrs");if(hrs)hrs.textContent=(data.streams.reduce((a,s)=>a+s.totalLive+(s.status==="live"?(Date.now()-s.startedAt):0),0)/36e5).toFixed(1);
+  const hrs=$("#hrs");if(hrs)hrs.textContent=(data.streams.reduce((a,s)=>a+s.totalLive+(s.status==="live"?(Date.now()-s.startedAt):0),0)/36e5).toFixed(1).replace(".",",");
 }
 function streamAction(act,id){
   const s=data.streams.find(x=>x.id===id);if(!s)return;
   if(act==="start"){
     const p=pl(s.playlistId);
-    if(!p||!p.videoIds.length)return toast("Add a playlist with videos first.");
-    if(!s.destinations.length)return toast("Add at least one destination first.");
-    if(data.streams.filter(x=>x.status==="live").length>=PLANS[user.plan].streams)return toast(`Your ${PLANS[user.plan].name} plan allows ${PLANS[user.plan].streams} live stream(s). Upgrade on the Plan page.`);
-    s.status="live";s.startedAt=Date.now();toast("🔴 You're live (demo)");
-  }else if(act==="stop"){s.totalLive+=Date.now()-s.startedAt;s.status="offline";s.startedAt=null;toast("Stream stopped")}
+    if(!p||!p.videoIds.length)return toast("Kies eerst een playlist met video's.");
+    if(!s.destinations.length)return toast("Voeg eerst minstens één platform toe.");
+    if(data.streams.filter(x=>x.status==="live").length>=PLANS[user.plan].streams)return toast(`Met je ${PLANS[user.plan].name}-pakket kun je ${PLANS[user.plan].streams} livestream(s) tegelijk hebben. Upgrade op de pagina Pakket.`);
+    s.status="live";s.startedAt=Date.now();toast("🔴 Je bent live (demo)");
+  }else if(act==="stop"){s.totalLive+=Date.now()-s.startedAt;s.status="offline";s.startedAt=null;toast("Stream gestopt")}
   else if(act==="edit")return streamModal(s);
-  else if(act==="del"){if(!confirm(`Delete stream "${s.name}"?`))return;data.streams=data.streams.filter(x=>x.id!==id)}
+  else if(act==="del"){if(!confirm(`Stream "${s.name}" verwijderen?`))return;data.streams=data.streams.filter(x=>x.id!==id)}
   save();render();
 }
 
 /* ---------- modal helper ---------- */
 function modal(html,onSave){
   const o=document.createElement("div");o.className="overlay";
-  o.innerHTML=`<div class="modal">${html}<div class="modal-foot"><button class="btn" data-x>Cancel</button><button class="btn btn-primary" data-ok>Save</button></div></div>`;
+  o.innerHTML=`<div class="modal">${html}<div class="modal-foot"><button class="btn" data-x>Annuleren</button><button class="btn btn-primary" data-ok>Opslaan</button></div></div>`;
   document.body.appendChild(o);
   const close=()=>o.remove();
   o.onclick=e=>{if(e.target===o||e.target.dataset.x!==undefined)close()};
@@ -359,21 +359,21 @@ function streamModal(s){
   const plan=PLANS[user.plan], isNew=!s;
   s=s||{name:"",playlistId:data.playlists[0]?.id||"",destinations:[],quality:plan.q};
   const qs=["720p","1080p","1080p60"];
-  const o=modal(`<h2>${isNew?"New stream":"Edit stream"}</h2><p class="sub">Your plan allows up to ${plan.dest} destination(s) and ${plan.q}.</p>
-    <label>Stream name</label><input type="text" id="mName" value="${esc(s.name)}" placeholder="e.g. Lo-fi radio 24/7">
-    <label>Playlist</label><select id="mPl">${data.playlists.map(p=>`<option value="${p.id}" ${p.id===s.playlistId?"selected":""}>${esc(p.name)} (${p.videoIds.length} videos)</option>`).join("")||'<option value="">No playlists yet</option>'}</select>
-    <label>Quality</label><select id="mQ">${qs.map(q=>`<option ${q===s.quality?"selected":""} ${qs.indexOf(q)>qs.indexOf(plan.q)?"disabled":""}>${q}</option>`).join("")}</select>
-    <label>Destinations</label>
+  const o=modal(`<h2>${isNew?"Nieuwe stream":"Stream bewerken"}</h2><p class="sub">Je pakket staat maximaal ${plan.dest} platform(s) en ${plan.q} toe.</p>
+    <label>Naam van de stream</label><input type="text" id="mName" value="${esc(s.name)}" placeholder="bijv. Lo-fi radio 24/7">
+    <label>Playlist</label><select id="mPl">${data.playlists.map(p=>`<option value="${p.id}" ${p.id===s.playlistId?"selected":""}>${esc(p.name)} (${p.videoIds.length} video's)</option>`).join("")||'<option value="">Nog geen playlists</option>'}</select>
+    <label>Kwaliteit</label><select id="mQ">${qs.map(q=>`<option ${q===s.quality?"selected":""} ${qs.indexOf(q)>qs.indexOf(plan.q)?"disabled":""}>${q}</option>`).join("")}</select>
+    <label>Platforms</label>
     ${PLATFORMS.map(pf=>{const d=s.destinations.find(x=>x.platform===pf);return `<label class="check"><input type="checkbox" data-pf="${pf}" ${d?"checked":""}>${pf}<span class="key"><input type="password" placeholder="Stream key" value="${esc(d?.key||"")}" data-key="${pf}"></span></label>`}).join("")}`,
   o=>{
     const name=o.querySelector("#mName").value.trim();
-    if(!name){toast("Give your stream a name.");return false}
+    if(!name){toast("Geef je stream een naam.");return false}
     const dest=[...o.querySelectorAll("[data-pf]:checked")].map(c=>({platform:c.dataset.pf,key:o.querySelector(`[data-key="${c.dataset.pf}"]`).value.trim()}));
-    if(dest.length>plan.dest){toast(`Your plan allows ${plan.dest} destination(s).`);return false}
-    if(dest.some(d=>!d.key)){toast("Enter a stream key for every selected platform.");return false}
+    if(dest.length>plan.dest){toast(`Je pakket staat ${plan.dest} platform(s) toe.`);return false}
+    if(dest.some(d=>!d.key)){toast("Vul een stream key in voor elk gekozen platform.");return false}
     const vals={name,playlistId:o.querySelector("#mPl").value,quality:o.querySelector("#mQ").value,destinations:dest};
     if(isNew)data.streams.push({id:uid(),status:"offline",startedAt:null,totalLive:0,...vals});else Object.assign(s,vals);
-    save();render();toast(isNew?"Stream created":"Stream saved");
+    save();render();toast(isNew?"Stream aangemaakt":"Stream opgeslagen");
   });
   o.querySelectorAll(".check .key").forEach(k=>k.onclick=e=>e.preventDefault());
 }
@@ -381,20 +381,20 @@ function streamModal(s){
 /* ---------- library ---------- */
 function renderLibrary(){
   $("#main").innerHTML=`
-    <div class="head"><div><h1>Library</h1><p>${data.videos.length} videos · ${fmt(data.videos.reduce((a,v)=>a+v.duration,0))} total</p></div>
-      <button class="btn btn-primary" id="upBtn">⬆ Upload videos</button></div>
-    <div class="drop" id="drop"><b>Drop video files here</b> or click to browse<br><small>In this demo only the file name and length are saved — the video itself stays on your device.</small></div>
-    ${data.videos.length?`<table><thead><tr><th>Video</th><th>Length</th><th class="hide-sm">Size</th><th class="hide-sm">Status</th><th></th></tr></thead><tbody>
-    ${data.videos.map(v=>`<tr><td><div class="vt"><i style="background:linear-gradient(135deg,${v.grad})"></i>${esc(v.name)}</div></td><td>${fmt(v.duration)}</td><td class="hide-sm">${bytes(v.size)}</td><td class="hide-sm ready">● Ready</td>
-      <td style="text-align:right"><button class="icon-btn" data-del="${v.id}" title="Delete">🗑</button></td></tr>`).join("")}</tbody></table>`:
-    `<div class="empty"><h3>Your library is empty</h3><p>Upload the videos you want to stream.</p></div>`}`;
+    <div class="head"><div><h1>Bibliotheek</h1><p>${data.videos.length} video's · ${fmt(data.videos.reduce((a,v)=>a+v.duration,0))} in totaal</p></div>
+      <button class="btn btn-primary" id="upBtn">⬆ Video's uploaden</button></div>
+    <div class="drop" id="drop"><b>Sleep videobestanden hierheen</b> of klik om te bladeren<br><small>In deze demo worden alleen de naam en lengte bewaard — de video zelf blijft op je apparaat.</small></div>
+    ${data.videos.length?`<table><thead><tr><th>Video</th><th>Lengte</th><th class="hide-sm">Grootte</th><th class="hide-sm">Status</th><th></th></tr></thead><tbody>
+    ${data.videos.map(v=>`<tr><td><div class="vt"><i style="background:linear-gradient(135deg,${v.grad})"></i>${esc(v.name)}</div></td><td>${fmt(v.duration)}</td><td class="hide-sm">${bytes(v.size)}</td><td class="hide-sm ready">● Klaar</td>
+      <td style="text-align:right"><button class="icon-btn" data-del="${v.id}" title="Verwijderen">🗑</button></td></tr>`).join("")}</tbody></table>`:
+    `<div class="empty"><h3>Je bibliotheek is leeg</h3><p>Upload de video's die je wilt streamen.</p></div>`}`;
   const drop=$("#drop"), fi=$("#fileInput");
   $("#upBtn").onclick=drop.onclick=()=>fi.click();
   drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
   drop.ondragleave=()=>drop.classList.remove("over");
   drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");addFiles(e.dataTransfer.files)};
   $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
-    const v=vid(b.dataset.del);if(!confirm(`Delete "${v.name}"? It will also be removed from playlists.`))return;
+    const v=vid(b.dataset.del);if(!confirm(`"${v.name}" verwijderen? De video wordt ook uit je playlists gehaald.`))return;
     data.videos=data.videos.filter(x=>x.id!==v.id);data.playlists.forEach(p=>p.videoIds=p.videoIds.filter(i=>i!==v.id));save();render();
   });
 }
@@ -403,30 +403,30 @@ function duration(file){return new Promise(r=>{const v=document.createElement("v
   v.onloadedmetadata=()=>{URL.revokeObjectURL(u);r(isFinite(v.duration)?v.duration:0)};v.onerror=()=>{URL.revokeObjectURL(u);r(0)};v.src=u})}
 async function addFiles(files){
   const vids=[...files].filter(f=>f.type.startsWith("video/"));
-  if(!vids.length)return toast("Choose video files (mp4, mov, webm…)");
+  if(!vids.length)return toast("Kies videobestanden (mp4, mov, webm…)");
   for(const f of vids){const d=await duration(f);data.videos.push({id:uid(),name:f.name.replace(/\.[^.]+$/,""),duration:Math.round(d)||60,size:f.size,grad:GRADS[data.videos.length%GRADS.length],added:Date.now()})}
-  save();render();toast(`${vids.length} video(s) added`);
+  save();render();toast(`${vids.length} video('s) toegevoegd`);
 }
 
 /* ---------- playlists ---------- */
 function renderPlaylists(){
   $("#main").innerHTML=`
-    <div class="head"><div><h1>Playlists</h1><p>Videos play in order. Loop keeps the stream running forever.</p></div>
-      <button class="btn btn-primary" id="newPl">+ New playlist</button></div>
+    <div class="head"><div><h1>Playlists</h1><p>Video's spelen op volgorde. Met herhalen blijft de stream eindeloos doorgaan.</p></div>
+      <button class="btn btn-primary" id="newPl">+ Nieuwe playlist</button></div>
     ${data.playlists.map(p=>{const vs=p.videoIds.map(vid).filter(Boolean);return `<div class="plist">
-      <div class="plist-head"><div><h3>${esc(p.name)}</h3><div class="meta">${vs.length} videos · ${fmt(vs.reduce((a,v)=>a+v.duration,0))}${p.loop?" · ↻ Loops":""}</div></div>
-        <div style="display:flex;gap:8px"><button class="btn btn-sm" data-pact="loop" data-id="${p.id}">${p.loop?"↻ Loop on":"Loop off"}</button><button class="btn btn-sm" data-pact="shuffle" data-id="${p.id}">🔀 Shuffle</button><button class="btn btn-sm" data-pact="add" data-id="${p.id}">+ Add videos</button><button class="btn btn-sm btn-danger" data-pact="del" data-id="${p.id}">Delete</button></div></div>
+      <div class="plist-head"><div><h3>${esc(p.name)}</h3><div class="meta">${vs.length} video's · ${fmt(vs.reduce((a,v)=>a+v.duration,0))}${p.loop?" · ↻ Herhaalt":""}</div></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-sm" data-pact="loop" data-id="${p.id}">${p.loop?"↻ Herhalen aan":"Herhalen uit"}</button><button class="btn btn-sm" data-pact="shuffle" data-id="${p.id}">🔀 Husselen</button><button class="btn btn-sm" data-pact="add" data-id="${p.id}">+ Video's toevoegen</button><button class="btn btn-sm btn-danger" data-pact="del" data-id="${p.id}">Verwijderen</button></div></div>
       ${vs.map((v,i)=>`<div class="prow"><span class="n">${String(i+1).padStart(2,"0")}</span><i style="background:linear-gradient(135deg,${v.grad})"></i><span class="grow">${esc(v.name)}</span><span class="meta">${fmt(v.duration)}</span>
-        <button class="icon-btn" data-mv="-1" data-p="${p.id}" data-i="${i}" title="Move up">↑</button><button class="icon-btn" data-mv="1" data-p="${p.id}" data-i="${i}" title="Move down">↓</button><button class="icon-btn" data-rm="${i}" data-p="${p.id}" title="Remove">✕</button></div>`).join("")||'<p class="meta">No videos yet — click "Add videos".</p>'}
-    </div>`}).join("")||`<div class="empty"><h3>No playlists yet</h3><p>Group your videos into a playlist that your stream will play.</p></div>`}`;
+        <button class="icon-btn" data-mv="-1" data-p="${p.id}" data-i="${i}" title="Omhoog">↑</button><button class="icon-btn" data-mv="1" data-p="${p.id}" data-i="${i}" title="Omlaag">↓</button><button class="icon-btn" data-rm="${i}" data-p="${p.id}" title="Weghalen">✕</button></div>`).join("")||'<p class="meta">Nog geen video\'s — klik op "Video\'s toevoegen".</p>'}
+    </div>`}).join("")||`<div class="empty"><h3>Nog geen playlists</h3><p>Zet je video's in een playlist die je stream gaat afspelen.</p></div>`}`;
   $("#newPl").onclick=()=>playlistModal();
   const m=$("#main");
   m.querySelectorAll("[data-pact]").forEach(b=>b.onclick=()=>{
     const p=pl(b.dataset.id),a=b.dataset.pact;
     if(a==="loop")p.loop=!p.loop;
-    else if(a==="shuffle"){for(let i=p.videoIds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p.videoIds[i],p.videoIds[j]]=[p.videoIds[j],p.videoIds[i]]}toast("Playlist shuffled")}
+    else if(a==="shuffle"){for(let i=p.videoIds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p.videoIds[i],p.videoIds[j]]=[p.videoIds[j],p.videoIds[i]]}toast("Playlist gehusseld")}
     else if(a==="add")return playlistModal(p);
-    else if(a==="del"){if(data.streams.some(s=>s.playlistId===p.id&&s.status==="live"))return toast("This playlist is live. Stop the stream first.");if(!confirm(`Delete playlist "${p.name}"?`))return;data.playlists=data.playlists.filter(x=>x.id!==p.id)}
+    else if(a==="del"){if(data.streams.some(s=>s.playlistId===p.id&&s.status==="live"))return toast("Deze playlist is live. Stop eerst de stream.");if(!confirm(`Playlist "${p.name}" verwijderen?`))return;data.playlists=data.playlists.filter(x=>x.id!==p.id)}
     save();render();
   });
   m.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{const p=pl(b.dataset.p),i=+b.dataset.i,j=i+ +b.dataset.mv;if(j<0||j>=p.videoIds.length)return;[p.videoIds[i],p.videoIds[j]]=[p.videoIds[j],p.videoIds[i]];save();render()});
@@ -434,29 +434,29 @@ function renderPlaylists(){
 }
 function playlistModal(p){
   const isNew=!p;
-  modal(`<h2>${isNew?"New playlist":"Videos in "+esc(p.name)}</h2><p class="sub">Tick the videos to include. Changes apply to a live stream from the next video.</p>
-    ${isNew?`<label>Playlist name</label><input type="text" id="mPn" placeholder="e.g. Study beats">`:""}
-    <label>Videos</label>
-    ${data.videos.map(v=>`<label class="check"><input type="checkbox" value="${v.id}" ${p&&p.videoIds.includes(v.id)?"checked":""}>${esc(v.name)}<span class="meta" style="margin-left:auto">${fmt(v.duration)}</span></label>`).join("")||'<p class="meta">Your library is empty. Upload videos first.</p>'}`,
+  modal(`<h2>${isNew?"Nieuwe playlist":"Video's in "+esc(p.name)}</h2><p class="sub">Vink de video's aan die erin moeten. Bij een live stream gelden wijzigingen vanaf de volgende video.</p>
+    ${isNew?`<label>Naam van de playlist</label><input type="text" id="mPn" placeholder="bijv. Studiemuziek">`:""}
+    <label>Video's</label>
+    ${data.videos.map(v=>`<label class="check"><input type="checkbox" value="${v.id}" ${p&&p.videoIds.includes(v.id)?"checked":""}>${esc(v.name)}<span class="meta" style="margin-left:auto">${fmt(v.duration)}</span></label>`).join("")||'<p class="meta">Je bibliotheek is leeg. Upload eerst video\'s.</p>'}`,
   o=>{
     const ids=[...o.querySelectorAll(".check input:checked")].map(c=>c.value);
-    if(isNew){const name=o.querySelector("#mPn").value.trim();if(!name){toast("Give your playlist a name.");return false}
+    if(isNew){const name=o.querySelector("#mPn").value.trim();if(!name){toast("Geef je playlist een naam.");return false}
       data.playlists.push({id:uid(),name,videoIds:ids,loop:true,shuffle:false})}
     else p.videoIds=[...p.videoIds.filter(i=>ids.includes(i)),...ids.filter(i=>!p.videoIds.includes(i))];
-    save();render();toast("Playlist saved");
+    save();render();toast("Playlist opgeslagen");
   });
 }
 
 /* ---------- plan ---------- */
 function renderPlan(){
   const trial=user.trialEnds>Date.now();
-  $("#main").innerHTML=`<div class="head"><div><h1>Plan</h1><p>${trial?`Free trial — ${Math.ceil((user.trialEnds-Date.now())/864e5)} day(s) left. `:""}Every plan streams 24/7 with no hour cap. No payment in this demo.</p></div></div>
-    <div class="plans">${Object.entries(PLANS).map(([k,p])=>`<div class="plan ${k===user.plan?"cur":""}"><h3>${p.name}</h3><div class="price">€${p.price}<small>/month</small></div>
-      <ul><li>${p.streams} live stream${p.streams>1?"s":""}</li><li>${p.q} output</li><li>Up to ${p.dest} destination${p.dest>1?"s":""}</li></ul>
-      ${k===user.plan?'<button class="btn" disabled>Current plan</button>':`<button class="btn btn-primary" data-plan="${k}">Switch to ${p.name}</button>`}</div>`).join("")}</div>`;
+  $("#main").innerHTML=`<div class="head"><div><h1>Pakket</h1><p>${trial?`Gratis proefperiode — nog ${Math.ceil((user.trialEnds-Date.now())/864e5)} dag(en). `:""}Elk pakket streamt 24/7 zonder urenlimiet. In deze demo betaal je niets.</p></div></div>
+    <div class="plans">${Object.entries(PLANS).map(([k,p])=>`<div class="plan ${k===user.plan?"cur":""}"><h3>${p.name}</h3><div class="price">€${p.price}<small>/maand</small></div>
+      <ul><li>${p.streams} livestream${p.streams>1?"s":""}</li><li>${p.q}-beeld</li><li>Tot ${p.dest} platform${p.dest>1?"s":""}</li></ul>
+      ${k===user.plan?'<button class="btn" disabled>Huidig pakket</button>':`<button class="btn btn-primary" data-plan="${k}">Overstappen naar ${p.name}</button>`}</div>`).join("")}</div>`;
   $("#main").querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{
     const users=LS.get("lw_users",{});users[user.email].plan=b.dataset.plan;LS.set("lw_users",users);user.plan=b.dataset.plan;
-    $("#uPlan").textContent=PLANS[user.plan].name+(trial?" · trial":"");toast("Switched to "+PLANS[user.plan].name);render();
+    $("#uPlan").textContent=PLANS[user.plan].name+(trial?" · proefperiode":"");toast("Overgestapt naar "+PLANS[user.plan].name);render();
   });
 }
 
