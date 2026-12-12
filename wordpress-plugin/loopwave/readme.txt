@@ -1,21 +1,22 @@
 === Loopwave ===
 Requires at least: 5.8
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPL-2.0-or-later
 
-Loopwave-website en demo-dashboard voor 24/7 livestreams.
+Loopwave-website voor 24/7 livestreams, gekoppeld aan je eigen Loopwave-server.
 
 == Installatie ==
-1. Plugins → Nieuwe plugin → Plugin uploaden → kies loopwave.zip → Nu installeren → Activeren.
-2. De pagina's "Loopwave" en "Loopwave Dashboard" worden automatisch aangemaakt.
-3. Optioneel: Instellingen → Loopwave → plak je Google Client ID.
+1. Zet eerst de Loopwave-server op (zie server/README.md). WordPress-hosting kan zelf niet 24/7 streamen.
+2. Plugins → Nieuwe plugin → Plugin uploaden → kies loopwave.zip → Nu installeren → Activeren.
+3. De pagina's "Loopwave" en "Loopwave Dashboard" worden automatisch aangemaakt.
+4. Instellingen → Loopwave → vul het adres van je server in, bijvoorbeeld https://stream.jouwdomein.nl.
 
 == Shortcodes ==
-[loopwave] – de website
-[loopwave_dashboard] – inloggen en dashboard
+[loopwave] – de website, schermvullend zonder het menu en de stijl van je thema
+[loopwave_dashboard] – stuurt bezoekers door naar het dashboard op je server
 
-Een pagina met een van deze shortcodes wordt schermvullend getoond, zonder het menu en de stijl van je thema.
-
-== Let op ==
-Het dashboard is een demo: accounts en gegevens staan alleen in de browser van de bezoeker en er wordt niet echt gestreamd.
+== Changelog ==
+= 1.1.0 =
+* Het dashboard draait nu echt op je Loopwave-server; de demo is verwijderd.
+* Nieuwe instelling "Adres van je Loopwave-server". De Google Client ID stel je nu in op de server.

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Loopwave
- * Description:       Loopwave-website en demo-dashboard voor 24/7 livestreams. Voegt de shortcodes [loopwave] en [loopwave_dashboard] toe.
- * Version:           1.0.0
+ * Description:       Loopwave-website voor 24/7 livestreams, gekoppeld aan je eigen Loopwave-server. Voegt de shortcodes [loopwave] en [loopwave_dashboard] toe.
+ * Version:           1.1.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Jamalja844
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'LOOPWAVE_VERSION', '1.0.0' );
+define( 'LOOPWAVE_VERSION', '1.1.0' );
 define( 'LOOPWAVE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LOOPWAVE_OPTION', 'loopwave_settings' );
 
@@ -23,7 +23,7 @@ define( 'LOOPWAVE_OPTION', 'loopwave_settings' );
  */
 function loopwave_settings() {
 	$defaults = array(
-		'client_id'      => '',
+		'server_url'     => '',
 		'landing_page'   => 0,
 		'dashboard_page' => 0,
 		'privacy_url'    => '',
@@ -37,6 +37,17 @@ function loopwave_settings() {
  */
 function loopwave_activate() {
 	$s = loopwave_settings();
+
+	// Reuse pages left from an earlier install instead of making duplicates.
+	foreach ( array( 'landing_page' => array( 'loopwave', 'loopwave' ), 'dashboard_page' => array( 'loopwave-dashboard', 'loopwave_dashboard' ) ) as $key => $page ) {
+		if ( $s[ $key ] && get_post( $s[ $key ] ) ) {
+			continue;
+		}
+		$old = get_page_by_path( $page[0] );
+		if ( $old && 'trash' !== $old->post_status && has_shortcode( $old->post_content, $page[1] ) ) {
+			$s[ $key ] = $old->ID;
+		}
+	}
 
 	if ( ! $s['landing_page'] || ! get_post( $s['landing_page'] ) ) {
 		$s['landing_page'] = wp_insert_post(
@@ -87,17 +98,25 @@ function loopwave_page_url( $which ) {
 }
 
 /**
- * Build the full HTML document for one of the two screens.
+ * Dashboard address on the Loopwave server, or '' when no server is set.
  */
-function loopwave_render( $which ) {
-	$file = LOOPWAVE_DIR . 'templates/' . ( 'dashboard' === $which ? 'dashboard.html' : 'landing.html' );
+function loopwave_app_url() {
+	$s = loopwave_settings();
+	return $s['server_url'] ? untrailingslashit( $s['server_url'] ) . '/app.html' : '';
+}
+
+/**
+ * Build the full HTML document for the landing page.
+ */
+function loopwave_render() {
+	$file = LOOPWAVE_DIR . 'templates/landing.html';
 	if ( ! is_readable( $file ) ) {
 		return '';
 	}
 	$html = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 	$s    = loopwave_settings();
 
-	$dashboard = loopwave_page_url( 'dashboard' );
+	$dashboard = loopwave_app_url() ? loopwave_app_url() : loopwave_page_url( 'dashboard' );
 	$landing   = loopwave_page_url( 'landing' );
 	$privacy   = $s['privacy_url'] ? $s['privacy_url'] : ( function_exists( 'get_privacy_policy_url' ) && get_privacy_policy_url() ? get_privacy_policy_url() : home_url( '/' ) );
 	$terms     = $s['terms_url'] ? $s['terms_url'] : home_url( '/' );
@@ -109,7 +128,6 @@ function loopwave_render( $which ) {
 			'href="stream.html"',
 			'href="privacy.html"',
 			'href="terms.html"',
-			'const GOOGLE_CLIENT_ID="";',
 		),
 		array(
 			'href="' . esc_url( add_query_arg( 'mode', 'register', $dashboard ) ) . '"',
@@ -117,7 +135,6 @@ function loopwave_render( $which ) {
 			'href="' . esc_url( $landing ) . '"',
 			'href="' . esc_url( $privacy ) . '"',
 			'href="' . esc_url( $terms ) . '"',
-			'const GOOGLE_CLIENT_ID="' . esc_js( $s['client_id'] ) . '";',
 		),
 		$html
 	);
@@ -144,7 +161,19 @@ function loopwave_template_redirect() {
 	if ( ! $which || post_password_required( $post ) ) {
 		return;
 	}
-	$html = loopwave_render( $which );
+	if ( 'dashboard' === $which ) {
+		// The dashboard runs on the Loopwave server: send visitors there.
+		$app = loopwave_app_url();
+		if ( $app ) {
+			if ( isset( $_GET['mode'] ) && 'register' === $_GET['mode'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$app = add_query_arg( 'mode', 'register', $app );
+			}
+			wp_redirect( $app ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- admin-configured external server.
+			exit;
+		}
+		return; // No server yet: the theme shows the shortcode's message.
+	}
+	$html = loopwave_render();
 	if ( '' === $html ) {
 		return;
 	}
@@ -164,7 +193,11 @@ function loopwave_shortcode_landing() {
 	return '<p><a href="' . esc_url( loopwave_page_url( 'landing' ) ) . '">Bekijk Loopwave</a></p>';
 }
 function loopwave_shortcode_dashboard() {
-	return '<p><a href="' . esc_url( loopwave_page_url( 'dashboard' ) ) . '">Inloggen bij Loopwave</a></p>';
+	$app = loopwave_app_url();
+	if ( ! $app ) {
+		return '<p>Het Loopwave-dashboard is nog niet ingesteld. Kom later terug.</p>';
+	}
+	return '<p><a href="' . esc_url( $app ) . '">Inloggen bij Loopwave</a></p>';
 }
 add_shortcode( 'loopwave', 'loopwave_shortcode_landing' );
 add_shortcode( 'loopwave_dashboard', 'loopwave_shortcode_dashboard' );
@@ -173,12 +206,15 @@ add_shortcode( 'loopwave_dashboard', 'loopwave_shortcode_dashboard' );
  * Settings page: Instellingen → Loopwave.
  */
 function loopwave_sanitize( $in ) {
-	$out              = loopwave_settings();
-	$id               = isset( $in['client_id'] ) ? trim( (string) $in['client_id'] ) : '';
-	if ( preg_match( '/^[A-Za-z0-9._-]*$/', $id ) ) {
-		$out['client_id'] = $id;
+	$out = loopwave_settings();
+	unset( $out['client_id'] ); // Setting from 1.0.0; Google is now set up on the server.
+	$url = isset( $in['server_url'] ) ? trim( (string) $in['server_url'] ) : '';
+	if ( '' === $url ) {
+		$out['server_url'] = '';
+	} elseif ( preg_match( '#^https?://[^/\s]+/?$#i', $url ) ) {
+		$out['server_url'] = untrailingslashit( esc_url_raw( $url ) );
 	} else {
-		add_settings_error( LOOPWAVE_OPTION, 'client_id', 'De Google Client ID bevat ongeldige tekens en is niet opgeslagen. De vorige waarde is bewaard.' );
+		add_settings_error( LOOPWAVE_OPTION, 'server_url', 'Vul alleen het adres van je Loopwave-server in, zoals https://stream.jouwdomein.nl. De vorige waarde is bewaard.' );
 	}
 	$out['landing_page']   = isset( $in['landing_page'] ) ? absint( $in['landing_page'] ) : 0;
 	$out['dashboard_page'] = isset( $in['dashboard_page'] ) ? absint( $in['dashboard_page'] ) : 0;
@@ -201,28 +237,23 @@ function loopwave_settings_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-	$s      = loopwave_settings();
-	$origin = wp_parse_url( home_url(), PHP_URL_SCHEME ) . '://' . wp_parse_url( home_url(), PHP_URL_HOST );
-	$port   = wp_parse_url( home_url(), PHP_URL_PORT );
-	if ( $port ) {
-		$origin .= ':' . $port;
-	}
+	$s = loopwave_settings();
 	?>
 	<div class="wrap">
 		<h1>Loopwave</h1>
 		<?php settings_errors( LOOPWAVE_OPTION ); ?>
 		<p>
 			Website: <a href="<?php echo esc_url( loopwave_page_url( 'landing' ) ); ?>" target="_blank"><?php echo esc_html( loopwave_page_url( 'landing' ) ); ?></a><br>
-			Dashboard: <a href="<?php echo esc_url( loopwave_page_url( 'dashboard' ) ); ?>" target="_blank"><?php echo esc_html( loopwave_page_url( 'dashboard' ) ); ?></a>
+			Dashboard: <?php if ( loopwave_app_url() ) : ?><a href="<?php echo esc_url( loopwave_app_url() ); ?>" target="_blank"><?php echo esc_html( loopwave_app_url() ); ?></a><?php else : ?><em>vul eerst het server-adres in</em><?php endif; ?>
 		</p>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'loopwave' ); ?>
 			<table class="form-table" role="presentation">
 				<tr>
-					<th scope="row"><label for="lw_client">Google Client ID</label></th>
+					<th scope="row"><label for="lw_server">Adres van je Loopwave-server</label></th>
 					<td>
-						<input type="text" id="lw_client" class="regular-text code" name="<?php echo esc_attr( LOOPWAVE_OPTION ); ?>[client_id]" value="<?php echo esc_attr( $s['client_id'] ); ?>" placeholder="123...apps.googleusercontent.com">
-						<p class="description">Nodig voor "Doorgaan met Google" en het koppelen van YouTube. Zet in Google Cloud bij <em>Geautoriseerde JavaScript-bronnen</em>: <code><?php echo esc_html( $origin ); ?></code><br>Vul hier nooit het Client Secret in.</p>
+						<input type="url" id="lw_server" class="regular-text code" name="<?php echo esc_attr( LOOPWAVE_OPTION ); ?>[server_url]" value="<?php echo esc_attr( $s['server_url'] ); ?>" placeholder="https://stream.jouwdomein.nl">
+						<p class="description">De server die echt streamt (zie de handleiding in de map <code>server</code>). Inloggen, uploaden en live gaan gebeuren daar. De knoppen op je website sturen bezoekers ernaartoe.</p>
 					</td>
 				</tr>
 				<tr>
@@ -231,9 +262,9 @@ function loopwave_settings_page() {
 						<p class="description">Deze pagina moet <code>[loopwave]</code> bevatten.</p></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="lw_dash">Pagina voor het dashboard</label></th>
+					<th scope="row"><label for="lw_dash">Doorstuurpagina voor het dashboard</label></th>
 					<td><?php wp_dropdown_pages( array( 'name' => LOOPWAVE_OPTION . '[dashboard_page]', 'id' => 'lw_dash', 'selected' => (int) $s['dashboard_page'], 'show_option_none' => '— Kies een pagina —', 'option_none_value' => 0 ) ); ?>
-						<p class="description">Deze pagina moet <code>[loopwave_dashboard]</code> bevatten.</p></td>
+						<p class="description">Optioneel. Een pagina met <code>[loopwave_dashboard]</code> stuurt bezoekers door naar je server.</p></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="lw_privacy">Link privacybeleid</label></th>
@@ -246,7 +277,6 @@ function loopwave_settings_page() {
 			</table>
 			<?php submit_button( 'Opslaan' ); ?>
 		</form>
-		<p><strong>Let op:</strong> het dashboard is een demo. Accounts en gegevens staan alleen in de browser van de bezoeker en er wordt niet echt gestreamd.</p>
 	</div>
 	<?php
 }

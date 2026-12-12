@@ -1,0 +1,5 @@
+# Caddy regelt automatisch een gratis HTTPS-certificaat voor je domein.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy loopwave:8080
+}
