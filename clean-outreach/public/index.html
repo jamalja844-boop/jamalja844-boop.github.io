@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean Outreach — AI-acquisitie via Claude Code</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%2310b9a4'/><path d='M18 34l9 9 19-21' stroke='white' stroke-width='7' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 64 64"><path d="M18 34l9 9 19-21" stroke="currentColor" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><strong>Clean Outreach</strong><span>Clean Schoonmaakbedrijf</span></div>
+    </div>
+    <nav id="nav">
+      <a data-view="dashboard"><i>◧</i>Dashboard</a>
+      <a data-view="brief"><i>①</i>Brief<small>Leer je bedrijf</small></a>
+      <a data-view="search"><i>②</i>Zoeken<small>Kaart &amp; branches</small></a>
+      <a data-view="prospects"><i>③</i>Prospects<small>Lezen &amp; schrijven</small></a>
+      <a data-view="approve"><i>④</i>Akkoord<b class="badge" id="badge-approve"></b><small>Niets gaat zonder jou</small></a>
+      <a data-view="replies"><i>⑤</i>Antwoorden<b class="badge" id="badge-replies"></b></a>
+      <a data-view="log"><i>☰</i>Logboek</a>
+      <a data-view="settings"><i>⚙</i>Instellingen</a>
+    </nav>
+    <div class="claude-chip" id="claude-chip">
+      <span class="dot"></span><div><strong>Claude Code</strong><span id="claude-chip-text">controleren…</span></div>
+    </div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <button class="icon-btn menu" id="menu" aria-label="Menu">☰</button>
+      <h1 id="title">Dashboard</h1>
+      <div class="agent-status" id="agent-status"></div>
+      <button class="btn ghost" id="loop-toggle"></button>
+    </header>
+    <section id="view" class="view"></section>
+  </main>
+</div>
+<div class="drawer-backdrop" id="drawer-bg"></div>
+<aside class="drawer" id="drawer"></aside>
+<div class="toasts" id="toasts"></div>
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

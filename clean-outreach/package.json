@@ -1,0 +1,31 @@
+{
+  "name": "clean-outreach",
+  "version": "1.0.0",
+  "description": "AI-acquisitie voor Clean Schoonmaakbedrijf via Claude Code (abonnement, geen API key)",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "build:win": "pkg . --targets node22-win-x64 --output dist/CleanOutreach.exe",
+    "build:linux": "pkg . --targets node22-linux-x64 --output dist/clean-outreach-linux"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "imapflow": "^2.12.4",
+    "leaflet": "^1.9.4",
+    "mailparser": "^3.15.5",
+    "nodemailer": "^10.6.7"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^6.26.3"
+  },
+  "bin": "main.js",
+  "private": true,
+  "pkg": {
+    "assets": [
+      "public/**/*"
+    ],
+    "scripts": [
+      "src/**/*.js"
+    ]
+  }
+}
