@@ -11,8 +11,15 @@ De app werkt via **Claude Code** met je **Claude Pro/Max-abonnement**. Er is **g
    irm https://claude.ai/install.ps1 | iex
    ```
 2. **Inloggen.** Typ `claude` in PowerShell en kies **Claude account with subscription**. Log in met je Claude-account en sluit daarna af met `/exit`.
-3. **Starten.** Dubbelklik op `CleanOutreach.exe`. De app opent in je browser op `http://127.0.0.1:5555`.
-   Windows SmartScreen kan een melding geven, omdat de app niet digitaal ondertekend is. Kies dan *Meer info → Toch uitvoeren*.
+3. **Installeren.** Dubbelklik op `CleanOutreach-Setup-1.0.0.exe`. Je hebt geen beheerdersrechten nodig. De installer:
+   - zet de app in `%LOCALAPPDATA%\Programs\CleanOutreach`;
+   - maakt snelkoppelingen met het Clean-logo in het Startmenu en (als je dat kiest) op het bureaublad;
+   - installeert Claude Code automatisch als het nog niet op je pc staat;
+   - voegt de app toe aan *Apps & onderdelen*, zodat je hem daar weer kunt verwijderen.
+     Je klanten, e-mails en instellingen blijven daarbij bewaard.
+4. **Starten.** Gebruik de snelkoppeling **Clean Outreach**. De app opent in je browser op `http://127.0.0.1:5555`.
+
+Windows SmartScreen kan een melding geven, omdat de installer niet digitaal ondertekend is. Kies dan *Meer info → Toch uitvoeren*.
 
 ## De 8 stappen
 
@@ -43,5 +50,7 @@ Ga naar **Instellingen → E-mail** en vul de SMTP- en IMAP-gegevens van `info@c
 ```bash
 npm install
 npm start               # draait op http://127.0.0.1:5555
-npm run build:win       # → dist/CleanOutreach.exe
+npm run brand           # icoon + installer-afbeeldingen uit build/logo.png
+npm run build:win       # → dist/CleanOutreach.exe (met Clean-icoon)
+npm run build:installer # → dist/CleanOutreach-Setup-1.0.0.exe (vereist NSIS/makensis)
 ```

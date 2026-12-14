@@ -5,8 +5,11 @@
   "main": "main.js",
   "scripts": {
     "start": "node main.js",
-    "build:win": "pkg . --targets node22-win-x64 --output dist/CleanOutreach.exe",
-    "build:linux": "pkg . --targets node22-linux-x64 --output dist/clean-outreach-linux"
+    "build:win": "node build/patch-base.js && PKG_NODE_PATH=build/.base/node-win-x64.exe pkg . --no-bytecode --public-packages \"*\" --public --targets node22-win-x64 --output dist/CleanOutreach.exe",
+    "build:linux": "pkg . --targets node22-linux-x64 --output dist/clean-outreach-linux",
+    "brand": "python3 build/make-brand.py",
+    "build:win:plain": "pkg . --targets node22-win-x64 --output dist/CleanOutreach.exe",
+    "build:installer": "npm run build:win && makensis -V2 -DVERSION=$npm_package_version build/installer.nsi"
   },
   "license": "UNLICENSED",
   "dependencies": {
@@ -16,7 +19,8 @@
     "nodemailer": "^10.6.7"
   },
   "devDependencies": {
-    "@yao-pkg/pkg": "^6.26.3"
+    "@yao-pkg/pkg": "^6.26.3",
+    "resedit": "^2.0.3"
   },
   "bin": "main.js",
   "private": true,
