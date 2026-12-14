@@ -1,11 +1,20 @@
 # PyInstaller-specificatie voor "Clean Sales.exe" (bouwen op Windows: pyinstaller clean_sales.spec)
-from PyInstaller.utils.hooks import collect_all
+from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_dynamic_libs, collect_submodules
 
 datas = [("nl", "nl"), ("defaults", "defaults"), ("clean-sales.ico", ".")]
 binaries, hiddenimports = [], []
 for pkg in ("sellbird", "uvicorn", "fastapi", "starlette", "mcp", "keyring", "pydantic",
             "dns", "aiosmtplib", "aiosqlite", "bs4", "webview", "pystray", "pytz", "certifi", "pythonnet", "clr_loader", "proxy_tools", "bottle"):
-    d, b, h = collect_all(pkg)
+    try:
+        if pkg == "mcp":  # mcp.cli vraagt typer (niet nodig): overslaan
+            d = collect_data_files(pkg)
+            b = collect_dynamic_libs(pkg)
+            h = collect_submodules(pkg, filter=lambda n: not n.startswith("mcp.cli"), on_error="ignore")
+        else:
+            d, b, h = collect_all(pkg, on_error="ignore")
+    except Exception as exc:  # noqa: BLE001 - optioneel pakket ontbreekt
+        print(f"overgeslagen: {pkg}: {exc}")
+        continue
     datas += d
     binaries += b
     hiddenimports += h
