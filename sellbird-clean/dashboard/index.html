@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Clean Sales Dashboard · Sellbird</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <style>
 :root{
   --navy:#0d2436;--navy-2:#16344b;--teal:#0f7f8a;--teal-2:#e3f3f4;--gold:#b8933e;--gold-2:#f7efdc;
@@ -148,7 +148,7 @@ pre.code{display:block;padding:10px 12px;white-space:pre-wrap;margin:8px 0}
     <div class="aside-foot">Clean Schoonmaakbedrijf B.V.<br>Laan van Vollenhove 2081, Zeist<br>030-2378037</div>
   </aside>
   <main>
-    <div class="banner" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    <div class="banner" id="banner" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
       <span><b>Testmodus</b> · alle bedrijven en personen zijn fictief (<code>.example</code>-domeinen). Verzenden staat op pauze; goedkeuren verstuurt niets.</span></div>
     <div id="views"></div>
   </main>
@@ -158,7 +158,6 @@ pre.code{display:block;padding:10px 12px;white-space:pre-wrap;margin:8px 0}
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle"></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="demo-data.js"></script>
 <script>
 "use strict";
 /* ---------- helpers ---------- */
@@ -189,14 +188,20 @@ const VIEWS = [
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 
 /* ---------- state (localStorage, alleen in deze browser) ---------- */
-const KEY = "clean-sellbird-demo-v1";
-const SRC = window.CLEAN_DEMO || {leads:[],dubbelingen:[],ruw_aantal:0};
-let S = load();
+/* Live-modus: geopend vanuit het programma Clean Sales (token in de URL). Anders: testmodus. */
+const TOKEN = (() => { const m = location.hash.match(/token=([A-Za-z0-9_-]{20,})/);
+  if (m) { try{ sessionStorage.setItem("cs-token", m[1]); }catch(e){} history.replaceState(null, "", location.pathname + location.search); }
+  try { return sessionStorage.getItem("cs-token") || (m && m[1]) || ""; } catch(e){ return m ? m[1] : ""; } })();
+const LIVE = !!TOKEN && /^https?:$/.test(location.protocol);
+const KEY = LIVE ? "clean-sales-live-v1" : "clean-sellbird-demo-v1";
+let SRC = {leads:[],dubbelingen:[],ruw_aantal:0};
+let LIVEINFO = {status:{}, sending:"", setup:null, app:null, companies:0};
+let S;
 function load(){
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.leads) return s; } catch(e){}
-  return { leads: structuredClone(SRC.leads), outbox:{}, log:[], filters:{q:"",segment:"",plaats:"",fase:"",min:0}, sort:["score",-1], view:"overzicht" };
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.filters) { if (LIVE) { s.leads = []; s.outbox = {}; } return s; } } catch(e){}
+  return { leads: LIVE ? [] : structuredClone(SRC.leads), outbox:{}, log:[], filters:{q:"",segment:"",plaats:"",fase:"",min:0}, sort:["score",-1], view:"overzicht" };
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ try{ const c = LIVE ? {...S, leads:[], outbox:{}} : S; localStorage.setItem(KEY, JSON.stringify(c)); }catch(e){} }
 function log(msg){ S.log.unshift({t:new Date().toISOString(), msg}); S.log = S.log.slice(0,40); }
 
 /* ---------- navigation ---------- */
@@ -206,7 +211,7 @@ function renderNav(){
   $("#nav").innerHTML = items.join("");
   $("#mnav").innerHTML = VIEWS.slice(0,5).map(([k,l]) => `<button data-v="${k}" ${S.view===k?'aria-current="page"':""}>${icon(k)}<span>${l.split(" ")[0]}</span></button>`).join("");
 }
-document.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b){ S.view=b.dataset.v; save(); render(); window.scrollTo({top:0}); } });
+document.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b){ S.view=b.dataset.v; save(); render(); window.scrollTo({top:0}); if (LIVE && S.view==="instellingen") loadSetup().then(render); } });
 
 /* ---------- metrics ---------- */
 const reached = f => ["verstuurd","geantwoord","offerte_aangevraagd","offerte_verstuurd","gewonnen","verloren","afgemeld"].includes(f);
@@ -233,7 +238,7 @@ function vOverzicht(){
   <div class="top"><div><h1>${(h=>h<12?"Goedemorgen":h<18?"Goedemiddag":"Goedenavond")(new Date().getHours())}</h1><div class="sub">Dit is de stand van uw zakelijke acquisitie vandaag.</div></div>
     <div class="toolbar"><button class="btn" data-v="outbox">${icon("outbox")} ${m.concept} concepten beoordelen</button><button class="btn primary" data-export="xlsx">Exporteer naar Excel</button></div></div>
   <div class="grid kpis">
-    <div class="card kpi accent"><div class="label">Unieke leads</div><div class="val">${m.total}</div><div class="hint">${SRC.ruw_aantal} gevonden · ${SRC.dubbelingen.length} dubbel</div></div>
+    <div class="card kpi accent"><div class="label">Unieke leads</div><div class="val">${m.total}</div><div class="hint">${LIVE ? LIVEINFO.companies+" bedrijven in Sellbird" : SRC.ruw_aantal+" gevonden · "+SRC.dubbelingen.length+" dubbel"}</div></div>
     <div class="card kpi"><div class="label">Wacht op u</div><div class="val">${m.concept}</div><div class="hint">conceptmails</div></div>
     <div class="card kpi"><div class="label">Benaderd</div><div class="val">${m.sent}</div><div class="hint">e-mails verstuurd</div></div>
     <div class="card kpi"><div class="label">Reactie</div><div class="val">${pct(m.replied,m.sent)}%</div><div class="hint">${m.replied} reacties</div></div>
@@ -248,7 +253,8 @@ function vOverzicht(){
   <div class="grid three" style="margin-top:16px">
     <div class="card"><h3>Leads per doelgroep</h3>${bars(seg, seg[0]?.[1])}</div>
     <div class="card"><h3>Leads per werkgebied</h3>${bars(city, city[0]?.[1])}</div>
-    <div class="card"><h3>Ontdubbeld <span class="badge b-on">${SRC.dubbelingen.length} verwijderd</span></h3>
+    <div class="card"><h3>Ontdubbeld <span class="badge b-on">${LIVE?"automatisch":SRC.dubbelingen.length+" verwijderd"}</span></h3>
+      ${LIVE?'<p class="sub" style="margin:0">Sellbird slaat elk bedrijf maar één keer op: op domein, of zonder website op de bronvermelding. Contactpersonen worden ontdubbeld op e-mailadres.</p>':""}
       ${SRC.dubbelingen.map(d=>`<div class="outbox-item"><div><div class="subj" style="font-weight:550">${esc(d.naam)}</div><div class="meta">${esc(d.reden)}</div></div></div>`).join("")}</div>
   </div>`;
 }
@@ -272,7 +278,7 @@ function vLeads(){
   return `
   <div class="top"><div><h1>Leads</h1><div class="sub">${list.length} van ${S.leads.length} bedrijven · ontdubbeld en beoordeeld op passendheid</div></div>
     <div class="toolbar"><button class="btn" data-export="csv">CSV</button><button class="btn primary" data-export="xlsx">Excel</button>
-      <label class="btn" title="Importeer een CSV uit 'sellbird export' of 'sellbird companies'">Importeer CSV<input type="file" accept=".csv,text/csv" id="csvIn" hidden></label></div></div>
+      ${LIVE?"":`<label class="btn" title="Importeer een CSV uit 'sellbird export' of 'sellbird companies'">Importeer CSV<input type="file" accept=".csv,text/csv" id="csvIn" hidden></label>`}</div></div>
   <div class="toolbar">
     <input class="input search" id="fq" type="search" placeholder="Zoek op bedrijf, plaats of contactpersoon" value="${esc(f.q)}" aria-label="Zoeken">
     <select class="input" id="fseg" aria-label="Doelgroep"><option value="">Alle doelgroepen</option>${opts(segs,f.segment)}</select>
@@ -335,7 +341,32 @@ function vStats(){
   <div class="card" style="margin-top:16px"><h3>Per doelgroep</h3><div class="tablewrap" style="max-height:none"><table><thead><tr><th>Doelgroep</th><th>Leads</th><th>Benaderd</th><th>Reactie %</th><th>Offertes</th><th>Gewonnen</th><th>Waarde p/m</th></tr></thead>
   <tbody>${rows.map(r=>`<tr style="cursor:default"><td><b>${esc(r.s)}</b></td><td>${r.n}</td><td>${r.sent}</td><td>${r.rr}%</td><td>${r.q}</td><td>${r.w}</td><td>${euro(r.v)}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
+const CHECK_NL = {venv:"Sellbird geïnstalleerd", env_file:"Sleutelbestand aanwezig", email_provider:"Mailbox gekoppeld (Gmail of Outlook)",
+  verifier:"Adrescontrole (Reoon, ZeroBounce of Hunter)", config:"Bedrijfsprofiel ingevuld", product_trained:"Diensten en aanbod bekend",
+  linkedin:"LinkedIn (bewust uit)", cloudflare:"JavaScript-websites lezen (optioneel)", warmup_service:"Mailbox opwarmen", find_sources:"Zoekbronnen gekozen", signals:"Signalen bevestigd"};
+function vInstellingenLive(){
+  const st = LIVEINFO.setup, app = LIVEINFO.app || {};
+  const checks = st ? st.checks.map(c=>`<li><span class="${c.done?"ok":"no"}">${c.done?"✓":"○"}</span>${esc(CHECK_NL[c.id]||c.label)}${!c.done&&c.required?' <span class="badge b-ready">nodig</span>':""}</li>`).join("") : "<li>Laden…</li>";
+  const field = (k,l,t="text") => `<label class="field">${l}<input class="input" data-env="${k}" type="${t}" autocomplete="off" spellcheck="false" placeholder="ongewijzigd"></label>`;
+  return `<div class="top"><div><h1>Instellingen & koppelingen</h1><div class="sub">Gegevens staan in ${esc(app.home||"uw gebruikersmap")} en verlaten deze computer niet.</div></div>
+    <div class="toolbar"><button class="btn" data-live="folder">Map openen</button><button class="btn dark" data-live="advanced">Geavanceerd (Sellbird)</button></div></div>
+  <div class="integr">
+    <div class="card"><h3>Voortgang inrichting <span class="badge ${st&&st.percent>=100?"b-on":"b-ready"}">${st?st.percent+"%":"…"}</span></h3><ul class="checks">${checks}</ul></div>
+    <div class="card"><h3>AI: Claude Code <span class="badge ${app.claude?"b-on":"b-ready"}">${app.claude?"Gevonden":"Niet gevonden"}</span></h3>
+      <p>${app.claude?`Claude Code ${esc(app.claude_version||"")} is geïnstalleerd. Sellbird denkt via uw Claude Pro/Max-abonnement.`:"Installeer Claude Code voor Windows en meld eenmalig aan met uw Claude Pro/Max-account. Daarna herkent dit programma het automatisch."}</p>
+      ${app.claude?"":'<pre class="code">1. Installeer Claude Code (claude.ai/download → Claude Code)\n2. Open het één keer en log in met uw Claude-account\n3. Herstart Clean Sales</pre>'}</div>
+    <div class="card"><h3>Gmail / Google Workspace</h3><p>Vul de OAuth-gegevens in en meld de mailbox daarna aan via <b>Geavanceerd → Set up → Inboxes</b>.</p>
+      <div class="grid" style="gap:10px">${field("GMAIL_CLIENT_ID","Client-ID")}${field("GMAIL_CLIENT_SECRET","Client-secret","password")}</div></div>
+    <div class="card"><h3>Outlook / Microsoft 365</h3><p>App-registratie in Entra ID (publieke client, redirect http://localhost:8766).</p>
+      <div class="grid" style="gap:10px">${field("M365_CLIENT_ID","Application (client) ID")}${field("M365_TENANT_ID","Directory (tenant) ID")}</div></div>
+    <div class="card"><h3>Adrescontrole</h3><p>Zonder controle worden gevonden adressen nooit gemaild. Reoon heeft 600 gratis controles per maand.</p>
+      <div class="grid" style="gap:10px">${field("REOON_API_KEY","Reoon API-sleutel","password")}${field("ZEROBOUNCE_API_KEY","ZeroBounce API-sleutel (optioneel)","password")}</div></div>
+    <div class="card"><h3>Opslaan</h3><p>Sleutels worden alleen in het lokale <code>.env</code>-bestand bewaard en nooit getoond of verstuurd naar andere partijen.</p><button class="btn primary" data-live="savekeys">Sleutels opslaan</button></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Recente acties in dit dashboard</h3>${S.log.length?S.log.map(a=>`<div class="outbox-item"><div><div class="subj" style="font-weight:500">${esc(a.msg)}</div><div class="meta">${new Date(a.t).toLocaleString("nl-NL")}</div></div></div>`).join(""):'<div class="empty">Nog geen acties</div>'}</div>`;
+}
 function vInstellingen(){
+  if (LIVE) return vInstellingenLive();
   return `<div class="top"><div><h1>Instellingen & koppelingen</h1><div class="sub">Voorbereid voor Gmail en Outlook. Inloggegevens staan nooit in dit dashboard.</div></div></div>
   <div class="integr">
     <div class="card"><h3>Gmail / Google Workspace <span class="badge b-ready">Voorbereid</span></h3><p>Verzenden en reacties lezen via OAuth (geen wachtwoord opgeslagen).</p>
@@ -367,7 +398,7 @@ const RENDER = {overzicht:vOverzicht, leads:vLeads, outbox:vOutbox, pipeline:vPi
 function render(){
   renderNav();
   $("#views").innerHTML = `<section class="view active" aria-label="${esc(VIEWS.find(v=>v[0]===S.view)[1])}">${RENDER[S.view]()}</section>`;
-  document.title = VIEWS.find(v=>v[0]===S.view)[1] + " · Clean Sales Dashboard";
+  document.title = VIEWS.find(v=>v[0]===S.view)[1] + " · Clean Sales";
   bindView();
 }
 
@@ -392,10 +423,13 @@ function bindView(){
 }
 function setFase(id, fase){
   const l = S.leads.find(x=>x.id===id); if(!l || l.fase===fase) return render();
+  if (LIVE) { api(`/api/prospects/${encodeURIComponent(id)}/stage`, {stage: FASE_TO_STAGE[fase]||"new", reason:"Clean Sales dashboard"}).then(()=>{ toast(`${l.naam} → ${FASES[fase]}`); refreshLive(); }).catch(err=>toast(err.message)); return; }
   l.fase = fase; log(`${l.naam}: fase → ${FASES[fase]}`); save(); render(); toast(`${l.naam} → ${FASES[fase]}`);
 }
 document.addEventListener("click", e=>{
   const a = e.target.closest("[data-approve]"), r = e.target.closest("[data-reject]"), u = e.target.closest("[data-undo]"), x = e.target.closest("[data-export]"), o = e.target.closest("[data-open]");
+  if (a && LIVE){ e.stopPropagation(); const l=lead(a.dataset.approve); closeDrawer(); api(`/api/outbox/${encodeURIComponent(l.outbox_id)}/approve`, {}).then(()=>{ toast("Goedgekeurd · Sellbird verstuurt binnen het verzendvenster"); refreshLive(); }).catch(err=>toast(err.message)); return; }
+  if (r && LIVE){ e.stopPropagation(); const l=lead(r.dataset.reject); if(!confirm("Deze conceptmail afwijzen?")) return; closeDrawer(); api(`/api/outbox/${encodeURIComponent(l.outbox_id)}/reject`, {}).then(()=>{ toast("Afgewezen"); refreshLive(); }).catch(err=>toast(err.message)); return; }
   if (a){ e.stopPropagation(); S.outbox[a.dataset.approve]="goedgekeurd"; log(`Goedgekeurd: ${lead(a.dataset.approve).naam}`); save(); render(); closeDrawer(); toast("Goedgekeurd · Sellbird verstuurt binnen het verzendvenster"); return; }
   if (r){ e.stopPropagation(); S.outbox[r.dataset.reject]="afgewezen"; log(`Afgewezen: ${lead(r.dataset.reject).naam}`); save(); render(); closeDrawer(); toast("Afgewezen"); return; }
   if (u){ e.stopPropagation(); delete S.outbox[u.dataset.undo]; save(); render(); return; }
@@ -415,21 +449,31 @@ function openDrawer(id){
       <div><span>E-mail</span>${esc(l.contact.email)} <small class="m-${l.contact.email_status}">(${esc(l.contact.email_status)})</small></div><div><span>Telefoon</span>${esc(l.telefoon)}</div>
       <div><span>Website</span>${esc(l.website||"—")}</div><div><span>Bron</span>${esc(l.bron)} · ${dt(l.gevonden_op)}</div></div>
     <div class="section-t">Waarom deze lead</div><ul class="reason">${(l.score_redenen||[]).map(r=>`<li>${esc(r)}</li>`).join("")||"<li>Past binnen doelgroep en werkgebied</li>"}</ul>
-    <div class="section-t">Websiteanalyse</div><ul class="checks">
+    ${!l.analyse ? `<div class="section-t">Gevonden signalen</div><ul class="checks">${(l.signalen||[]).map(x=>`<li><span class="ok">✓</span>${esc(x)}</li>`).join("") || '<li><span class="no">○</span>Website nog niet gelezen (Sellbird doet dit automatisch)</li>'}</ul>` : `<div class="section-t">Websiteanalyse</div><ul class="checks">
       ${chk(a.contactformulier,"Contactformulier aanwezig")}${chk(a.vacature_facilitair,"Vacature facilitair / huismeester")}${chk(a.noemt_hygiene,"Hygiëne belangrijk in deze sector")}
-      ${chk(a.nieuwe_locatie_of_verbouwing,"Nieuwe locatie of verbouwing")}${chk(a.aantal_vestigingen>1,`${a.aantal_vestigingen||1} vestiging(en)`)}${chk((a.geschatte_m2||0)>=400,`Geschat vloeroppervlak ± ${a.geschatte_m2||"?"} m²`)}</ul>
+      ${chk(a.nieuwe_locatie_of_verbouwing,"Nieuwe locatie of verbouwing")}${chk(a.aantal_vestigingen>1,`${a.aantal_vestigingen||1} vestiging(en)`)}${chk((a.geschatte_m2||0)>=400,`Geschat vloeroppervlak ± ${a.geschatte_m2||"?"} m²`)}</ul>`}
     ${l.reactie?`<div class="section-t">Reactie (${dt(l.reactie.ontvangen_op)})</div><div class="reply">${esc(l.reactie.tekst)}</div>`:""}
-    <div class="section-t">Conceptmail</div>
-    <input class="input" id="dSubj" style="width:100%;margin-bottom:8px" value="${esc(l.concept.onderwerp)}" aria-label="Onderwerp">
-    <textarea class="input" id="dBody" aria-label="E-mailtekst">${esc(l.concept.tekst)}</textarea>
+    ${l.concept.tekst || !LIVE ? "" : '<p class="sub">Er wacht geen conceptmail voor deze lead.</p>'}
+    <div class="section-t" ${!l.concept.tekst&&LIVE?'hidden':''}>Conceptmail</div>
+    <input class="input" id="dSubj" ${!l.concept.tekst&&LIVE?'hidden':''} style="width:100%;margin-bottom:8px" value="${esc(l.concept.onderwerp)}" aria-label="Onderwerp">
+    <textarea class="input" id="dBody" ${!l.concept.tekst&&LIVE?'hidden':''} aria-label="E-mailtekst">${esc(l.concept.tekst)}</textarea>
     <div class="section-t">Fase en offerte</div>
     <div class="toolbar"><select class="input" id="dFase" aria-label="Fase">${opts(Object.keys(FASES),l.fase)}</select>
       <input class="input" id="dVal" type="number" min="0" step="50" value="${+l.waarde_per_maand||0}" aria-label="Offertewaarde per maand" style="width:150px"><span class="sub">€ per maand</span></div>
   </div>
-  <footer><button class="btn" id="dSave">Opslaan</button>${l.fase==="concept"&&!S.outbox[l.id]?`<button class="btn danger" data-reject="${l.id}">Afwijzen</button><button class="btn primary" data-approve="${l.id}" ${l.contact.email_status==="gok"?"disabled":""}>Goedkeuren</button>`:""}</footer>`;
+  <footer><button class="btn" id="dSave">Opslaan</button>${l.fase==="concept"&&!S.outbox[l.id]&&(!LIVE||l.outbox_id)?`<button class="btn danger" data-reject="${l.id}">Afwijzen</button><button class="btn primary" data-approve="${l.id}" ${l.contact.email_status==="gok"?"disabled":""}>Goedkeuren</button>`:""}</footer>`;
   $("#drawer").classList.add("open"); $("#drawerBg").classList.add("open");
   $("#dClose").onclick = closeDrawer; $("#dClose").focus();
-  $("#dSave").onclick = () => { l.concept.onderwerp=$("#dSubj").value; l.concept.tekst=$("#dBody").value; l.concept.woorden=l.concept.tekst.split(/\s+/).filter(Boolean).length;
+  if (LIVE) $("#dSave").onclick = async () => {
+    try {
+      const subj=$("#dSubj").value, body=$("#dBody").value, nf=$("#dFase").value, val=+$("#dVal").value||0;
+      if (l.outbox_id && (subj!==l.concept.onderwerp || body!==l.concept.tekst)) await api(`/api/outbox/${encodeURIComponent(l.outbox_id)}/edit`, {subject:subj, body});
+      if (nf!==l.fase) await api(`/api/prospects/${encodeURIComponent(l.id)}/stage`, {stage: FASE_TO_STAGE[nf]||"new", reason:"Clean Sales dashboard"});
+      if (val!==(+l.waarde_per_maand||0)) await api(`/api/prospects/${encodeURIComponent(l.id)}/deal`, {value: val});
+      closeDrawer(); toast("Opgeslagen in Sellbird"); refreshLive();
+    } catch(err){ toast(err.message); }
+  };
+  else $("#dSave").onclick = () => { l.concept.onderwerp=$("#dSubj").value; l.concept.tekst=$("#dBody").value; l.concept.woorden=l.concept.tekst.split(/\s+/).filter(Boolean).length;
     l.waarde_per_maand=+$("#dVal").value||0; const nf=$("#dFase").value; if(nf!==l.fase){l.fase=nf; log(`${l.naam}: fase → ${FASES[nf]}`);} log(`Bijgewerkt: ${l.naam}`); save(); render(); closeDrawer(); toast("Opgeslagen"); };
 }
 function closeDrawer(){ $("#drawer").classList.remove("open"); $("#drawerBg").classList.remove("open"); }
@@ -523,7 +567,89 @@ function importCsv(e){
   e.target.value="";
 }
 
-render();
+async function api(path, body, method){
+  const r = await fetch(path, {method: method || (body===undefined ? "GET" : "POST"), cache:"no-store",
+    headers: {"Authorization":"Bearer "+TOKEN, ...(body!==undefined ? {"Content-Type":"application/json"} : {})},
+    body: body!==undefined ? JSON.stringify(body) : undefined});
+  let data = null; try { data = await r.json(); } catch(e){}
+  if (!r.ok || (data && data.success === false)) throw new Error((data && (data.message || data.detail || data.error)) || ("Fout " + r.status));
+  return data;
+}
+/* Sellbird-gegevens omzetten naar het Nederlandse model */
+const STAGE_TO_FASE = {talking:"geantwoord", meeting_booked:"offerte_aangevraagd", proposal:"offerte_verstuurd", won:"gewonnen", lost:"verloren"};
+const FASE_TO_STAGE = {nieuw:"new", concept:"new", verstuurd:"new", geantwoord:"talking", offerte_aangevraagd:"meeting_booked", offerte_verstuurd:"proposal", gewonnen:"won", verloren:"lost"};
+const MAILSTAT = {verified:"geverifieerd", risky:"riskant", catch_all:"riskant", "catch-all":"riskant"};
+const SIGNAL_NL = s => String(s).replace(/^sector: /,"Sector: ").replace(/^decision maker: /,"Beslisser: ").replace(/^verified email$/,"E-mailadres geverifieerd").replace(/^risky email$/,"E-mailadres riskant");
+async function loadLive(){
+  const [pros, comps, outbox, convos, status, mode] = await Promise.all([
+    api("/api/prospects"), api("/api/companies"), api("/api/outbox"), api("/api/conversations").catch(()=>[]),
+    api("/api/sellbird/status").catch(()=>({})), api("/api/sending-mode").catch(()=>({}))]);
+  const cById = Object.fromEntries((comps||[]).map(c=>[c.id,c]));
+  const pend = {}; (outbox.pending||[]).forEach(o=>{ if(!pend[o.prospect_id]) pend[o.prospect_id]=o; });
+  const lastReply = {}; (convos||[]).forEach(cv=>{ let th=[]; try{ th = typeof cv.thread_json==="string" ? JSON.parse(cv.thread_json) : (cv.thread||[]); }catch(e){}
+    const m=[...th].reverse().find(x=>x.sender==="prospect"); if(m) lastReply[cv.prospect_id]={tekst:m.content, ontvangen_op:m.timestamp}; });
+  S.leads = (pros||[]).map(p=>{ const c = cById[p.company_id] || {}; const o = pend[p.id];
+    let fase = STAGE_TO_FASE[p.stage] || (o ? "concept" : (["contacted","replied"].includes(p.status) ? "verstuurd" : "nieuw"));
+    if (p.status==="opted_out") fase="afgemeld";
+    let signalen=[]; try{ signalen = JSON.parse(c.signals_json||"[]").map(x=>x.detail||x.type||x.code||"").filter(Boolean); }catch(e){}
+    const redenen = [...(c.fit_reasons||[]).map(SIGNAL_NL), ...String(p.personalization_notes||"").split(/ · |; /)].filter(Boolean);
+    return { id:p.id, naam:p.company||c.name||"(onbekend)", segment:p.industry||c.industry||"Onbekend", plaats:c.location||"—",
+      adres:c.location||"", telefoon:c.phone||p.phone||"", website:c.website||"", domein:c.domain||"", bron:c.source||p.source||"Sellbird",
+      analyse:null, signalen, score: p.score || c.fit || 0, score_redenen: [...new Set(redenen)].slice(0,6),
+      contact:{voornaam:p.first_name||"", achternaam:p.last_name||"", functie:p.title||"", email:p.email||"", email_status: MAILSTAT[p.email_status] || "gok"},
+      fase, gevonden_op:p.created_at, waarde_per_maand:p.deal_value||0, outbox_id:o?o.id:"",
+      concept: o ? {onderwerp:o.subject, tekst:o.body, woorden:String(o.body||"").split(/\s+/).filter(Boolean).length} : {onderwerp:"", tekst:"", woorden:0},
+      reactie: lastReply[p.id] };
+  });
+  SRC = {leads:S.leads, dubbelingen:[], ruw_aantal:(comps||[]).length, gegenereerd_op:new Date().toISOString()};
+  LIVEINFO.status = status||{}; LIVEINFO.sending = (outbox && outbox.paused) || (status && status.sending_paused) || "";
+  LIVEINFO.mode = mode||{}; LIVEINFO.companies = (comps||[]).length;
+}
+async function loadSetup(){
+  try { LIVEINFO.setup = await api("/api/setup-status"); } catch(e){ LIVEINFO.setup = null; }
+  try { LIVEINFO.app = await api("/api/nl/app"); } catch(e){ LIVEINFO.app = null; }
+}
+function liveBanner(){
+  const b = $("#banner"); if (!b) return;
+  const run = LIVEINFO.status.running, paused = LIVEINFO.sending;
+  b.style.background = paused ? "var(--amber-2)" : "var(--green-2)"; b.style.borderColor = paused ? "#f0d9a8" : "#bfe5d2"; b.style.color = paused ? "#7a5310" : "#13603f";
+  b.innerHTML = `<span><b>${run ? "Sellbird is actief" : "Sellbird staat stil"}</b> · ${paused ? "verzenden gepauzeerd ("+esc(paused)+")" : "verzenden aan (elke e-mail wacht op uw goedkeuring)"}</span>
+    <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" data-live="${run?"stop":"start"}">${run?"Stoppen":"Starten"}</button>
+      <button class="btn sm" data-live="${paused?"resume":"pause"}">${paused?"Verzenden hervatten":"Verzenden pauzeren"}</button>
+      <button class="btn sm" data-live="discover">Bedrijven zoeken</button>
+      <button class="btn sm" data-live="refresh" title="Vernieuwen">↻</button></span>`;
+}
+async function liveAction(kind){
+  try {
+    if (kind==="start"){ await api("/api/sellbird/start", {}); toast("Sellbird gestart"); }
+    else if (kind==="stop"){ await api("/api/sellbird/stop", {}); toast("Sellbird gestopt"); }
+    else if (kind==="pause"){ await api("/api/sending/pause", {}); toast("Verzenden gepauzeerd"); }
+    else if (kind==="resume"){ if(!confirm("Verzenden hervatten? Goedgekeurde e-mails gaan dan binnen het verzendvenster echt de deur uit.")) return; await api("/api/sending/resume", {}); toast("Verzenden hervat"); }
+    else if (kind==="discover"){ const est = await api("/api/discover/estimate", {provider:"osm"}).catch(()=>null);
+      if(!confirm(`Bedrijven zoeken via OpenStreetMap (gratis) in alle werkgebieden en doelgroepen${est&&est.queries?` (${est.queries.length||est.queries} zoekopdrachten)`:""}?`)) return;
+      await api("/api/discover/run", {provider:"osm", max_spend:0}); toast("Zoeken gestart. Nieuwe bedrijven verschijnen vanzelf."); }
+    else if (kind==="advanced"){ location.href = "/?view=sellbird#token=" + encodeURIComponent(TOKEN); return; }
+    else if (kind==="folder"){ await api("/api/nl/open-folder", {}); return; }
+    else if (kind==="savekeys"){ const body={}; document.querySelectorAll("[data-env]").forEach(i=>{ if(i.value.trim()) body[i.dataset.env]=i.value.trim(); });
+      if(!Object.keys(body).length) return toast("Niets ingevuld"); await api("/api/settings/env", body); document.querySelectorAll("[data-env]").forEach(i=>i.value=""); toast("Opgeslagen in .env (alleen op deze computer)"); }
+  } catch(e){ toast(e.message); }
+  await refreshLive();
+}
+async function refreshLive(){
+  try { await loadLive(); if (S.view==="instellingen") await loadSetup(); } catch(e){ toast("Kan Sellbird niet bereiken: " + e.message); }
+  render(); liveBanner();
+}
+document.addEventListener("click", e=>{ const b=e.target.closest("[data-live]"); if(b){ e.preventDefault(); liveAction(b.dataset.live); } });
+async function boot(){
+  S = load();
+  if (LIVE) { await refreshLive(); setInterval(()=>{ if(!document.hidden && !$("#drawer").classList.contains("open")) refreshLive(); }, 60000); return; }
+  const sc = document.createElement("script"); sc.src = "demo-data.js";
+  sc.onload = () => { SRC = window.CLEAN_DEMO || SRC; S = load(); render(); };
+  sc.onerror = () => { render(); };
+  document.body.appendChild(sc);
+}
+boot();
 </script>
 </body>
 </html>

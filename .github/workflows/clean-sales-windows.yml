@@ -1,0 +1,78 @@
+name: Clean Sales Windows-programma
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "sellbird-clean/**"
+      - ".github/workflows/clean-sales-windows.yml"
+
+permissions:
+  contents: read
+
+env:
+  SELLBIRD_REPO: https://github.com/ethanplusai/sellbird.git
+  SELLBIRD_COMMIT: b9787e43dd06f75fb000b42aab8cd611fd93abb4
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sellbird ophalen (vaste versie) en NL-patch toepassen
+        run: |
+          git clone --quiet $env:SELLBIRD_REPO "$env:RUNNER_TEMP\sellbird"
+          cd "$env:RUNNER_TEMP\sellbird"
+          git -c advice.detachedHead=false checkout $env:SELLBIRD_COMMIT
+          git apply "$env:GITHUB_WORKSPACE\sellbird-clean\patches\0001-nederlandse-ondersteuning.patch"
+          git --no-pager diff --stat
+
+      - name: Afhankelijkheden installeren
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "$env:RUNNER_TEMP\sellbird" "pyinstaller>=6.10" "pywebview>=5" Pillow
+
+      - name: Bundel voorbereiden
+        working-directory: sellbird-clean/windows
+        run: |
+          python prepare_bundle.py "$env:RUNNER_TEMP\sellbird"
+          python make_icon.py
+          Copy-Item "$env:RUNNER_TEMP\sellbird\LICENSE" LICENSE.txt
+
+      - name: Clean Sales.exe bouwen
+        working-directory: sellbird-clean/windows
+        run: pyinstaller clean_sales.spec --noconfirm --clean
+
+      - name: Zelftest van de exe (fictieve gegevens, lege map)
+        working-directory: sellbird-clean/windows
+        run: |
+          $env:CLEAN_SALES_HOME = "$env:RUNNER_TEMP\cs-home"
+          $env:CLEAN_SALES_SELFTEST_OUT = "$env:RUNNER_TEMP\selftest.txt"
+          $p = Start-Process -FilePath "dist\Clean Sales\Clean Sales.exe" -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content $env:CLEAN_SALES_SELFTEST_OUT
+          if (Test-Path "$env:CLEAN_SALES_HOME\data\clean-sales.log") { Get-Content "$env:CLEAN_SALES_HOME\data\clean-sales.log" -Tail 40 }
+          if ($p.ExitCode -ne 0) { throw "Zelftest mislukt (code $($p.ExitCode))" }
+
+      - name: Installer maken (Inno Setup)
+        working-directory: sellbird-clean/windows
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup mislukt" }
+          Get-ChildItem Output
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CleanSales-Setup
+          path: sellbird-clean/windows/Output/CleanSales-Setup.exe
+          retention-days: 90

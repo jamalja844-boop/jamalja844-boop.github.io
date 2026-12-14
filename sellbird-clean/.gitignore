@@ -4,3 +4,13 @@ sellbird.db
 data/
 *.xlsx
 prospects.csv
+# Windows-build (wordt in GitHub Actions opnieuw gemaakt)
+windows/nl/
+windows/defaults/
+windows/build/
+windows/dist/
+windows/Output/
+windows/LICENSE.txt
+windows/clean-sales.ico
+windows/clean-sales.png
+__pycache__/
