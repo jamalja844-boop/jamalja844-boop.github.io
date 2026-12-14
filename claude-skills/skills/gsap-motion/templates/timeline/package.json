@@ -1,0 +1,4 @@
+{ "name": "gsap-timeline-video", "private": true, "type": "module",
+  "scripts": { "render": "node tools.mjs hyperframes-video/scripts/render-html.mjs --input index.html --out out/gsap.mp4",
+               "render:vertical": "node tools.mjs hyperframes-video/scripts/render-html.mjs --input index.html --aspect 9:16 --out out/gsap-9x16.mp4" },
+  "dependencies": { "gsap": "3.15.1" } }

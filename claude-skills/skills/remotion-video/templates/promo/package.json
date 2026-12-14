@@ -1,0 +1,26 @@
+{
+  "name": "remotion-promo",
+  "private": true,
+  "description": "Remotion-sjabloon: reclamefilm van foto's, logo-reveal, intro/outro, ondertitels. 16:9, 9:16 en 1:1.",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render src/index.ts PhotoPromo-16x9 out/promo-16x9.mp4 --props=props.json",
+    "render:vertical": "remotion render src/index.ts PhotoPromo-9x16 out/promo-9x16.mp4 --props=props.json",
+    "render:square": "remotion render src/index.ts PhotoPromo-1x1 out/promo-1x1.mp4 --props=props.json",
+    "render:4k": "remotion render src/index.ts PhotoPromo-16x9 out/promo-4k.mp4 --props=props.json --scale=2",
+    "render:logo": "remotion render src/index.ts LogoReveal out/logo.mp4",
+    "still": "remotion still src/index.ts PhotoPromo-16x9 out/thumb.png --frame=45 --props=props.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "_uitleg": "Kopieer dit bestand en verwijder de briefs die je niet nodig hebt. Paden zijn relatief aan de map van de brief. Velden die met _ beginnen worden genegeerd.",
+  "name": "zomeractie",
+  "type": "photo-promo",
+  "images": ["assets/photo1.jpg", "assets/photo2.jpg", "assets/photo3.jpg"],
+  "duration": 30,
+  "formats": ["16:9", "9:16", "1:1"],
+  "res": 1080,
+  "fps": 30,
+  "transition": "fade",
+  "title": "Zomeractie",
+  "cta": "Nu 20% korting — voorbeeld.nl",
+  "voice": "assets/voice.wav",
+  "music": "assets/music.mp3",
+  "subtitles": { "lang": "nl", "model": "small", "burn": true, "allow": ["voorbeeld"] },
+
+  "_andere_types": {
+    "html": { "name": "logo-intro", "type": "html", "page": "../gsap-motion/templates/timeline/index.html",
+              "duration": 9, "formats": ["16:9", "9:16"], "res": 1080, "music": "assets/music.mp3" },
+    "live-loop": { "name": "stream-achtergrond", "type": "live-loop", "images": ["assets/a.jpg", "assets/b.jpg"],
+                   "per_image": 10, "crossfade": 1.5, "hours": 1, "formats": ["16:9"], "music": "assets/ambient.mp3" },
+    "remotion": { "name": "promo-remotion", "type": "remotion", "project": "../remotion-video/templates/promo",
+                  "props": "props.json", "composition": "PhotoPromo", "formats": ["16:9", "9:16"] }
+  },
+  "_velden": {
+    "duration": "5-900 seconden (15 s tot 15 min)",
+    "formats": "16:9 | 9:16 | 1:1 | 4:5",
+    "res": "1080 (Full HD) of 2160 (4K)",
+    "transition": "fade, slideleft, slideright, slideup, slidedown, circleopen, circleclose, dissolve, wipeleft, wiperight, radial, smoothleft, smoothright, zoomin, fadeblack, fadewhite, pixelize, hblur, distance",
+    "subtitles.lang": "nl | en | ar | pl | tr",
+    "voice/music": "eigen opname of rechtenvrije muziek (controleer de licentie)",
+    "publish": "wordt altijd genegeerd: er wordt nooit automatisch gepubliceerd"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "images": ["photo1.jpg", "photo2.jpg", "photo3.jpg", "photo4.jpg"],
+  "eyebrow": "Nieuw binnen",
+  "headline": "Ontworpen om op te vallen",
+  "cta": "Bestel nu op voorbeeld.nl",
+  "brandColor": "#ffb347",
+  "durationInSeconds": 15,
+  "music": null,
+  "voiceover": null,
+  "captions": []
+}

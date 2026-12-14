@@ -1,0 +1,18 @@
+# Lokale omgevingen en afhankelijkheden
+.venv/
+node_modules/
+# Build- en renderuitvoer
+out/
+output/
+dist/
+vendor/
+media/
+__pycache__/
+*.pyc
+# Gegenereerd testmateriaal van voorbeelden
+examples/*/assets/
+# Geheimen: nooit committen
+.env
+.env.*
+!.env.example
+.hyperframes/

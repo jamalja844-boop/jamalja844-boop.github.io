@@ -1,0 +1,15 @@
+{
+  "name": "nieuwe-collectie",
+  "type": "photo-promo",
+  "images": ["assets/photo1.jpg", "assets/photo2.jpg", "assets/photo3.jpg", "assets/photo4.jpg"],
+  "duration": 15,
+  "formats": ["16:9", "9:16", "1:1"],
+  "res": 1080,
+  "fps": 30,
+  "transition": "slideleft",
+  "title": "Nieuwe Collectie",
+  "cta": "Bestel nu — voorbeeld.nl",
+  "voice": "assets/voice.wav",
+  "music": "assets/music.wav",
+  "subtitles": { "lang": "nl", "model": "small", "burn": true, "allow": ["voorbeeld"] }
+}

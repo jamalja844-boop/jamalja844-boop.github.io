@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<title>Anime.js – logo, tekst en UI</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#141414; --accent:#0f7b6c; }
+  * { margin:0; box-sizing:border-box; }
+  html,body { width:100vw; height:100vh; overflow:hidden; background:var(--bg); color:var(--ink); font-family:"Inter","Noto Sans",Arial,sans-serif; }
+  .wrap { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4vmin; }
+  svg.logo { width:28vmin; height:28vmin; }
+  svg.logo path, svg.logo circle { fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; stroke-linejoin:round; }
+  .brand { font-size:9vmin; font-weight:800; letter-spacing:-.03em; }
+  .tag { font-size:3vmin; opacity:.7; }
+  .ui { display:flex; gap:2vmin; }
+  .chip { padding:1.4vmin 3vmin; border-radius:999px; background:var(--ink); color:var(--bg); font-size:2.4vmin; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <svg class="logo" viewBox="0 0 200 200" aria-label="Logo">
+    <circle cx="100" cy="100" r="80" />
+    <path d="M60 120 L90 70 L110 105 L125 85 L145 120 Z" />
+  </svg>
+  <div class="brand">Bergwerk Studio</div>
+  <div class="tag">Ontwerp · Animatie · Video</div>
+  <div class="ui"><span class="chip">Logo</span><span class="chip">Tekst</span><span class="chip">SVG</span><span class="chip">UI</span></div>
+</div>
+<script type="module">
+  import { createTimeline, stagger, svg, splitText } from "./node_modules/animejs/dist/bundles/anime.esm.min.js";
+  const { chars } = splitText(".brand", { chars: true });
+  const tl = createTimeline({ autoplay: false, defaults: { ease: "outExpo" } });
+  tl.add(svg.createDrawable(".logo circle, .logo path"), { draw: ["0 0", "0 1"], duration: 1400, delay: stagger(250), ease: "inOutQuad" }, 0)
+    .add(".logo", { scale: [0.6, 1], rotate: [-25, 0], duration: 1600 }, 0)
+    .add(chars, { y: ["110%", "0%"], opacity: [0, 1], duration: 900, delay: stagger(35) }, 900)
+    .add(".tag", { opacity: [0, 0.7], translateY: [20, 0], duration: 800 }, 1700)
+    .add(".chip", { scale: [0, 1], opacity: [0, 1], duration: 700, delay: stagger(110), ease: "outBack(2)" }, 2100)
+    .add(".chip", { translateY: [0, -14, 0], duration: 600, delay: stagger(90), ease: "inOutSine" }, 3200);
+  window.__duration = 5;
+  window.__seek = (t) => tl.seek(t * 1000);
+  if (!navigator.webdriver) tl.play();
+</script>
+</body>
+</html>

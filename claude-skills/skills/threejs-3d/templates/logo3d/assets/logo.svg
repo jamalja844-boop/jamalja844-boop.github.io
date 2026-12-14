@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Vervang dit door je eigen logo (alleen gevulde paden worden geëxtrudeerd) -->
+  <path d="M100 10 A90 90 0 1 1 99.9 10 Z M100 30 A70 70 0 1 0 100.1 30 Z" fill="#000"/>
+  <path d="M55 135 L90 70 L112 110 L127 88 L150 135 Z" fill="#000"/>
+</svg>

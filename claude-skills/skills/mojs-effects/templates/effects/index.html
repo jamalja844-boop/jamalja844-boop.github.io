@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<title>mo.js – bursts, vormen en deeltjes</title>
+<style>
+  html,body { margin:0; width:100vw; height:100vh; overflow:hidden; background:#101018; }
+  body.transparent { background:transparent; }
+  .label { position:absolute; left:0; right:0; bottom:10vh; text-align:center; color:#fff; font:800 7vmin "Inter","Noto Sans",Arial,sans-serif; opacity:0; }
+</style>
+</head>
+<body>
+<div class="label" id="label">Boem!</div>
+<script src="node_modules/@mojs/core/dist/mo.umd.js"></script>
+<script>
+  // ?transparent=1 -> transparante achtergrond (voor overlays in OBS/montage, render met --alpha)
+  if (new URLSearchParams(location.search).get("transparent")) document.body.classList.add("transparent");
+  const W = innerWidth, H = innerHeight, S = Math.min(W, H) / 1080;
+  const ring = new mojs.Shape({ left: W / 2, top: H / 2, shape: "circle", fill: "none", stroke: "#ff5a36",
+    radius: { 0: 260 * S }, strokeWidth: { [40 * S]: 0 }, duration: 900, easing: "cubic.out", isShowStart: false });
+  const burst = new mojs.Burst({ left: W / 2, top: H / 2, radius: { 0: 380 * S }, count: 14,
+    children: { shape: ["circle", "polygon", "rect"], fill: ["#ff5a36", "#ffd166", "#2f6bff", "#06d6a0"],
+      radius: { [26 * S]: 0 }, angle: { 0: 360 }, duration: 1300, easing: "quad.out", delay: "stagger(0, 20)" } });
+  const spark = new mojs.Burst({ left: W / 2, top: H / 2, radius: { [60 * S]: 520 * S }, count: 24, degree: 360,
+    children: { shape: "line", stroke: "#ffffff", strokeWidth: { [6 * S]: 0 }, radius: 30 * S, scale: { 1: 0 }, duration: 900, delay: 200 } });
+  const star = new mojs.Shape({ left: W / 2, top: H / 2, shape: "polygon", points: 5, fill: "#ffd166",
+    radius: 120 * S, scale: { 0: 1 }, angle: { "-180": 0 }, easing: "elastic.out", duration: 1600, delay: 300, isShowStart: false });
+  const tl = new mojs.Timeline({ delay: 300 });
+  tl.add(ring, burst, spark, star);
+  const label = document.getElementById("label");
+  label.animate([{ opacity: 0, transform: "translateY(40px)" }, { opacity: 1, transform: "none" }], { duration: 700, delay: 1100, fill: "both", easing: "cubic-bezier(.2,.8,.2,1)" });
+  window.__duration = 3;
+  // Frame-exact renderen: mo.js-timeline op voortgang zetten (totale duur in ms uit de timeline)
+  const total = tl._props.repeatTime || tl._props.time || 2000;
+  window.__seek = (t) => tl.setProgress(Math.min(1, Math.max(0, (t * 1000) / total)));
+  if (!navigator.webdriver) tl.play();
+</script>
+</body>
+</html>

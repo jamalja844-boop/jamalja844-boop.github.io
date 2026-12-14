@@ -1,0 +1,17 @@
+{
+  "name": "hyperframes-promo",
+  "private": true,
+  "type": "module",
+  "description": "HyperFrames-compositie: 10s productpromo (GSAP). Rendert met de officiële CLI of met de lokale fallback-renderer.",
+  "scripts": {
+    "vendor": "node -e \"require('fs').mkdirSync('vendor',{recursive:true});require('fs').copyFileSync(require.resolve('gsap/dist/gsap.min.js'),'vendor/gsap.min.js')\"",
+    "postinstall": "npm run vendor",
+    "preview": "npx --yes hyperframes@0.10.42 preview",
+    "check": "npx --yes hyperframes@0.10.42 check",
+    "render": "npx --yes hyperframes@0.10.42 render -o out/promo.mp4",
+    "render:local": "node tools.mjs hyperframes-video/scripts/render-html.mjs --input index.html --out out/promo-local.mp4"
+  },
+  "dependencies": {
+    "gsap": "3.15.1"
+  }
+}

@@ -1,0 +1,5 @@
+{ "name": "threejs-logo3d", "private": true, "type": "module",
+  "scripts": { "render": "node tools.mjs hyperframes-video/scripts/render-html.mjs --input index.html --out out/logo3d.mp4",
+               "render:4k": "node tools.mjs hyperframes-video/scripts/render-html.mjs --input index.html --4k --out out/logo3d-4k.mp4",
+               "render:alpha": "node tools.mjs hyperframes-video/scripts/render-html.mjs --input index.html --query transparent=1 --alpha --out out/logo3d.mov" },
+  "dependencies": { "three": "0.187.0" } }

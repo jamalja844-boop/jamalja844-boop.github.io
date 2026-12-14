@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Productviewer · voorbeeld</title>
+<meta name="description" content="Interactieve 3D-productviewer met Three.js: draaien met muis, touch of toetsenbord, kleur kiezen.">
+<style>
+  :root { --ink:#101218; --paper:#f4f1ea; --muted:#a7a9b4; --accent:#ff7a45; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: radial-gradient(circle at 50% 30%, #23262f, var(--ink) 70%); color: var(--paper); min-height: 100svh;
+         font: 400 1rem/1.6 "Inter","Noto Sans",system-ui,sans-serif; display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; gap: 2rem; padding: 2rem clamp(1rem,4vw,4rem); }
+  .stage { position: relative; aspect-ratio: 1; width: 100%; max-height: 85svh; border-radius: 28px; outline-offset: 6px; }
+  .stage:focus-visible { outline: 3px solid var(--accent); }
+  .stage canvas { width: 100% !important; height: 100% !important; display: block; cursor: grab; touch-action: none; }
+  .stage canvas:active { cursor: grabbing; }
+  .poster { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+  .hint { position: absolute; bottom: 1rem; left: 0; right: 0; text-align: center; color: var(--muted); font-size: .9rem; }
+  h1 { font-size: clamp(2rem, 4.5vw, 3.75rem); line-height: 1.02; letter-spacing: -.03em; }
+  .price { font-size: 1.5rem; color: var(--accent); margin: 1rem 0; font-weight: 700; }
+  p.lead { color: var(--muted); max-width: 40ch; }
+  fieldset { border: 0; padding: 0; margin: 1.5rem 0; } legend { font-weight: 600; margin-bottom: .5rem; }
+  .swatches { display: flex; gap: .75rem; }
+  .swatches button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #ffffff33; cursor: pointer; }
+  .swatches button[aria-pressed="true"] { outline: 3px solid var(--paper); outline-offset: 3px; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .controls button { min-height: 44px; padding: 0 1rem; border-radius: 999px; border: 1px solid #ffffff33; background: transparent; color: var(--paper); font: inherit; cursor: pointer; }
+  .controls button:hover, .controls button:focus-visible { border-color: var(--accent); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 800px) { body { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="stage" id="stage" tabindex="0" role="img" aria-roledescription="3D-viewer"
+     aria-label="3D-model van de Aurora-lamp. Gebruik pijltjestoetsen om te draaien, plus en min om te zoomen.">
+  <div class="poster" id="poster">3D-model laden…</div>
+  <p class="hint" aria-hidden="true">Slepen om te draaien · scrollen of +/− om te zoomen</p>
+</div>
+<main>
+  <p style="color:var(--accent);text-transform:uppercase;letter-spacing:.2em;font-size:.8rem">Voorbeeldproduct</p>
+  <h1>Aurora tafellamp</h1>
+  <p class="price">€ 149</p>
+  <p class="lead">Procedureel gemodelleerd in Three.js, zodat dit sjabloon zonder externe bestanden werkt. Vervang het model door een eigen .glb via GLTFLoader.</p>
+  <fieldset>
+    <legend>Kleur</legend>
+    <div class="swatches" id="swatches">
+      <button style="background:#ff7a45" data-color="#ff7a45" aria-pressed="true" aria-label="Koraal"></button>
+      <button style="background:#2f6f62" data-color="#2f6f62" aria-pressed="false" aria-label="Bosgroen"></button>
+      <button style="background:#e9e4d8" data-color="#e9e4d8" aria-pressed="false" aria-label="Zand"></button>
+      <button style="background:#1c1e26" data-color="#1c1e26" aria-pressed="false" aria-label="Antraciet"></button>
+    </div>
+  </fieldset>
+  <div class="controls">
+    <button id="rotL" aria-controls="stage">↺ Draai links</button>
+    <button id="rotR" aria-controls="stage">↻ Draai rechts</button>
+    <button id="auto" aria-pressed="true" aria-controls="stage">Automatisch draaien: aan</button>
+    <button id="reset" aria-controls="stage">Herstel</button>
+  </div>
+  <p class="sr" aria-live="polite" id="live"></p>
+</main>
+<script type="importmap">{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+<script type="module">
+const stage = document.getElementById('stage');
+const live = document.getElementById('live');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let api;
+// Lazy laden: pas Three.js importeren als de viewer bijna in beeld is
+new IntersectionObserver(async (entries, io) => {
+  if (!entries.some(e => e.isIntersecting)) return; io.disconnect();
+  try { api = await init(); } catch (e) { document.getElementById('poster').textContent = '3D niet beschikbaar in deze browser.'; console.warn(e); }
+}, { rootMargin: '200px' }).observe(stage);
+
+async function init() {
+  const THREE = await import('three');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  stage.prepend(renderer.domElement); document.getElementById('poster').remove();
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100); camera.position.set(3.2, 2.2, 4.2);
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 5, 2); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); scene.add(key);
+
+  // Model: voet, steel en kap (LatheGeometry)
+  const shade = new THREE.MeshPhysicalMaterial({ color: '#ff7a45', roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, metalness: 0.9, roughness: 0.25 });
+  const lamp = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 0.16, 64), metal); base.position.y = 0.08;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6, 24), metal); stem.position.y = 0.95;
+  const prof = []; for (let i = 0; i <= 20; i++) { const t = i / 20; prof.push(new THREE.Vector2(0.35 + 0.75 * t ** 1.4, 0.9 * t)); }
+  const cap = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), shade); cap.rotation.x = Math.PI;
+  cap.position.y = 2.45;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe2b0, emissiveIntensity: 2 }));
+  bulb.position.y = 1.75;
+  [base, stem, cap].forEach(m => { m.castShadow = true; m.receiveShadow = true; });
+  lamp.add(base, stem, cap, bulb); lamp.position.y = -1.2; scene.add(lamp);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: 0.3 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -1.2; ground.receiveShadow = true; scene.add(ground);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 3; controls.maxDistance = 9;
+  controls.target.set(0, 0, 0); controls.autoRotate = !reduce; controls.autoRotateSpeed = 1.2;
+  const home = camera.position.clone();
+
+  function resize() { const r = stage.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(stage); resize();
+
+  let visible = true;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
+  renderer.setAnimationLoop(() => { if (!visible || document.hidden) return; controls.update(); renderer.render(scene, camera); });
+
+  const rotate = (a) => { const off = camera.position.clone().sub(controls.target); off.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); camera.position.copy(controls.target).add(off); };
+  const zoom = (f) => { const off = camera.position.clone().sub(controls.target).multiplyScalar(f); if (off.length() > controls.minDistance && off.length() < controls.maxDistance) camera.position.copy(controls.target).add(off); };
+  return {
+    setColor: (c) => shade.color.set(c), rotate, zoom,
+    setAuto: (on) => { controls.autoRotate = on; },
+    reset: () => { camera.position.copy(home); controls.target.set(0, 0, 0); },
+  };
+}
+
+// Bediening werkt ook als 3D nog laadt (wordt genegeerd tot api klaar is)
+const swatches = document.querySelectorAll('#swatches button');
+swatches.forEach(b => b.addEventListener('click', () => {
+  swatches.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  api?.setColor(b.dataset.color); live.textContent = 'Kleur: ' + b.getAttribute('aria-label');
+}));
+document.getElementById('rotL').onclick = () => api?.rotate(-Math.PI / 4);
+document.getElementById('rotR').onclick = () => api?.rotate(Math.PI / 4);
+document.getElementById('reset').onclick = () => api?.reset();
+const autoBtn = document.getElementById('auto');
+let auto = !reduce; const syncAuto = () => { autoBtn.setAttribute('aria-pressed', String(auto)); autoBtn.textContent = 'Automatisch draaien: ' + (auto ? 'aan' : 'uit'); };
+syncAuto(); autoBtn.onclick = () => { auto = !auto; api?.setAuto(auto); syncAuto(); };
+stage.addEventListener('keydown', (e) => {
+  const map = { ArrowLeft: () => api?.rotate(-Math.PI / 12), ArrowRight: () => api?.rotate(Math.PI / 12), '+': () => api?.zoom(0.9), '=': () => api?.zoom(0.9), '-': () => api?.zoom(1.1) };
+  if (map[e.key]) { e.preventDefault(); map[e.key](); }
+});
+</script>
+</body>
+</html>

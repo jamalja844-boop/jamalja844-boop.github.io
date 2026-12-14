@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll story · voorbeeld</title>
+<meta name="description" content="Voorbeeld van een scroll-gedreven verhaal met GSAP ScrollTrigger: gepinde galerij, parallax en tellers.">
+<style>
+  :root { --ink:#0e0f14; --paper:#f4f1ea; --muted:#a7a9b4; --accent:#ff7a45; --ease:cubic-bezier(.16,1,.3,1); }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--ink); color: var(--paper); font: 400 1.0625rem/1.6 "Inter","Noto Sans",system-ui,sans-serif; overflow-x: hidden; }
+  a { color: var(--accent); }
+  .skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; background: var(--paper); color: var(--ink); padding: .5rem 1rem; z-index: 10; }
+  .progress { position: fixed; inset: 0 0 auto 0; height: 4px; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); z-index: 5; }
+  section { padding: 8rem clamp(1.25rem, 5vw, 5rem); }
+  .hero { min-height: 100svh; display: grid; align-content: center; gap: 1.5rem; }
+  .hero h1 { font-size: clamp(2.8rem, 9vw, 8rem); line-height: .95; letter-spacing: -.04em; font-weight: 800; }
+  .hero h1 .line { display: block; overflow: hidden; } .hero h1 .line > span { display: inline-block; }
+  .hero p { max-width: 38ch; color: var(--muted); font-size: 1.25rem; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .2em; font-size: .8rem; color: var(--accent); }
+  .gallery { padding: 0; overflow: hidden; }
+  .gallery .track { display: flex; gap: 4vw; padding: 0 5vw; height: 100svh; align-items: center; width: max-content; }
+  .panel { width: min(70vw, 720px); aspect-ratio: 4/3; border-radius: 28px; position: relative; overflow: hidden; flex: none;
+           display: grid; align-content: end; padding: 2rem; }
+  .panel h3 { font-size: clamp(1.5rem, 3vw, 2.5rem); position: relative; }
+  .panel p { position: relative; color: #e8e4da; }
+  .panel .bg { position: absolute; inset: -10%; }
+  .p1 .bg { background: radial-gradient(circle at 30% 30%, #ff7a45, #7a2416 70%); }
+  .p2 .bg { background: radial-gradient(circle at 70% 40%, #06d6a0, #0b3b3a 70%); }
+  .p3 .bg { background: radial-gradient(circle at 40% 70%, #6c8cff, #1d2259 70%); }
+  .p4 .bg { background: radial-gradient(circle at 60% 30%, #ffd166, #6b4a00 70%); }
+  .parallax { min-height: 120svh; display: grid; place-items: center; position: relative; overflow: hidden; }
+  .parallax .layer { position: absolute; border-radius: 50%; filter: blur(2px); }
+  .l1 { width: 40vmax; height: 40vmax; background: #ff7a4533; left: -10vmax; top: 10%; }
+  .l2 { width: 25vmax; height: 25vmax; background: #06d6a033; right: -5vmax; top: 40%; }
+  .parallax blockquote { font-size: clamp(1.75rem, 4.5vw, 3.75rem); line-height: 1.15; max-width: 20ch; text-align: center; position: relative; font-weight: 700; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2rem; }
+  .stat strong { display: block; font-size: clamp(3rem, 7vw, 5.5rem); font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); }
+  footer { padding: 4rem clamp(1.25rem, 5vw, 5rem); color: var(--muted); border-top: 1px solid #ffffff1a; }
+  @media (max-width: 700px) { .gallery .track { height: auto; flex-direction: column; width: auto; padding: 4rem 5vw; } .panel { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .progress { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Naar de inhoud</a>
+<div class="progress" aria-hidden="true"></div>
+<main id="main">
+  <section class="hero" aria-labelledby="t">
+    <p class="eyebrow">Voorbeeldstudio</p>
+    <h1 id="t"><span class="line"><span>Verhalen die</span></span><span class="line"><span>bewegen met je scroll.</span></span></h1>
+    <p>Een sjabloon met een gepinde horizontale galerij, parallax-lagen en tellende cijfers. Zonder JavaScript blijft alles leesbaar.</p>
+  </section>
+
+  <section class="gallery" aria-label="Projecten">
+    <div class="track">
+      <article class="panel p1"><div class="bg" aria-hidden="true"></div><h3>01 · Strategie</h3><p>Doel, doelgroep en boodschap scherp.</p></article>
+      <article class="panel p2"><div class="bg" aria-hidden="true"></div><h3>02 · Ontwerp</h3><p>Typografie, kleur en beweging als systeem.</p></article>
+      <article class="panel p3"><div class="bg" aria-hidden="true"></div><h3>03 · Bouw</h3><p>Snel, toegankelijk en veilig.</p></article>
+      <article class="panel p4"><div class="bg" aria-hidden="true"></div><h3>04 · Lancering</h3><p>Meten, leren en verbeteren.</p></article>
+    </div>
+  </section>
+
+  <section class="parallax" aria-label="Citaat">
+    <div class="layer l1" aria-hidden="true"></div><div class="layer l2" aria-hidden="true"></div>
+    <blockquote>"Beweging moet het verhaal dragen, niet overstemmen."</blockquote>
+  </section>
+
+  <section aria-labelledby="cijfers">
+    <h2 id="cijfers" class="eyebrow" style="margin-bottom:2rem">In cijfers</h2>
+    <div class="stats">
+      <div class="stat"><strong data-count="120">120</strong><span>projecten opgeleverd</span></div>
+      <div class="stat"><strong data-count="98" data-suffix="%">98%</strong><span>tevreden klanten</span></div>
+      <div class="stat"><strong data-count="12">12</strong><span>jaar ervaring</span></div>
+    </div>
+  </section>
+</main>
+<footer><p>Sjabloon · GSAP ScrollTrigger · <a href="#main">Terug naar boven</a></p></footer>
+
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script src="node_modules/gsap/dist/ScrollTrigger.min.js"></script>
+<script>
+(() => {
+  if (!window.gsap || !window.ScrollTrigger) return;           // inhoud blijft zichtbaar zonder JS
+  gsap.registerPlugin(ScrollTrigger);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // tellers: eindwaarde staat al in de HTML; animeer alleen als beweging mag
+  const counters = document.querySelectorAll('[data-count]');
+  if (reduce) { gsap.utils.toArray('.panel').forEach(p => gsap.from(p, { opacity: 0, duration: .3, scrollTrigger: { trigger: p, start: 'top 90%' } })); return; }
+
+  gsap.to('.progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: .3 } });
+  gsap.from('.hero h1 .line > span', { yPercent: 110, duration: 1.1, ease: 'expo.out', stagger: .12 });
+  gsap.from('.hero p', { opacity: 0, y: 20, duration: .8, delay: .4, stagger: .1 });
+
+  const mm = gsap.matchMedia();
+  mm.add('(min-width: 701px)', () => {
+    const track = document.querySelector('.track');
+    const dist = () => track.scrollWidth - innerWidth;
+    const tween = gsap.to(track, { x: () => -dist(), ease: 'none',
+      scrollTrigger: { trigger: '.gallery', pin: true, scrub: .6, end: () => '+=' + Math.min(dist(), innerHeight * 2), invalidateOnRefresh: true } });
+    gsap.utils.toArray('.panel .bg').forEach(bg => gsap.fromTo(bg, { xPercent: -6 }, { xPercent: 6, ease: 'none',
+      scrollTrigger: { trigger: bg.parentElement, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true } }));
+  });
+  gsap.to('.l1', { yPercent: -40, ease: 'none', scrollTrigger: { trigger: '.parallax', scrub: true } });
+  gsap.to('.l2', { yPercent: 60, ease: 'none', scrollTrigger: { trigger: '.parallax', scrub: true } });
+  gsap.from('.parallax blockquote', { opacity: 0, y: 60, scrollTrigger: { trigger: '.parallax', start: 'top 60%', end: 'center center', scrub: true } });
+
+  counters.forEach(el => {
+    const end = +el.dataset.count, suf = el.dataset.suffix || '', o = { v: 0 };
+    gsap.to(o, { v: end, duration: 1.6, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 85%', once: true },
+      onUpdate: () => { el.textContent = Math.round(o.v) + suf; } });
+  });
+  addEventListener('load', () => ScrollTrigger.refresh());
+})();
+</script>
+</body>
+</html>

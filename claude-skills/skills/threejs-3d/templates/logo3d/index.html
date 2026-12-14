@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<title>Three.js – 3D-logoanimatie</title>
+<style>
+  html,body { margin:0; width:100vw; height:100vh; overflow:hidden; background:radial-gradient(circle at 50% 40%,#23263a,#07080c 70%); }
+  body.transparent { background:transparent; }
+  canvas { display:block; }
+  .claim { position:absolute; left:0; right:0; bottom:7vh; text-align:center; color:#e9ecf5; font:700 4.6vmin "Inter","Noto Sans",Arial,sans-serif; letter-spacing:.3em; text-transform:uppercase; opacity:0; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div class="claim" id="claim">Bergwerk Studio</div>
+<script type="module">
+  import * as THREE from "three";
+  import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
+  import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+  const params = new URLSearchParams(location.search);
+  const transparent = params.has("transparent");
+  if (transparent) document.body.classList.add("transparent");
+  const DURATION = 6;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(devicePixelRatio);
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.75;
+  const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+
+  // Licht: key, rim en fill
+  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 6, 6); key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6b8cff, 3); rim.position.set(-6, 2, -4); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 0.4));
+
+  if (!transparent) {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.35 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -1.6; ground.receiveShadow = true; scene.add(ground);
+  }
+
+  const logo = new THREE.Group(); scene.add(logo);
+  const material = new THREE.MeshPhysicalMaterial({ color: 0xf2a93b, metalness: 0.85, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1 });
+
+  const ease = (t) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 4);
+  function renderAt(t) {
+    const p = ease(t / 2.4);
+    logo.rotation.y = (1 - p) * Math.PI * 1.5 + Math.sin(t * 0.8) * 0.12;
+    logo.position.y = (1 - p) * -0.6 + 0.45;
+    logo.scale.setScalar(0.4 + 0.6 * p);
+    const r = 9.5 - 2.0 * ease(t / DURATION);
+    const a = 0.35 - 0.5 * ease(t / DURATION);
+    camera.position.set(Math.sin(a) * r, 0.8 + 0.6 * (1 - p), Math.cos(a) * r);
+    camera.lookAt(0, 0, 0);
+    key.intensity = 0.4 + 1.8 * p;
+    document.getElementById("claim").style.opacity = String(ease((t - 2.4) / 0.8));
+    renderer.render(scene, camera);
+  }
+
+  window.__ready = new SVGLoader().loadAsync("assets/logo.svg").then((data) => {
+    for (const path of data.paths) {
+      for (const shape of SVGLoader.createShapes(path)) {
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 22, bevelEnabled: true, bevelThickness: 4, bevelSize: 2.5, bevelSegments: 6, curveSegments: 48 });
+        const mesh = new THREE.Mesh(geo, material); mesh.castShadow = true; logo.add(mesh);
+      }
+    }
+    // centreren, SVG-y omdraaien en schalen naar ~3 eenheden
+    const box = new THREE.Box3().setFromObject(logo), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const s = 3 / Math.max(size.x, size.y);
+    logo.children.forEach((m) => { m.geometry.translate(-c.x, -c.y, -c.z); m.geometry.scale(s, -s, s); });
+  });
+  window.__duration = DURATION;
+  window.__seek = (t) => renderAt(t);
+  addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+  if (!navigator.webdriver) window.__ready.then(() => renderer.setAnimationLoop((ms) => renderAt((ms / 1000) % (DURATION + 1))));
+</script>
+</body>
+</html>

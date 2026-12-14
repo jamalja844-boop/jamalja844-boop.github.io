@@ -1,0 +1,3 @@
+{ "name": "roughjs-sketch", "private": true, "type": "module",
+  "scripts": { "render": "node tools.mjs hyperframes-video/scripts/render-html.mjs --input index.html --out out/sketch.mp4" },
+  "dependencies": { "roughjs": "4.6.6" } }

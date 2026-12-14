@@ -1,0 +1,4 @@
+{ "name": "mojs-effects", "private": true,
+  "scripts": { "render": "node tools.mjs hyperframes-video/scripts/render-html.mjs --input index.html --out out/mojs.mp4",
+               "render:alpha": "node tools.mjs hyperframes-video/scripts/render-html.mjs --input index.html --alpha --out out/mojs-overlay.mov" },
+  "dependencies": { "@mojs/core": "1.7.1" } }
