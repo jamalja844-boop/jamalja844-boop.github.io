@@ -1,0 +1,37 @@
+{
+  "company": "Clean Schoonmaakbedrijf B.V.",
+  "tagline_source": "https://www.cleanschoonmaakbedrijf.nl (homepage title: 'Schoonmaakbedrijf Zeist & Utrecht')",
+  "website": "https://www.cleanschoonmaakbedrijf.nl",
+  "website_display": "cleanschoonmaakbedrijf.nl",
+  "phone": "030-2378037",
+  "email": "info@cleanschoonmaakbedrijf.nl",
+  "kvk": "86104292",
+  "region": "Zeist, Utrecht en omgeving",
+  "services": ["Kantoorschoonmaak", "Horecaschoonmaak", "VvE-schoonmaak", "Glasbewassing", "Vloeronderhoud"],
+  "colors": {
+    "primary_blue":   "#13517C",
+    "secondary_blue": "#1B6CA8",
+    "deep_blue":      "#0F4265",
+    "accent_teal":    "#14B8A6",
+    "accent_cyan":    "#0E7490",
+    "text_dark":      "#1A2A33",
+    "light_grey":     "#E3E7EC",
+    "white":          "#FFFFFF",
+    "note": "Extracted from the live website CSS (frequency-ranked). Logo grey swoosh is neutral grey."
+  },
+  "fonts": {
+    "headings": "Poppins SemiBold (600)",
+    "body": "Roboto (400/500)",
+    "note": "Both are free Google Fonts. Install them locally on the Adobe machine before rendering."
+  },
+  "logo": {
+    "rule": "ONLY use the original logo files in brand/logo/. Never redraw, recolour, distort, re-type or generate a logo. Scale proportionally only.",
+    "on_light": "brand/logo/clean-schoonmaakbedrijf-logo.png",
+    "on_dark":  "brand/logo/clean-schoonmaakbedrijf-logo-wit.png",
+    "header":   "brand/logo/clean-schoonmaakbedrijf-logo-header.webp",
+    "resolution_warning": "Website files are only 360x142 px. For print posters and 4K video ask the owner for the original high-resolution or vector (AI/SVG/EPS/PDF) logo and place it at brand/logo/clean-schoonmaakbedrijf-logo-master.(svg|ai|pdf|png). Prefer the master when present.",
+    "clear_space": "At least the height of the letter 'C' from the wordmark on every side",
+    "min_width_px": 180
+  },
+  "tone_of_voice": "Nederlands, betrouwbaar, lokaal, schoon en professioneel. Kort en concreet. Call-to-action: 'Vraag een offerte aan' / 'Bel 030-2378037'."
+}
