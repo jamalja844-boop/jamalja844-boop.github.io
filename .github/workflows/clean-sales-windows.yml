@@ -71,6 +71,78 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup mislukt" }
           Get-ChildItem Output
 
+      - name: Installatietest (stil installeren zoals een gebruiker)
+        working-directory: sellbird-clean/windows
+        run: |
+          $p = Start-Process "Output\CleanSales-Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/TASKS=desktopicon" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer gaf code $($p.ExitCode)" }
+          $exe = "$env:LOCALAPPDATA\Programs\Clean Sales\Clean Sales.exe"
+          if (-not (Test-Path $exe)) { throw "Clean Sales.exe niet geinstalleerd" }
+          Write-Host "[OK] geinstalleerd: $exe"
+          $lnk = Get-ChildItem "$env:USERPROFILE\Desktop","$env:PUBLIC\Desktop" -Filter "Clean Sales.lnk" -ErrorAction SilentlyContinue
+          if (-not $lnk) { throw "Snelkoppeling op bureaublad ontbreekt" }
+          Write-Host "[OK] snelkoppeling: $($lnk[0].FullName)"
+          "CS_EXE=$exe" >> $env:GITHUB_ENV
+
+      - name: Programma starten met fictieve testgegevens
+        working-directory: sellbird-clean
+        run: |
+          $env:CLEAN_SALES_HOME = "$env:RUNNER_TEMP\cs-ui"
+          python -c "import sys; sys.path.insert(0,'windows'); import app; app.prepare_environment()"
+          $env:SELLBIRD_HOME = $env:CLEAN_SALES_HOME
+          python scripts/seed_sellbird.py --data dashboard/demo-data.json
+          $env:CLEAN_SALES_URL_OUT = "$env:RUNNER_TEMP\cs-url.txt"
+          Start-Process -FilePath $env:CS_EXE
+          for ($i = 0; $i -lt 90 -and -not (Test-Path $env:CLEAN_SALES_URL_OUT); $i++) { Start-Sleep 1 }
+          if (-not (Test-Path $env:CLEAN_SALES_URL_OUT)) { throw "Programma niet gestart" }
+          Start-Sleep 8
+          $w = Get-Process "Clean Sales" -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle }
+          Write-Host "Vensters: $(($w | ForEach-Object { $_.MainWindowTitle }) -join ', ')"
+          if (-not $w) { Write-Host "::warning::Geen zichtbaar venster gevonden" }
+
+      - name: Schermafbeelding van het echte programmavenster
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shots" | Out-Null
+          $bmp.Save("$env:RUNNER_TEMP\shots\0-programmavenster.png")
+          $small = New-Object System.Drawing.Bitmap $bmp, 960, ([int](960 * $b.Height / $b.Width))
+          $small.Save("$env:RUNNER_TEMP\venster.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          Write-Host "SCHERM-BASE64-BEGIN"
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\venster.jpg")) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { Write-Host "B64:$_" }
+          Write-Host "SCHERM-BASE64-EINDE"
+
+      - name: UI-test (dashboard doorklikken, fictieve gegevens)
+        working-directory: sellbird-clean/windows
+        run: |
+          python tests/ui_test.py "$env:RUNNER_TEMP\cs-url.txt" "$env:RUNNER_TEMP\shots" --channel msedge
+          if ($LASTEXITCODE -ne 0) { throw "UI-test mislukt" }
+
+      - name: Afsluiten en verwijdertest (gegevens moeten blijven)
+        if: always()
+        run: |
+          Get-Process "Clean Sales" -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 3
+          $un = "$env:LOCALAPPDATA\Programs\Clean Sales\unins000.exe"
+          if (Test-Path $un) {
+            $p = Start-Process $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+            Start-Sleep 5
+            if (Test-Path "$env:LOCALAPPDATA\Programs\Clean Sales\Clean Sales.exe") { throw "Verwijderen mislukt" }
+            Write-Host "[OK] programma verwijderd"
+            if (-not (Test-Path "$env:RUNNER_TEMP\cs-ui\data")) { throw "Gegevens zijn verdwenen" }
+            Write-Host "[OK] gegevens bewaard na verwijderen"
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Testschermafbeeldingen
+          path: ${{ runner.temp }}/shots
+          retention-days: 30
+
       - uses: actions/upload-artifact@v4
         with:
           name: CleanSales-Setup

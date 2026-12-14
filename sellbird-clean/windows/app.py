@@ -253,6 +253,8 @@ def run_window() -> int:
     first_run(home)
     port = free_port()
     server, url = start_server(port)
+    if out := os.environ.get("CLEAN_SALES_URL_OUT"):  # alleen voor automatische tests
+        Path(out).write_text(url, encoding="utf-8")
     try:
         import webview
     except ImportError:
