@@ -27,6 +27,12 @@ has_dur() { awk -v d="$(dur "$1")" -v a="$2" -v b="$3" 'BEGIN{exit !(d>=a && d<=
 need() { command -v "$1" >/dev/null 2>&1; }
 # copy_template <naam> -> kopie in $T/<naam> met npm install (sjabloon zelf blijft onaangeroerd)
 copy_template() { local src="$SKILL/templates/$1" dst="$T/$1"; mkdir -p "$dst"; tar -C "$src" --exclude=node_modules --exclude=out --exclude=output --exclude=dist -cf - . | tar -C "$dst" -xf -; (cd "$dst" && npm install --no-audit --no-fund --loglevel=error); }
+# copy_tpl <skill> <sjabloon> -> kopie van het sjabloon van een andere skill in $T/<sjabloon> met npm install
+copy_tpl() { local src="$SK/$1/templates/$2" dst="$T/$2"; mkdir -p "$dst"; tar -C "$src" --exclude=node_modules --exclude=out --exclude=output --exclude=dist -cf - . | tar -C "$dst" -xf -; (cd "$dst" && npm install --no-audit --no-fund --loglevel=error); }
+# ok_or_warn commando... -> geslaagd bij exitcode 0 of 1 (1 = inhoudelijke QC-meldingen, geen crash)
+# has_skill <naam> -> skill staat naast deze skill of in ~/.claude/skills (officiële skills)
+has_skill() { [ -f "$SK/$1/SKILL.md" ] || [ -f "$HOME/.claude/skills/$1/SKILL.md" ]; }
+ok_or_warn() { "$@"; [ $? -le 1 ]; }
 finish() { echo "Resultaat creative-director: $PASS geslaagd, $FAILN mislukt, $SKIP overgeslagen"; [ "$FAILN" -eq 0 ]; }
 echo "▶ Test: creative-director"
 need ffmpeg || { echo "  ✘ ffmpeg ontbreekt (vereist)"; exit 1; }
@@ -44,5 +50,11 @@ check "  alle opleveringen QC goedgekeurd" "$PY" -c "import json,sys; m=json.loa
 check "  rapport aanwezig" test -s "$T/out/RAPPORT.md"
 printf '{"name":"x","type":"photo-promo","images":["a.jpg"],"duration":1200}' > "$T/bad.json"
 expect_fail "te lange duur (>15 min) wordt geweigerd" "$PY" "$P" "$T/bad.json" --dry-run --out "$T/bad"
+cat > "$T/brief2.json" <<JSON
+{ "name": "social", "type": "photo-promo", "media": ["assets/photo1.jpg","assets/photo2.jpg"], "duration": 6,
+  "platforms": ["shorts"], "logo": "assets/logo.png", "music": "assets/music.wav", "preview": true }
+JSON
+check "productie per platform (Shorts) met logo en preview" "$PY" "$P" "$T/brief2.json" --out "$T/out2"
+check "  preview aanwezig" test -f "$T/out2/social_shorts_1080p_preview.mp4"
 check "voorbeeldbrief is geldige JSON" "$PY" -c "import json; json.load(open('$SKILL/templates/brief.example.json'))"
 finish

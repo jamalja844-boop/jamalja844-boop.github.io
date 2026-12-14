@@ -6,12 +6,14 @@
     .\install.ps1 -SkillsOnly      alleen de skills kopiëren
     .\install.ps1 -SystemDeps      ook ffmpeg / Python / Node via winget installeren (met bevestiging)
     .\install.ps1 -Dest <map>      andere skills-map (standaard %USERPROFILE%\.claude\skills)
+    .\install.ps1 -Official        ook de officiële skills (Unslop Anything, HyperFrames, Remotion) op de vastgepinde versie,
+                                   per groep eerst review + bevestiging (vereist git, python en npx)
 
   Veiligheid: nooit overschrijven zonder back-up en toestemming; geen API-sleutels; niets wordt gepubliceerd.
   Uitvoeren als het script geblokkeerd wordt:  powershell -ExecutionPolicy Bypass -File .\install.ps1
   Tip: de bash-tests (tests/test.sh) draaien in Git Bash of WSL.
 #>
-param([switch]$Yes, [switch]$SkillsOnly, [switch]$SystemDeps, [string]$Dest = "$env:USERPROFILE\.claude\skills")
+param([switch]$Yes, [switch]$SkillsOnly, [switch]$SystemDeps, [switch]$Official, [string]$Dest = "$env:USERPROFILE\.claude\skills")
 $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Studio = if ($env:STUDIO_HOME) { $env:STUDIO_HOME } else { "$env:USERPROFILE\.claude\studio" }
@@ -45,6 +47,19 @@ foreach ($src in Get-ChildItem "$Here\skills" -Directory) {
   robocopy $src.FullName $tgt /E /NFL /NDL /NJH /NJS /NP /XD node_modules out output dist vendor .hyperframes | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "Kopiëren van $($src.Name) mislukt" }
   Write-Host "  ✔ $($src.Name)"
+}
+if ($Official) {
+  Step "Officiële skills (vastgepind in skill-manager\manifest.json)"
+  $env:CLAUDE_SKILLS_DIR = $Dest; $env:HYPERFRAMES_NO_TELEMETRY = "1"; $env:DO_NOT_TRACK = "1"
+  $mgr = Join-Path $Here "skills\skill-manager\scripts\manage.py"
+  foreach ($g in 'unslop-anything', 'hyperframes', 'remotion') {
+    python $mgr install-official $g
+    if ($LASTEXITCODE -ne 0) { Write-Host "  ! review van $g mislukt — overgeslagen"; continue }
+    if (Ask "Officiële skills '$g' installeren (zie review hierboven)?") {
+      python $mgr install-official $g --confirm
+      if ($LASTEXITCODE -ne 0) { Write-Host "  ! installatie van $g mislukt; herstel met: python $mgr backups" }
+    }
+  }
 }
 if ($SkillsOnly) { Write-Host "`nKlaar (alleen skills)."; exit 0 }
 

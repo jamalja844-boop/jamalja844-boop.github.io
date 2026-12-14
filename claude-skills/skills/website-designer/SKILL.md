@@ -29,3 +29,24 @@ Levert de ontwerpbeslissingen die `website-developer` en `website-animator` uitv
 - Een huisstijl zonder digitale kleuren: leid ze af (HEX), test het contrast en documenteer de afwijkingen.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/website-designer/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Fonts alleen met webfont-licentie (bijv. Google Fonts/OFL) en bij voorkeur zelf gehost (privacy, geen externe requests).
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- Tokens in `templates/design-tokens.css`; controleer na wijzigingen het contrast met `scripts/contrast.mjs`.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- w3.org/TR/WCAG21
+- web.dev/learn/design
+- tailwindcss.com/docs/theme
+- officiële skill `unslop-anything`

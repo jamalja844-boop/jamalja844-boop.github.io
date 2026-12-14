@@ -45,6 +45,21 @@ TRANSITIONS = ["fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slider
                "fadeblack", "fadewhite", "zoomin", "hblur", "pixelize", "distance"]
 
 
+VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi"}
+LOGO_POS = {"tr": "W-w-{m}:{m}", "tl": "{m}:{m}", "br": "W-w-{m}:H-h-{m}", "bl": "{m}:H-h-{m}", "center": "(W-w)/2:(H-h)/2"}
+# Richtwaarden per platform (stand eind 2026; controleer actuele regels van het platform).
+PLATFORMS = {
+    "youtube":   {"aspect": "16:9", "res": 1080, "max": None, "label": "YouTube (horizontaal, 4K mogelijk)"},
+    "shorts":    {"aspect": "9:16", "res": 1080, "max": 180,  "label": "YouTube Shorts"},
+    "tiktok":    {"aspect": "9:16", "res": 1080, "max": 600,  "label": "TikTok"},
+    "reels":     {"aspect": "9:16", "res": 1080, "max": 180,  "label": "Instagram Reels"},
+    "instagram": {"aspect": "4:5",  "res": 1080, "max": 60,   "label": "Instagram feed"},
+    "facebook":  {"aspect": "1:1",  "res": 1080, "max": 240,  "label": "Facebook feed"},
+    "linkedin":  {"aspect": "1:1",  "res": 1080, "max": 600,  "label": "LinkedIn"},
+    "web":       {"aspect": "16:9", "res": 1080, "max": None, "label": "Website (klein bestand, faststart)"},
+}
+
+
 class StudioError(Exception):
     pass
 
@@ -164,6 +179,35 @@ def photo_clip(image: str, out: str, dur: float, w: int, h: int, fps: int, motio
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},setsar=1,"
           f"zoompan=z='{z}':x='{x}':y='{y}':d={n}:s={w}x{h}:fps={fps},format=yuv420p")
     run(ff("-i", image, "-vf", vf, "-frames:v", str(n), "-an", *enc_args(crf, preset), out))
+
+
+def video_clip(src: str, out: str, dur: float, w: int, h: int, fps: int, start: float = 0.0,
+               crf: int = 14, preset: str = "veryfast") -> None:
+    """Eigen videofragment: beeldvullend schalen/croppen, vaste fps, exact `dur` lang (laatste frame vastgehouden indien korter)."""
+    exists(src)
+    vf = (f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,crop={w}:{h},setsar=1,fps={fps},"
+          f"tpad=stop_mode=clone:stop_duration={dur:.3f},format=yuv420p")
+    run(ff("-ss", f"{start:.3f}", "-i", src, "-t", f"{dur:.3f}", "-vf", vf, "-an", *enc_args(crf, preset), out))
+
+
+def is_video(path: str) -> bool:
+    return Path(path).suffix.lower() in VIDEO_EXT
+
+
+def overlay_logo(video: str, logo: str, out: str, pos: str = "tr", size: float = 0.12, opacity: float = 0.9,
+                 crf: int = 18) -> None:
+    """Logo (PNG/SVG-render met transparantie) als huisstijl-watermerk over de hele video."""
+    exists(logo)
+    info = probe(video)
+    w, h = info["video"]["width"], info["video"]["height"]
+    lw = max(16, int(min(w, h) * size * (1.6 if w > h else 1.0)))
+    m = int(min(w, h) * 0.04)
+    xy = LOGO_POS[pos].format(m=m)
+    flt = (f"[1:v]scale={lw}:-1:flags=lanczos,format=rgba,colorchannelmixer=aa={opacity}[lg];"
+           f"[0:v][lg]overlay={xy}:format=auto:shortest=1,format=yuv420p[v]")
+    has_audio = info["audio"] is not None
+    run(ff("-i", video, "-loop", "1", "-i", logo, "-filter_complex", flt, "-map", "[v]",
+           *(["-map", "0:a", "-c:a", "copy"] if has_audio else []), "-shortest", *enc_args(crf), out))
 
 
 def parallax_clip(bg: str, fg: str, out: str, dur: float, w: int, h: int, fps: int,
@@ -288,6 +332,12 @@ def cmd_parallax(a):
 
 def cmd_slideshow(a):
     w, h = size_for(a.aspect, a.res)
+    if getattr(a, "platform", None):
+        pf = PLATFORMS[a.platform]
+        a.aspect, a.res = pf["aspect"], a.res if a.res != 1080 else pf["res"]
+        w, h = size_for(a.aspect, a.res)
+        if pf["max"] and a.total and a.total > pf["max"]:
+            print(f"  ! {pf['label']}: {a.total:.0f}s is langer dan de richtwaarde {pf['max']}s", file=sys.stderr)
     imgs = [str(exists(i)) for i in a.images]
     n = len(imgs)
     if a.total:
@@ -301,7 +351,10 @@ def cmd_slideshow(a):
         clips = []
         for i, img in enumerate(imgs):
             c = str(Path(td) / f"c{i:03d}.mp4")
-            photo_clip(img, c, per, w, h, a.fps, motions[i % len(motions)], a.zoom, crf=14, preset="veryfast")
+            if is_video(img):
+                video_clip(img, c, per, w, h, a.fps)
+            else:
+                photo_clip(img, c, per, w, h, a.fps, motions[i % len(motions)], a.zoom, crf=14, preset="veryfast")
             clips.append(c)
             print(f"  clip {i + 1}/{n} klaar", file=sys.stderr)
         base = str(Path(td) / "base.mp4")
@@ -320,11 +373,16 @@ def cmd_slideshow(a):
             titled = str(Path(td) / "titled.mp4")
             burn_ass(cur, str(ass), titled, a.crf)
             cur = titled
+        if a.logo:
+            logod = str(Path(td) / "logo.mp4")
+            overlay_logo(cur, a.logo, logod, a.logo_pos, a.logo_size, crf=a.crf)
+            cur = logod
         if a.voice or a.music:
             mix_audio(cur, a.out, a.voice, a.music, a.music_db, a.lufs)
         else:
             shutil.copyfile(cur, a.out)
-    print(f"OK {a.out} ({w}x{h}, {total:.2f}s, {n} foto's, overgang={a.transition})")
+    nv = sum(is_video(i) for i in imgs)
+    print(f"OK {a.out} ({w}x{h}, {total:.2f}s, {n - nv} foto's + {nv} videoclips, overgang={a.transition})")
 
 
 def cmd_mix(a):
@@ -361,6 +419,13 @@ def cmd_export(a):
     exists(a.input)
     info = probe(a.input)
     fps = a.fps or (round(info["video"]["fps"]) if info["video"] and info["video"]["fps"] else 30)
+    if a.platform:
+        pf = PLATFORMS[a.platform]
+        a.aspect = pf["aspect"]
+        if a.platform == "web":
+            a.preset = "web"
+        if pf["max"] and info["duration"] > pf["max"]:
+            print(f"  ! {pf['label']}: video ({info['duration']:.0f}s) is langer dan de richtwaarde {pf['max']}s", file=sys.stderr)
     w, h = size_for(a.aspect, a.res)
     scale = (f"scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos,"
              f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1")
@@ -542,6 +607,38 @@ def cmd_title(a):
     print(f"OK {a.out}")
 
 
+def cmd_logo(a):
+    exists(a.input)
+    overlay_logo(a.input, a.logo, a.out, a.pos, a.size, a.opacity, a.crf)
+    print(f"OK {a.out} (logo {a.pos}, {a.size:.0%})")
+
+
+def cmd_trim(a):
+    exists(a.input)
+    if a.end is not None and a.end <= a.start:
+        raise StudioError("--end moet na --start liggen")
+    dur = ["-t", f"{a.end - a.start:.3f}"] if a.end is not None else []
+    has_audio = probe(a.input)["audio"] is not None
+    run(ff("-ss", f"{a.start:.3f}", "-i", a.input, *dur, *enc_args(a.crf),
+           *(["-c:a", "aac", "-b:a", "192k"] if has_audio else ["-an"]), a.out))
+    print(f"OK {a.out}")
+
+
+def cmd_preview(a):
+    """Snelle, kleine voorbeeldversie (480p, ultrafast) om lokaal te bekijken voordat de definitieve export loopt."""
+    exists(a.input)
+    has_audio = probe(a.input)["audio"] is not None
+    run(ff("-i", a.input, "-vf", "scale=-2:480:flags=bilinear", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "30",
+           "-pix_fmt", "yuv420p", *(["-c:a", "aac", "-b:a", "96k"] if has_audio else ["-an"]), "-movflags", "+faststart", a.out))
+    print(f"OK {a.out} (preview 480p) — open lokaal, bijv. met: ffplay {a.out}")
+
+
+def cmd_platforms(a):
+    for k, v in PLATFORMS.items():
+        mx = f"max ~{v['max']}s" if v["max"] else "geen vaste limiet"
+        print(f"{k:10} {v['aspect']:5} {v['res']}p  {mx:18} {v['label']}")
+
+
 def cmd_thumbnail(a):
     exists(a.input)
     run(ff("-ss", str(a.at), "-i", a.input, "-frames:v", "1", "-q:v", "2", a.out))
@@ -591,6 +688,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--fps", type=int, default=30); s.add_argument("--title"); s.add_argument("--cta")
     s.add_argument("--font", default="Noto Sans"); s.add_argument("--voice"); s.add_argument("--music")
     s.add_argument("--music-db", type=float, default=-18); s.add_argument("--lufs", type=float, default=-14)
+    s.add_argument("--logo", help="logo (PNG met transparantie) als huisstijl-watermerk")
+    s.add_argument("--logo-pos", default="tr", choices=list(LOGO_POS)); s.add_argument("--logo-size", type=float, default=0.12)
+    s.add_argument("--platform", choices=list(PLATFORMS), help="zet formaat volgens platform (zie: studio.py platforms)")
     common(s); s.set_defaults(fn=cmd_slideshow)
 
     s = sub.add_parser("mix", help="voice-over + muziek met ducking")
@@ -607,7 +707,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("export"); s.add_argument("input"); s.add_argument("-o", "--out", required=True)
     s.add_argument("--preset", default="social", choices=["social", "web", "master", "live-loop", "hevc"])
-    s.add_argument("--fps", type=int); s.add_argument("--slow", action="store_true"); common(s); s.set_defaults(fn=cmd_export)
+    s.add_argument("--fps", type=int); s.add_argument("--slow", action="store_true")
+    s.add_argument("--platform", choices=list(PLATFORMS)); common(s); s.set_defaults(fn=cmd_export)
+
+    s = sub.add_parser("logo", help="logo/huisstijl-watermerk over een video")
+    s.add_argument("input"); s.add_argument("--logo", required=True); s.add_argument("-o", "--out", required=True)
+    s.add_argument("--pos", default="tr", choices=list(LOGO_POS)); s.add_argument("--size", type=float, default=0.12)
+    s.add_argument("--opacity", type=float, default=0.9); common(s, aspect=False); s.set_defaults(fn=cmd_logo)
+
+    s = sub.add_parser("trim", help="fragment uitknippen"); s.add_argument("input"); s.add_argument("-o", "--out", required=True)
+    s.add_argument("--start", type=float, default=0.0); s.add_argument("--end", type=float)
+    common(s, aspect=False); s.set_defaults(fn=cmd_trim)
+
+    s = sub.add_parser("preview", help="snelle 480p-voorbeeldversie"); s.add_argument("input")
+    s.add_argument("-o", "--out", required=True); s.set_defaults(fn=cmd_preview)
+
+    s = sub.add_parser("platforms", help="platformpresets tonen"); s.set_defaults(fn=cmd_platforms)
 
     s = sub.add_parser("compress"); s.add_argument("input"); s.add_argument("-o", "--out", required=True)
     s.add_argument("--target-mb", type=float, required=True); s.set_defaults(fn=cmd_compress)

@@ -31,8 +31,10 @@ STUDIO = SKILLS / "ffmpeg-studio" / "scripts" / "studio.py"
 QC = SKILLS / "ffmpeg-studio" / "scripts" / "qc.py"
 TRANSCRIBE = SKILLS / "whisperx-subtitles" / "scripts" / "transcribe.py"
 RENDER_HTML = SKILLS / "hyperframes-video" / "scripts" / "render-html.mjs"
-SIZES = {("16:9", 1080): "1920x1080", ("9:16", 1080): "1080x1920", ("1:1", 1080): "1080x1080", ("4:5", 1080): "1080x1350",
-         ("16:9", 2160): "3840x2160", ("9:16", 2160): "2160x3840", ("1:1", 2160): "2160x2160", ("4:5", 2160): "2160x2700"}
+sys.path.insert(0, str(STUDIO.parent))
+from studio import PLATFORMS, SIZES as _STUDIO_SIZES  # noqa: E402  (één bron voor presets en formaten)
+
+SIZES = {k: f"{w}x{h}" for k, (w, h) in _STUDIO_SIZES.items()}  # 720 / 1080 / 2160 voor 16:9, 9:16, 1:1, 4:5
 
 
 class Prod:
@@ -109,15 +111,34 @@ class Prod:
                                   "qc_passed": rep.get("passed"), "qc": rep.get("checks", [])})
 
     # ------------------------------------------------------------------ pipelines
+    def targets(self):
+        """[(tag, aspect)]: per platform (brief.platforms) of per beeldverhouding (brief.formats)."""
+        if self.b.get("platforms"):
+            out = []
+            for pf in self.b["platforms"]:
+                if pf not in PLATFORMS:
+                    raise SystemExit(f"Onbekend platform '{pf}'. Kies uit: {', '.join(PLATFORMS)}")
+                mx, d = PLATFORMS[pf]["max"], self.b.get("duration")
+                if mx and d and d > mx:
+                    print(f"  ! {PLATFORMS[pf]['label']}: {d}s is langer dan de richtwaarde {mx}s", file=sys.stderr)
+                out.append((pf, PLATFORMS[pf]["aspect"]))
+            return out
+        return [(a.replace(":", "x"), a) for a in self.b.get("formats", ["16:9"])]
+
+    def preview(self, video: Path):
+        if self.b.get("preview"):
+            self.run(f"preview {video.name}", [self.py, STUDIO, "preview", video, "-o", video.with_name(video.stem + "_preview.mp4")])
+
     def photo_promo(self):
-        imgs = [self.path(p) for p in self.b["images"]]
+        imgs = [self.path(p) for p in (self.b.get("media") or self.b["images"])]
         missing = [str(p) for p in imgs if not p.exists()]
+        if self.b.get("logo") and not self.path(self.b["logo"]).exists():
+            missing.append(str(self.path(self.b["logo"])))
         if missing and not self.dry:
-            raise SystemExit(f"Ontbrekende afbeeldingen: {missing}")
+            raise SystemExit(f"Ontbrekende bestanden: {missing}")
         srt = self.subtitles()
         res = int(self.b.get("res", 1080))
-        for aspect in self.b.get("formats", ["16:9"]):
-            tag = aspect.replace(":", "x")
+        for tag, aspect in self.targets():
             raw = self.out / f"{self.b['name']}_{tag}_{res}p{'_raw' if srt and self.b['subtitles'].get('burn') else ''}.mp4"
             cmd = [self.py, STUDIO, "slideshow", *imgs, "-o", raw, "--aspect", aspect, "--res", str(res),
                    "--transition", self.b.get("transition", "fade"), "--fps", str(self.b.get("fps", 30))]
@@ -125,8 +146,10 @@ class Prod:
             for k in ("title", "cta"):
                 if self.b.get(k):
                     cmd += [f"--{k}", self.b[k]]
+            if self.b.get("logo"):
+                cmd += ["--logo", self.path(self.b["logo"]), "--logo-pos", self.b.get("logo_pos", "tr")]
             cmd += self.audio_args()
-            self.run(f"reclamefilm {aspect} {res}p", cmd)
+            self.run(f"reclamefilm {tag} ({aspect}) {res}p", cmd)
             final = raw
             if srt and self.b["subtitles"].get("burn"):
                 final = Path(str(raw).replace("_raw", ""))
@@ -134,12 +157,13 @@ class Prod:
                 if not self.dry:
                     raw.unlink(missing_ok=True)
             self.deliver(final, aspect, res, srt)
+            self.preview(final)
 
     def html(self):
         page = self.path(self.b["page"])
         res = int(self.b.get("res", 1080))
         for aspect in self.b.get("formats", ["16:9"]):
-            w, h = map(int, SIZES[(aspect, 1080)].split("x"))
+            w, h = map(int, SIZES[(aspect, 1080 if res == 2160 else res)].split("x"))  # 4K = 1080 × scale 2
             tag = aspect.replace(":", "x")
             silent = self.out / f"{self.b['name']}_{tag}_silent.mp4"
             cmd = ["node", RENDER_HTML, "--input", page, "--out", silent, "--width", w, "--height", h,
@@ -229,6 +253,8 @@ def main():
     d = brief.get("duration")
     if d is not None and not (5 <= float(d) <= 900):
         sys.exit("FOUT: duration moet tussen 5 en 900 seconden (15 min) liggen")
+    if int(brief.get("res", 1080)) not in (720, 1080, 2160):
+        sys.exit("FOUT: res moet 720, 1080 (Full HD) of 2160 (4K) zijn")
     out = Path(a.out or bp.parent / "out" / brief["name"]).resolve()
     out.mkdir(parents=True, exist_ok=True)
     prod = Prod(brief, bp.parent, out, a.dry_run)

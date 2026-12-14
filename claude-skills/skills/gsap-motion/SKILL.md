@@ -38,3 +38,24 @@ scène-overgangen 500-700 ms met `power4.inOut`.
 - ScrollTrigger-posities kloppen niet na het laden van afbeeldingen/fonts: `ScrollTrigger.refresh()` na load.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- FFmpeg met libass
+- Playwright + Chromium (`~/.claude/studio`, via install.sh)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/gsap-motion/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- GSAP (incl. alle plugins zoals SplitText en ScrollTrigger) is gratis onder de GSAP Standard License; niet toegestaan in een concurrerende no-code animatietool.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- gsap is vastgepind; update via `npm i -E gsap@<versie>` en draai de test.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- gsap.com/docs/v3
+- gsap.com/licensing

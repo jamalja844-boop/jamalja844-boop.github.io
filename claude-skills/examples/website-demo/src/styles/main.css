@@ -8,7 +8,8 @@
   --color-accent-ink: #1a1203;
   --color-blue: #4d7dff;
   --color-muted: #a7a9b4;
-  --font-sans: "Inter", "Noto Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Noto Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -28,29 +29,28 @@
   .site-header { @apply fixed inset-x-0 top-0 z-40 transition-colors duration-300; }
   .site-header.is-scrolled { @apply bg-ink/85 backdrop-blur-md; }
   .nav-link { @apply underline-offset-4 hover:underline; }
-  .btn { @apply inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold transition-transform duration-200 will-change-transform hover:-translate-y-0.5; }
-  .btn-primary { @apply bg-accent text-accent-ink; }
+  .btn { @apply inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold transition-colors duration-200; }
+  .btn-primary { @apply bg-accent text-accent-ink hover:bg-paper; }
   .btn-ghost { @apply border border-paper/30 text-paper hover:border-paper; }
   .hero { @apply relative flex min-h-[100svh] items-center overflow-hidden; }
   .hero-canvas { @apply pointer-events-none absolute inset-0 h-full w-full opacity-90; }
-  .eyebrow { @apply text-sm font-bold uppercase tracking-[0.3em] text-accent; }
-  .hero-title { @apply mt-6 max-w-4xl text-5xl font-extrabold leading-[0.95] tracking-tight md:text-8xl; }
+  .eyebrow { @apply text-base font-semibold text-accent; }
+  .hero-title { font-family: var(--font-display); @apply mt-6 max-w-4xl text-5xl font-extrabold leading-[0.95] tracking-tight md:text-8xl; }
   .lead { @apply text-lg text-paper/80 md:text-xl; }
   .section { @apply py-28 md:py-36; }
-  .section-title { @apply text-4xl font-extrabold tracking-tight md:text-6xl; }
+  .section-title { font-family: var(--font-display); @apply text-4xl font-extrabold tracking-tight md:text-6xl; }
   .card { @apply rounded-3xl border border-paper/10 bg-paper/[0.03] p-8 transition-colors hover:border-accent/60; }
-  .card h3 { @apply mt-6 text-2xl font-bold; }
+  .card h3 { @apply text-2xl font-bold; }
   .card p { @apply mt-3 text-paper/75; }
-  .card-num { @apply font-mono text-sm text-accent; }
   .parallax-band { @apply relative grid h-[60vh] place-items-center overflow-hidden; }
   .parallax-layer { @apply absolute inset-[-25%_0]; }
   .layer-back { background: radial-gradient(circle at 20% 40%, #4d7dff55, transparent 45%), radial-gradient(circle at 80% 70%, #f2c14e55, transparent 40%); }
   .layer-front { background: repeating-linear-gradient(115deg, transparent 0 40px, #f4f1ea08 40px 42px); }
   .parallax-text { @apply relative text-3xl font-extrabold tracking-tight md:text-6xl; }
   .work { @apply overflow-hidden rounded-3xl bg-paper/[0.03]; }
-  .work-art { @apply aspect-[4/3] transition-transform duration-700 ease-[var(--ease-out-expo)]; }
-  .work:hover .work-art { transform: scale(1.04); }
-  .art-1 { background: linear-gradient(135deg, #f2c14e, #7a2cff); }
+  .work-art { @apply aspect-[4/3] transition-[filter] duration-500; }
+  .work:hover .work-art { filter: saturate(1.25) brightness(1.08); }
+  .art-1 { background: linear-gradient(135deg, #f2c14e, #2f6f62); }
   .art-2 { background: radial-gradient(circle at 30% 30%, #ffd166, #f2a93b 40%, #3a2a10); }
   .art-3 { background: linear-gradient(160deg, #06d6a0, #0b3d4f); }
   .art-4 { background: conic-gradient(from 200deg, #4d7dff, #0e0f14, #f2c14e, #4d7dff); }

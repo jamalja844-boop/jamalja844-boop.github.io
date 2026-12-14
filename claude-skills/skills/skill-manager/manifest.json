@@ -1,0 +1,56 @@
+{
+  "_uitleg": "Bron, versie en installatiemethode van elke skill. Officiële skills zijn vastgepind op een gecontroleerde commit/tag; een update gebeurt alleen na review en toestemming van de gebruiker.",
+  "official": {
+    "unslop-anything": {
+      "repo": "https://github.com/erkamyaman/unslop-anything",
+      "ref": "e56ffb178400cd433d7714aa53c956e6dcde0659",
+      "version": "4.0.0",
+      "license": "MIT",
+      "skills": ["unslop-anything"],
+      "version_source": "package.json",
+      "install": ["node", "cli/install.js", "--agent", "claude"],
+      "test": ["node", "{skills}/unslop-anything/scripts/detect.js", "--list-rules"],
+      "notes": "De optionele hook (wijzigt ~/.claude/settings.json) is bewust niet geïnstalleerd."
+    },
+    "hyperframes": {
+      "repo": "https://github.com/heygen-com/hyperframes",
+      "ref": "v0.10.42",
+      "version": "0.10.42",
+      "license": "Apache-2.0",
+      "skills": ["hyperframes", "hyperframes-cli", "hyperframes-registry", "media-use"],
+      "optional_skills": ["figma", "remotion-to-hyperframes", "slideshow", "reverse-any-video", "style-sampling"],
+      "version_source": "tag",
+      "install": ["npx", "--yes", "skills@1.5.13", "add", ".", "--global", "--agent", "claude-code", "--copy", "--yes", "--skill", "{skills}"],
+      "env": {"HYPERFRAMES_NO_TELEMETRY": "1", "DO_NOT_TRACK": "1"},
+      "notes": "Telemetrie uit via env. HeyGen-cloud, share/publish en betaalde mediageneratie alleen met expliciete toestemming."
+    },
+    "remotion": {
+      "repo": "https://github.com/remotion-dev/skills",
+      "ref": "95b307d6c8b2de01548b5c8f8a1e396c18c83bbd",
+      "version": "4.0.549",
+      "license": "Remotion License (zie remotion-license; bedrijven > 3 medewerkers hebben een company license nodig)",
+      "skills": ["remotion-best-practices", "remotion-captions", "remotion-create", "remotion-docs", "remotion-elements", "remotion-interactivity", "remotion-license", "remotion-maps", "remotion-markup", "remotion-multimedia", "remotion-render", "remotion-saas", "remotion-studio", "remotion-upgrade"],
+      "version_source": "frontmatter",
+      "install": ["npx", "--yes", "skills@1.5.13", "add", ".", "--global", "--agent", "claude-code", "--copy", "--yes", "--skill", "{skills}"],
+      "npm": "remotion"
+    }
+  },
+  "custom": {
+    "source": "claude-skills/skills in de repository jamalja844-boop.github.io",
+    "skills": ["remotion-video", "hyperframes-video", "motion-canvas", "threejs-3d", "manim-animation", "roughjs-animation", "gsap-motion", "animejs-motion", "mojs-effects", "whisperx-subtitles", "auto-editor", "ffmpeg-studio", "website-designer", "website-animator", "website-developer", "creative-director", "component-library", "website-builder", "app-designer", "ui-review", "video-studio", "video-editor", "motion-designer", "3d-animation", "subtitle-generator", "social-video", "commercial-video", "skill-manager", "system-check"]
+  },
+  "deps": {
+    "commands": {
+      "ffmpeg-studio": ["ffmpeg", "ffprobe"], "auto-editor": ["ffmpeg"], "whisperx-subtitles": ["ffmpeg"],
+      "website-developer": ["node", "npm"], "ui-review": ["node"], "unslop-anything": ["node"],
+      "hyperframes": ["node", "npx", "ffmpeg"], "remotion-best-practices": ["node", "npx"], "motion-canvas": ["node", "npm"],
+      "skill-manager": ["git", "python3"], "system-check": ["bash"]
+    },
+    "python": {"whisperx-subtitles": ["faster_whisper"], "manim-animation": ["manim"], "auto-editor": []},
+    "node": {"website-developer": ["playwright", "axe-core"], "ui-review": ["playwright"], "hyperframes-video": ["playwright"]}
+  },
+  "packages": {
+    "npm": ["remotion", "@remotion/cli", "hyperframes", "@motion-canvas/core", "three", "gsap", "animejs", "@mojs/core", "roughjs", "playwright", "axe-core"],
+    "pypi": ["faster-whisper", "whisperx", "auto-editor", "manim"]
+  }
+}

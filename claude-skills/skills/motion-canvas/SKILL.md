@@ -31,3 +31,24 @@ Formaat: in `src/project.meta` → `shared.size` (1920x1080, 1080x1920, 1080x108
 - Vite 6+ wordt niet ondersteund door de plugin (peer: Vite 4/5). Houd `vite@5.4.21`.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- FFmpeg met libass
+- Playwright + Chromium (`~/.claude/studio`, via install.sh)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/motion-canvas/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- De editor draait lokaal op localhost; stel hem niet bloot aan het netwerk (`--host` alleen bewust).
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- Motion Canvas 3 vereist Vite 4/5; update `@motion-canvas/*` samen en test met `tests/test.sh`.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- motioncanvas.io/docs
+- github.com/motion-canvas/motion-canvas

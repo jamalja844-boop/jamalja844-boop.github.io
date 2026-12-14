@@ -37,3 +37,23 @@ Een marge kleiner dan 0.15 s geeft een waarschuwing. Pas de standaardwaarden nie
 - Uitvoerduur wijkt af: de status `CONTROLEER` met exitcode 2. Bekijk het resultaat handmatig.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- auto-editor in `~/.claude/studio/.venv` (install.sh) (fallback: ffmpeg silencedetect)
+- FFmpeg met libass
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/auto-editor/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Origineel wordt nooit overschreven; knippen alleen na bevestiging.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- auto-editor verandert regelmatig van CLI; na een update `tests/test.sh` draaien.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- auto-editor.com
+- github.com/WyattBlue/auto-editor

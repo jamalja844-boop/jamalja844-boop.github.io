@@ -15,7 +15,7 @@ while [ $# -gt 0 ]; do
     *) echo "Onbekende optie: $1" >&2; exit 2 ;;
   esac; shift
 done
-ORDER="website-designer ffmpeg-studio whisperx-subtitles auto-editor manim-animation hyperframes-video gsap-motion animejs-motion mojs-effects roughjs-animation threejs-3d remotion-video motion-canvas website-animator website-developer creative-director"
+ORDER="system-check skill-manager website-designer ffmpeg-studio whisperx-subtitles auto-editor manim-animation hyperframes-video gsap-motion animejs-motion mojs-effects roughjs-animation threejs-3d remotion-video motion-canvas website-animator website-developer creative-director component-library ui-review website-builder app-designer video-studio video-editor motion-designer 3d-animation subtitle-generator social-video commercial-video"
 LOGDIR="$(mktemp -d "${TMPDIR:-/tmp}/studio-tests.XXXXXX")"
 {
   echo "# Testrapport studio-skills"; echo

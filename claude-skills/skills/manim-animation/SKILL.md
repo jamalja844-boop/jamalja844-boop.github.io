@@ -34,3 +34,25 @@ Uitvoer in `media/videos/scenes/<kwaliteit>/`.
 - `pangocairo >= 1.30.0 is required` bij installeren: systeembibliotheken ontbreken (zie README: `libpango1.0-dev libcairo2-dev pkg-config` op Linux, `brew install pango cairo pkg-config` op macOS). Vraag toestemming voor systeemwijzigingen.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Python ≥ 3.10 + manim in `~/.claude/studio/.venv` (install.sh)
+- cairo/pango (+ pkg-config)
+- FFmpeg met libass
+- LaTeX optioneel
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/manim-animation/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Scènebestanden zijn Python-code: voer alleen eigen of gecontroleerde scènes uit.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- `pip install -U manim` alleen in de studio-venv, daarna `tests/test.sh`.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- docs.manim.community
+- github.com/ManimCommunity/manim

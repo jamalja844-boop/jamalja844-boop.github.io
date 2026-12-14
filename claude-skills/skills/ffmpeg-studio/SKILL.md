@@ -33,6 +33,13 @@ python3 $S/studio.py compress in.mp4 -o klein.mp4 --target-mb 25
 python3 $S/studio.py loop in.mp4 -o live.mp4 --crossfade 1.5 --hours 2                   # YouTube Live / OBS
 python3 $S/studio.py burnsubs in.mp4 --subs nl.srt -o ondertiteld.mp4
 python3 $S/studio.py concat intro.mp4 hoofd.mp4 outro.mp4 -o film.mp4
+python3 $S/studio.py slideshow foto1.jpg eigen_clip.mp4 foto2.jpg -o reel.mp4 --total 30 --platform reels \
+        --logo logo.png --logo-pos tr --music muziek.mp3                                   # foto's + eigen video + huisstijl
+python3 $S/studio.py platforms                                                            # youtube, shorts, tiktok, reels, instagram, facebook, linkedin, web
+python3 $S/studio.py export film.mp4 -o linkedin.mp4 --platform linkedin
+python3 $S/studio.py logo film.mp4 --logo logo.png --pos br -o film_logo.mp4             # watermerk
+python3 $S/studio.py trim opname.mp4 --start 12.5 --end 48 -o fragment.mp4
+python3 $S/studio.py preview film.mp4 -o film_preview.mp4                                 # snelle 480p-preview, lokaal bekijken
 python3 $S/qc.py film.mp4 --expect 1920x1080 --fps 30 --min-dur 14.5 --max-dur 15.5 --subs nl.srt --lang nl
 ```
 Bewegingen: zoom-in, zoom-out, pan-left/right/up/down, ken-burns, static. Overgangen: fade, dissolve, wipeleft, slideleft, circleopen, radial, smoothleft, fadeblack, zoomin, pixelize, en meer (`slideshow --help`).
@@ -59,3 +66,26 @@ Bewegingen: zoom-in, zoom-out, pan-left/right/up/down, ken-burns, static. Overga
 - Haperende zoom: verhoog de bronresolutie van de foto (minimaal 2x de doelbreedte aanbevolen).
 
 Zie `README.md` voor installatie, alle opties en tests (`tests/test.sh`).
+
+## Installatievereisten
+- FFmpeg met libass (filters xfade, zoompan, loudnorm, sidechaincompress, subtitles)
+- Python ≥ 3.10 (alleen standaardbibliotheek)
+- espeak-ng/hunspell optioneel
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/ffmpeg-studio/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Alleen lokale bestanden; geen uploads. Muziek alleen met licentie (bron vastleggen). Uitvoer overschrijft nooit de invoer.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- FFmpeg via de pakketbeheerder bijwerken; daarna `tests/test.sh` (controleert filters en encoders).
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- ffmpeg.org/documentation.html
+- ffmpeg.org/ffmpeg-filters.html
+- trac.ffmpeg.org/wiki/Encode/H.264
+- tech.ebu.ch/publications/r128

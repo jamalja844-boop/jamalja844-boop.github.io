@@ -1,7 +1,9 @@
 ---
 name: hyperframes-video
-description: HTML, CSS en JavaScript omzetten naar professionele MP4-video's (ook transparante MOV/WebM-overlays). Gebruik voor video's die als webpagina worden gebouwd (GSAP-timelines, CSS-animaties, Three.js, Anime.js, mo.js, Rough.js), HeyGen HyperFrames-composities (data-composition-id, window.__timelines), lower-thirds, titelkaarten, social clips en geanimeerde overlays voor OBS. Use when turning HTML/CSS/JS into a rendered video.
+description: Lokale, frame-exacte renderer (Playwright + FFmpeg, virtuele klok) die willekeurige HTML/CSS/JS-animaties - GSAP, Anime.js, mo.js, Rough.js, Three.js, CSS - omzet naar MP4 of transparante MOV/WebM-overlays (OBS, lower-thirds), zonder cloud of account. Gebruik voor het renderen van de studio-sjablonen of een eigen HTML-pagina met window.__seek. Voor echte HyperFrames-composities (init, preview, lint, check, render, registry-blokken) gelden de officiële skills hyperframes en hyperframes-cli. Use to render any HTML animation page to video locally.
 ---
+
+> **Afbakening:** voor HyperFrames-projecten zijn de officiële skills `hyperframes`, `hyperframes-cli`, `hyperframes-registry` en `media-use` leidend. Deze skill is de lokale renderer voor de andere animatiebibliotheken van de studio. HeyGen-clouddiensten, `share`, `publish`, `auth` en betaalde media-generatie: alleen na expliciete toestemming. Zet telemetrie uit met `HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1`.
 
 # HyperFrames Video: HTML → MP4
 
@@ -51,3 +53,24 @@ Renderer-opties: `--width/--height` of `--aspect 16:9|9:16|1:1|4:5`, `--4k` (sca
 | Eigen Chrome gebruiken | `CHROMIUM_PATH=/pad/naar/chrome` (HyperFrames CLI: `HYPERFRAMES_BROWSER_PATH`) |
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- FFmpeg met libass
+- Playwright + Chromium (`~/.claude/studio`, via install.sh)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/hyperframes-video/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Zet `HYPERFRAMES_NO_TELEMETRY=1` en `DO_NOT_TRACK=1`. Sla de 'usage note'/`hyperframes events` over tenzij de gebruiker instemt. HeyGen-cloud, `share`/`publish`/`auth` en betaalde mediageneratie alleen met expliciete toestemming. `hyperframes init` altijd met `--skip-skills` (installeert anders skills in ~/.claude/skills).
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- CLI-versie vastpinnen (`npx hyperframes@<versie>`); officiële skills bijwerken via `skill-manager update hyperframes`.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- github.com/heygen-com/hyperframes
+- officiële skills `hyperframes`, `hyperframes-cli`, `hyperframes-registry`

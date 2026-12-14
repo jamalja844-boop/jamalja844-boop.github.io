@@ -1,7 +1,9 @@
 ---
 name: remotion-video
-description: Programmeerbare React-video's met Remotion - reclamefilms, intro's, outro's, logo-reveals, data-gedreven en template-video's, ondertitels (ook Arabisch/RTL) en composities in 16:9, 9:16 en 1:1 van 15 seconden tot 15 minuten, Full HD en 4K. Gebruik wanneer een video als herbruikbaar React-component/template moet worden gebouwd of met wisselende data (props) in serie moet worden gerenderd. Use for Remotion / React video work.
+description: Kant-en-klare Remotion-sjablonen van deze studio - fotoreclamefilm in 16:9, 9:16 en 1:1 (Ken Burns, overgangen, CTA, voice-over, muziek met ducking, ondertitels incl. Arabisch/RTL) en een logo-reveal, duur 5-900 s, Full HD/4K. Gebruik wanneer een studio-sjabloon met props snel gevuld en gerenderd moet worden. Voor algemene Remotion-kennis (nieuw project, best practices, render-opties, captions, licentie) gelden de officiële remotion-* skills. Use for the ready-made Remotion promo/logo templates.
 ---
+
+> **Afbakening:** de officiële Remotion-skills (`remotion-best-practices`, `remotion-create`, `remotion-render`, `remotion-captions`, `remotion-license` …) zijn leidend voor Remotion-kennis. Deze skill levert alleen de geteste studio-sjablonen en de koppeling met `creative-director`/QC.
 
 # Remotion Video
 
@@ -42,3 +44,25 @@ Ondertitels: `whisperx-subtitles` → `transcribe.py vo.wav --formats json` → 
 - Trage render: `--concurrency=50%`, of eerst een lagere `--scale=0.5` om te testen.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- FFmpeg met libass
+- Chromium (Remotion downloadt Chrome Headless Shell of gebruikt `--browser-executable`)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/remotion-video/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Remotion heeft een **eigen licentie**: bedrijven met meer dan 3 medewerkers hebben een company license nodig — meld dit aan de gebruiker vóór commercieel gebruik (skill `remotion-license`). Renderen gebeurt lokaal; Remotion Lambda/Cloud Run (betaald, upload naar AWS/GCP) alleen na toestemming.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- npm-pakketten `remotion` en `@remotion/*` altijd op exact dezelfde versie houden (`npx remotion upgrade`, of officiële skill `remotion-upgrade`).
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- remotion.dev/docs
+- remotion.dev/license
+- officiële skills `remotion-best-practices` e.a. (github.com/remotion-dev/skills)

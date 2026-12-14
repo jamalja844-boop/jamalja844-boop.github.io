@@ -35,3 +35,25 @@ In een Vite/Next-project: importeer `gsap`, `gsap/ScrollTrigger` en `three` als 
 - Witte flits bij 3D: canvas `alpha: true` en de achtergrond in CSS.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- Playwright + Chromium (`~/.claude/studio`, via install.sh)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/website-animator/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Geen scripts van derden (CDN) zonder SRI; respecteer `prefers-reduced-motion` altijd.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- Versies van gsap/three per project vastpinnen; `scripts/check-motion.mjs` na elke update.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- gsap.com/docs/v3/Plugins/ScrollTrigger
+- threejs.org/docs
+- web.dev/articles/cls
+- developer.mozilla.org/docs/Web/CSS/@media/prefers-reduced-motion

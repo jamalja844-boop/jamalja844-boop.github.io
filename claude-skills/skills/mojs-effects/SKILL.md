@@ -30,3 +30,24 @@ Overlay over een video: `ffmpeg -i video.mp4 -i fx-overlay.mov -filter_complex "
 - Effect niet zichtbaar in de render: gebruik `__seek` met `setProgress` (de interne tweener volgt de virtuele klok niet altijd).
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- FFmpeg met libass
+- Playwright + Chromium (`~/.claude/studio`, via install.sh)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/mojs-effects/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- mo.js is MIT; effecten alleen lokaal renderen.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- @mojs/core wordt weinig bijgewerkt; controleer compatibiliteit met nieuwe browsers via de test.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- mojs.github.io
+- github.com/mojs/mojs

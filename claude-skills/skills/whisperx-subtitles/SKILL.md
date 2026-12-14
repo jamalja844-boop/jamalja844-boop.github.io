@@ -49,3 +49,26 @@ Gebruik geen externe vertaal-API zonder toestemming van de gebruiker.
 - `geen spraak gevonden`: controleer het audiospoor (`studio.py probe`) of verlaag de VAD-gevoeligheid door eerst `voiceclean` te draaien.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- faster-whisper in `~/.claude/studio/.venv` (install.sh); WhisperX optioneel (PyTorch)
+- FFmpeg met libass
+- Noto Sans + Noto Naskh Arabic
+- hunspell nl/en/ar/pl/tr (optioneel)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/whisperx-subtitles/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Transcriptie gebeurt lokaal; alleen modellen worden van Hugging Face gedownload. `HF_TOKEN` (sprekerherkenning) alleen als omgevingsvariabele. Opnames van anderen alleen met toestemming verwerken.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- Modellen staan in `~/.cache/huggingface`; updates via `skill-manager check-updates` (faster-whisper/whisperx).
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- github.com/SYSTRAN/faster-whisper
+- github.com/m-bain/whisperX
+- huggingface.co/Systran

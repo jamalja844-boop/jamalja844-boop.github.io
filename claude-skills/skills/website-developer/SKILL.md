@@ -40,3 +40,27 @@ Scaffold dan met `npx create-next-app@latest --ts --tailwind --eslint --app` en 
 - Audit: `Playwright niet gevonden`: run het installatiescript, of `npm i -D playwright axe-core && npx playwright install chromium`.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- Playwright + Chromium (`~/.claude/studio`, via install.sh)
+- axe-core (studio)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/website-developer/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Geen geheimen in de client (audit scant erop); `.env*` in `.gitignore`; CSP; formulieren met server-side validatie. Publiceren/deployen alleen na expliciete toestemming.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- `npm outdated` per project; studio-pakketten via `skill-manager`. `npm audit` vóór oplevering.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- vite.dev
+- nextjs.org/docs
+- tailwindcss.com/docs
+- developer.mozilla.org/docs/Web/HTTP/CSP
+- owasp.org/www-project-top-ten

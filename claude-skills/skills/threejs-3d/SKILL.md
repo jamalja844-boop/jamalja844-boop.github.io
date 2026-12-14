@@ -35,3 +35,26 @@ Voor websites: zie `website-animator` (`templates/product-viewer`) en de hero in
 - Een SVG met alleen strokes extrudeert niets: zet de strokes eerst om naar paden (Inkscape: Path > Stroke to Path).
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- FFmpeg met libass
+- Playwright + Chromium (`~/.claude/studio`, via install.sh)
+- GPU optioneel (anders SwiftShader-software-rendering)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/threejs-3d/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- 3D-modellen, HDRI's en texturen alleen met passende licentie (CC0/CC-BY met naamsvermelding); geen merkmodellen zonder toestemming.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- three is vastgepind; lees bij updates de migratiegids (github.com/mrdoob/three.js/wiki/Migration-Guide).
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- threejs.org/docs
+- threejs.org/examples
+- khronos.org/gltf

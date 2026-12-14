@@ -34,7 +34,18 @@ Stel vast (en vraag alleen wat echt ontbreekt):
 | Talking head / podcast opschonen | auto-editor | whisperx-subtitles, ffmpeg-studio `voiceclean`/`mix` |
 | Ondertitels (meertalig) | whisperx-subtitles | srt_tools (vertalen), ffmpeg-studio `burnsubs` |
 | Livestream-loop | ffmpeg-studio `loop --hours` + `export --preset live-loop` | |
-| Website | website-designer → website-developer → website-animator | threejs-3d, gsap-motion |
+| Website | website-builder (designer → component-library → developer → animator → ui-review) | threejs-3d, gsap-motion |
+| App-ontwerp (mobiel/PWA) | app-designer | unslop-anything, ui-review |
+| Ontwerp-/UI-review, "minder AI-achtig" | ui-review | officiële unslop-anything (`review`, `treat`, `style`) |
+| Social-versies + veilige zones | social-video | ffmpeg-studio `export --platform` |
+| Bedrijfsreclame met script/storyboard | commercial-video | video-studio, motion-designer |
+| Bestaande opname monteren | video-editor | auto-editor, subtitle-generator |
+| Remotion-specifiek (Studio, render, captions, licentie) | officiële `remotion-best-practices` en `remotion-*` | remotion-video (sjabloon) |
+| HyperFrames-compositie, registry-blokken, HeyGen-media | officiële `hyperframes`, `hyperframes-registry`, `media-use` (betaalde media alleen met toestemming) | hyperframes-video (lokale renderer) |
+| Omgeving/skills controleren of bijwerken | system-check, skill-manager | |
+
+Ingangen voor de gebruiker: `/video-studio`, `/video-editor`, `/motion-designer`, `/3d-animation`, `/subtitle-generator`, `/social-video`,
+`/commercial-video`, `/website-builder`, `/app-designer`, `/ui-review`, `/skill-manager`, `/system-check`. Deze workflow-skills volgen dezelfde regels als hieronder.
 
 ## 4. Produceren
 - Schrijf een brief: `templates/brief.example.json` (video). Voor websites: `website-designer/templates/design-brief.md`.
@@ -52,3 +63,21 @@ Stel vast (en vraag alleen wat echt ontbreekt):
 - API-sleutels alleen via omgevingsvariabelen of de secret-store; nooit in briefs, code of rapporten.
 
 Zie `README.md`, `templates/` en `tests/test.sh`.
+
+## Installatievereisten
+- alle studio-skills; controle met skill `system-check`
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/creative-director/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Lokaal werken; betaalde/generatieve diensten, uploads en publiceren alleen na expliciete toestemming. `manifest.json` noteert `published: false`.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- Routering bijwerken als er skills bijkomen; `skill-manager list` toont wat geïnstalleerd is.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- officiële skills `hyperframes`, `remotion-best-practices`, `unslop-anything`

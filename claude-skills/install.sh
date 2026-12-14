@@ -7,6 +7,8 @@
 #   ./install.sh --system-deps   ook systeempakketten installeren (ffmpeg, espeak-ng, hunspell, fonts, pango/cairo) via brew/apt
 #   ./install.sh --dest DIR      andere skills-map (standaard ~/.claude/skills; projectgebonden: .claude/skills)
 #   ./install.sh --dry-run       laat alleen zien wat er zou gebeuren
+#   ./install.sh --official      ook de officiële skills (Unslop Anything, HyperFrames, Remotion) op de vastgepinde,
+#                                gecontroleerde versie installeren; per groep eerst review + bevestiging (tenzij --yes)
 #
 # Veiligheid:
 #   - Bestaande skills worden NOOIT zonder back-up en toestemming overschreven (back-up: ~/.claude/skills-backup/<tijd>/).
@@ -18,7 +20,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEST="$HOME/.claude/skills"
 STUDIO="${STUDIO_HOME:-$HOME/.claude/studio}"
-YES=0; SKILLS_ONLY=0; SYSDEPS=0; DRY=0
+YES=0; SKILLS_ONLY=0; SYSDEPS=0; DRY=0; OFFICIAL=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes|-y) YES=1 ;;
@@ -26,7 +28,8 @@ while [ $# -gt 0 ]; do
     --system-deps) SYSDEPS=1 ;;
     --dest) DEST="$2"; shift ;;
     --dry-run) DRY=1 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    --official) OFFICIAL=1 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "Onbekende optie: $1" >&2; exit 2 ;;
   esac
   shift
@@ -76,6 +79,20 @@ for src in "$HERE"/skills/*/; do
   say "  ✔ $name"; installed=$((installed+1))
 done
 say "  $installed geïnstalleerd, $skipped overgeslagen, $backed geback-upt"
+
+# ---------------------------------------------------------------- officiële skills (optioneel)
+if [ "$OFFICIAL" = 1 ]; then
+  step "Officiële skills (vastgepind in skill-manager/manifest.json)"
+  MGR="$HERE/skills/skill-manager/scripts/manage.py"
+  export CLAUDE_SKILLS_DIR="$DEST" HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1
+  for g in unslop-anything hyperframes remotion; do
+    python3 "$MGR" install-official "$g" || { say "  ! review van $g mislukt (netwerk?) — overgeslagen"; continue; }
+    if [ "$DRY" = 1 ]; then continue; fi
+    if ask "Officiële skills '$g' installeren (zie review hierboven)?"; then
+      python3 "$MGR" install-official "$g" --confirm || say "  ! installatie van $g mislukt; herstel: python3 $MGR backups / restore"
+    fi
+  done
+fi
 
 [ "$SKILLS_ONLY" = 1 ] && { say; say "Klaar (alleen skills). Gedeelde tools later: ./install.sh"; exit 0; }
 
@@ -139,6 +156,6 @@ else
 fi
 
 step "Klaar"
-say "  Controle:  bash $HERE/doctor.sh"
+say "  Controle:  bash $HERE/doctor.sh   |  skills beheren: python3 $DEST/skill-manager/scripts/manage.py list"
 say "  Testen:    bash $HERE/run-tests.sh            (alle skills, ~10 min)"
-say "  Gebruik in Claude Code: /creative-director, /ffmpeg-studio, /website-developer, ... (zie README.md)"
+say "  Gebruik in Claude Code: /video-studio, /website-builder, /ui-review, /creative-director, ... (zie README.md)"

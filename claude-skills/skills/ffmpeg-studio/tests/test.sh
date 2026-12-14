@@ -27,6 +27,12 @@ has_dur() { awk -v d="$(dur "$1")" -v a="$2" -v b="$3" 'BEGIN{exit !(d>=a && d<=
 need() { command -v "$1" >/dev/null 2>&1; }
 # copy_template <naam> -> kopie in $T/<naam> met npm install (sjabloon zelf blijft onaangeroerd)
 copy_template() { local src="$SKILL/templates/$1" dst="$T/$1"; mkdir -p "$dst"; tar -C "$src" --exclude=node_modules --exclude=out --exclude=output --exclude=dist -cf - . | tar -C "$dst" -xf -; (cd "$dst" && npm install --no-audit --no-fund --loglevel=error); }
+# copy_tpl <skill> <sjabloon> -> kopie van het sjabloon van een andere skill in $T/<sjabloon> met npm install
+copy_tpl() { local src="$SK/$1/templates/$2" dst="$T/$2"; mkdir -p "$dst"; tar -C "$src" --exclude=node_modules --exclude=out --exclude=output --exclude=dist -cf - . | tar -C "$dst" -xf -; (cd "$dst" && npm install --no-audit --no-fund --loglevel=error); }
+# ok_or_warn commando... -> geslaagd bij exitcode 0 of 1 (1 = inhoudelijke QC-meldingen, geen crash)
+# has_skill <naam> -> skill staat naast deze skill of in ~/.claude/skills (officiële skills)
+has_skill() { [ -f "$SK/$1/SKILL.md" ] || [ -f "$HOME/.claude/skills/$1/SKILL.md" ]; }
+ok_or_warn() { "$@"; [ $? -le 1 ]; }
 finish() { echo "Resultaat ffmpeg-studio: $PASS geslaagd, $FAILN mislukt, $SKIP overgeslagen"; [ "$FAILN" -eq 0 ]; }
 echo "▶ Test: ffmpeg-studio"
 need ffmpeg || { echo "  ✘ ffmpeg ontbreekt (vereist)"; exit 1; }
@@ -58,4 +64,13 @@ check "  bestand ≤ 1.1 MB" test "$(stat -c %s "$T/small.mp4" 2>/dev/null || st
 check "thumbnail" "$PY" "$S" thumbnail "$T/promo.mp4" -o "$T/thumb.jpg"
 check "gif" "$PY" "$S" gif "$T/kb.mp4" -o "$T/kb.gif" --width 320
 check "QC ondertitels (CPS, regellengte, spelling)" "$PY" "$Q" --subs "$T/sub.srt" --lang nl
+check "platformpresets tonen" "$PY" "$S" platforms
+check "foto's + eigen videoclip + logo, preset TikTok" "$PY" "$S" slideshow "$F/photo1.jpg" "$T/kb.mp4" "$F/photo2.jpg" -o "$T/mix.mp4" --total 8 --platform tiktok --res 720 --logo "$F/logo.png"
+check "  resolutie 720x1280 (9:16)" test "$(size "$T/mix.mp4")" = "720x1280"
+check "logo-watermerk los" "$PY" "$S" logo "$T/kb.mp4" --logo "$F/logo.png" --pos br -o "$T/logo.mp4"
+check "trim 0.5-2.5 s" "$PY" "$S" trim "$T/kb.mp4" --start 0.5 --end 2.5 -o "$T/trim.mp4"
+check "  duur ≈ 2 s" has_dur "$T/trim.mp4" 1.9 2.1
+check "lokale preview (480p)" "$PY" "$S" preview "$T/promo.mp4" -o "$T/prev.mp4"
+check "export LinkedIn-preset (1:1)" "$PY" "$S" export "$T/kb.mp4" --platform linkedin --res 720 -o "$T/li.mp4"
+check "  resolutie 720x720" test "$(size "$T/li.mp4")" = "720x720"
 finish

@@ -28,3 +28,24 @@ node ~/.claude/skills/hyperframes-video/scripts/render-html.mjs --input index.ht
 - Paden tekenen tegelijk: `delay` loopt niet op. Kijk naar de `delay += dur * 0.35`-logica.
 
 Zie `README.md` en `tests/test.sh`.
+
+## Installatievereisten
+- Node.js ≥ 20 + npm
+- FFmpeg met libass
+- Playwright + Chromium (`~/.claude/studio`, via install.sh)
+- Controle: `bash ~/.claude/skills/system-check/scripts/check.sh --short`
+
+## Testprocedure
+`bash ~/.claude/skills/roughjs-animation/tests/test.sh` (schrijft alleen naar een tijdelijke map; exitcode 0 = geslaagd). Alles tegelijk: `python3 ~/.claude/skills/skill-manager/scripts/manage.py test --all`.
+
+## Beveiliging
+- Alles lokaal; handgeschreven fonts alleen met licentie die embedden toestaat.
+- API-sleutels alleen via omgevingsvariabelen of `.env` (rechten 600), nooit in code, briefs of commits. Niets publiceren zonder toestemming.
+
+## Onderhoud & updates
+- roughjs is vastgepind in het sjabloon; update via `npm i -E roughjs@<versie>`.
+- Nieuwe versies zien: `python3 ~/.claude/skills/skill-manager/scripts/manage.py check-updates` (bijwerken alleen na toestemming).
+
+## Officiële documentatie
+- roughjs.com
+- github.com/rough-stuff/rough
