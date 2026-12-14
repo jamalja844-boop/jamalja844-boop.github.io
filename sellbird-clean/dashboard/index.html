@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Clean Sales Dashboard · Sellbird</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<style>
+:root{
+  --navy:#0d2436;--navy-2:#16344b;--teal:#0f7f8a;--teal-2:#e3f3f4;--gold:#b8933e;--gold-2:#f7efdc;
+  --bg:#f4f6f8;--card:#fff;--line:#e3e8ee;--text:#14212c;--muted:#65758a;--green:#1f8a5b;--green-2:#e2f4ec;
+  --red:#c2413b;--red-2:#fbe9e8;--amber:#b7791f;--amber-2:#fdf3e1;--blue:#2d6cdf;--blue-2:#e7effd;
+  --r:14px;--shadow:0 1px 2px rgba(13,36,54,.05),0 8px 24px -12px rgba(13,36,54,.12);
+  font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--teal)}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+aside.side{background:var(--navy);color:#cfdbe5;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:10px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--teal),#21a3a8);display:grid;place-items:center;color:#fff;font-weight:800;letter-spacing:-.5px}
+.brand b{color:#fff;font-size:15px;display:block}.brand small{color:#8fa6b8;font-size:12px}
+#nav button{all:unset;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;color:#cfdbe5;font-weight:500;transition:background .15s,color .15s}
+#nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+#nav button[aria-current="page"]{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 3px 0 0 var(--gold)}
+#nav button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#nav svg{width:18px;height:18px;flex:none;opacity:.9}
+.navcount{margin-left:auto;background:var(--gold);color:var(--navy);font-size:11px;font-weight:700;border-radius:20px;padding:1px 8px}
+.aside-foot{margin-top:auto;font-size:12px;color:#8fa6b8;padding:12px 8px;border-top:1px solid rgba(255,255,255,.08)}
+main{padding:26px 32px 48px;min-width:0}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+h1{font-size:24px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--muted);margin-top:4px}
+.banner{display:flex;gap:10px;align-items:center;background:var(--amber-2);border:1px solid #f0d9a8;color:#7a5310;padding:10px 14px;border-radius:12px;margin-bottom:20px;font-size:13px}
+.banner b{color:#5e3f08}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+.card h3{margin:0 0 12px;font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi .label{color:var(--muted);font-size:12px;font-weight:550;text-transform:uppercase;letter-spacing:.04em}
+.kpi .val{font-size:28px;font-weight:750;margin-top:6px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kpi .hint{color:var(--muted);font-size:12px;margin-top:2px}
+.kpi.accent{background:linear-gradient(160deg,var(--navy),var(--navy-2));color:#fff;border:0}
+.kpi.accent .label,.kpi.accent .hint{color:#9fb6c8}
+.two{grid-template-columns:1.4fr 1fr;align-items:start}.three{grid-template-columns:repeat(3,1fr)}
+.bar-row{display:grid;grid-template-columns:150px 1fr 44px;gap:10px;align-items:center;margin:8px 0;font-size:13px}
+.bar{height:10px;background:#eef2f5;border-radius:10px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:10px;background:var(--teal);transition:width .6s ease}
+.bar-row .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.funnel .bar>i{background:linear-gradient(90deg,var(--teal),#2bb3b9)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:550;transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{background:#f7f9fb;border-color:#cfd8e1}.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}.btn.primary:hover{background:#0c6f79}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.danger{color:var(--red);border-color:#f0c9c6}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.btn svg{width:16px;height:16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:550}
+.input,select.input{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;min-width:150px;color:var(--text);font-weight:400}
+.input:focus{outline:2px solid var(--teal-2);border-color:var(--teal)}
+.search{min-width:260px}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfc;position:sticky;top:0;cursor:pointer;white-space:nowrap;user-select:none}
+th:first-child{border-top-left-radius:12px}th:last-child{border-top-right-radius:12px}
+td{padding:12px;border-bottom:1px solid #eef1f4;vertical-align:middle}
+tbody tr{cursor:pointer;transition:background .12s}tbody tr:hover{background:#f8fafb}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;max-height:66vh}
+.co b{display:block}.co small{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:20px;padding:3px 10px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
+.p-nieuw{background:#eef2f6;color:#4b5d70}.p-concept{background:var(--blue-2);color:var(--blue)}.p-verstuurd{background:var(--teal-2);color:var(--teal)}
+.p-geantwoord{background:var(--gold-2);color:#8a6a1f}.p-offerte_aangevraagd{background:#efe6fb;color:#6b3fb5}.p-offerte_verstuurd{background:#fde9f3;color:#b23b7a}
+.p-gewonnen{background:var(--green-2);color:var(--green)}.p-verloren{background:var(--red-2);color:var(--red)}.p-afgemeld{background:#eceff2;color:#6c7a88}
+.mail{font-size:12px}.m-geverifieerd{color:var(--green)}.m-riskant{color:var(--amber)}.m-gok{color:var(--red)}
+.score{display:inline-grid;place-items:center;width:40px;height:26px;border-radius:8px;font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
+.s-hi{background:var(--green-2);color:var(--green)}.s-mid{background:var(--gold-2);color:#8a6a1f}.s-lo{background:#eef2f6;color:#6c7a88}
+.drawer-bg{position:fixed;inset:0;background:rgba(13,36,54,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.drawer{color:var(--text);position:fixed;top:0;right:0;height:100vh;width:min(620px,100%);background:#fff;z-index:21;transform:translateX(100%);transition:transform .25s ease,visibility .25s;visibility:hidden;display:flex;flex-direction:column;box-shadow:-20px 0 40px -20px rgba(13,36,54,.3)}
+.drawer.open{transform:none;visibility:visible}.drawer-bg.open{opacity:1;pointer-events:auto}
+.drawer header{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.drawer header h2{margin:0;font-size:19px}
+.drawer .body{padding:18px 22px;overflow:auto;flex:1}
+.drawer footer{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;background:#fafbfc}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin:10px 0 16px}
+.facts div{font-size:13px}.facts span{display:block;color:var(--muted);font-size:12px}
+.checks{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px}
+.checks li{display:flex;gap:8px;align-items:center;font-size:13px}
+.ok{color:var(--green);font-weight:700}.no{color:#a7b3bf;font-weight:700}
+.section-t{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:650;margin:18px 0 8px}
+textarea.input{width:100%;min-height:270px;resize:vertical;line-height:1.55;font-family:inherit}
+.reason{background:var(--teal-2);color:#0b5e66;border-radius:10px;padding:10px 12px;font-size:13px}
+.reason li{margin:2px 0}
+.reply{background:var(--gold-2);border-left:3px solid var(--gold);padding:10px 12px;border-radius:8px;font-size:13px}
+.kanban{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:14px;overflow-x:auto;padding-bottom:6px}
+.col{background:#eef2f5;border-radius:var(--r);padding:12px;min-height:300px;transition:background .15s}
+.col.drag{background:var(--teal-2)}
+.col h4{margin:2px 4px 10px;font-size:13px;display:flex;justify-content:space-between}
+.col h4 small{color:var(--muted);font-weight:500}
+.kcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.kcard:active{cursor:grabbing}.kcard b{display:block;font-size:13px}.kcard small{color:var(--muted)}
+.kcard .val{margin-top:8px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.kcard q{display:block;margin-top:6px;font-size:12px;color:#5b6b7c;quotes:"“" "”"}
+.outbox-item{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #eef1f4}
+.outbox-item:last-child{border:0}
+.outbox-item .subj{font-weight:650}.outbox-item .meta{color:var(--muted);font-size:12px}
+.status-tag{font-size:12px;font-weight:650;border-radius:8px;padding:3px 8px}
+.st-ok{background:var(--green-2);color:var(--green)}.st-no{background:var(--red-2);color:var(--red)}
+.integr{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.integr .card p{color:var(--muted);margin:6px 0 12px}
+code,.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:#f1f4f7;border-radius:6px;padding:2px 6px}
+pre.code{display:block;padding:10px 12px;white-space:pre-wrap;margin:8px 0}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px}
+.b-ready{background:var(--gold-2);color:#8a6a1f}.b-on{background:var(--green-2);color:var(--green)}
+.empty{color:var(--muted);text-align:center;padding:40px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:all .25s;z-index:40;font-weight:550}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.view{display:none;animation:fade .25s ease}.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.mobile-nav{display:none}
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr}}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}aside.side{display:none}main{padding:16px 14px 90px}
+  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--navy);z-index:15;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+  .mobile-#nav button{all:unset;color:#cfdbe5;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 6px;border-radius:8px}
+  .mobile-nav button[aria-current="page"]{color:#fff;background:rgba(255,255,255,.1)}
+  .mobile-nav svg{width:20px;height:20px}
+  .kpis{grid-template-columns:repeat(2,1fr)}.three,.integr{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:110px 1fr 36px}.search{min-width:0;width:100%}
+  .hide-m{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Hoofdmenu">
+    <div class="brand"><div class="logo" aria-hidden="true">C</div><div><b>Clean Sales</b><small>Sellbird · Zeist</small></div></div>
+    <nav id="nav"></nav>
+    <div class="aside-foot">Clean Schoonmaakbedrijf B.V.<br>Laan van Vollenhove 2081, Zeist<br>030-2378037</div>
+  </aside>
+  <main>
+    <div class="banner" role="status"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+      <span><b>Testmodus</b> · alle bedrijven en personen zijn fictief (<code>.example</code>-domeinen). Verzenden staat op pauze; goedkeuren verstuurt niets.</span></div>
+    <div id="views"></div>
+  </main>
+</div>
+<nav class="mobile-nav" id="mnav" aria-label="Menu"></nav>
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle"></aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="demo-data.js"></script>
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const euro = n => new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR",maximumFractionDigits:0}).format(n||0);
+const pct = (a,b) => b ? Math.round(a/b*100) : 0;
+const dt = s => s ? new Date(s).toLocaleDateString("nl-NL",{day:"numeric",month:"short"}) : "—";
+const toast = msg => { const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2400); };
+
+const FASES = {
+  nieuw:"Nieuw gevonden", concept:"Concept klaar", verstuurd:"Verstuurd", geantwoord:"Geantwoord",
+  offerte_aangevraagd:"Offerte aangevraagd", offerte_verstuurd:"Offerte verstuurd", gewonnen:"Gewonnen",
+  verloren:"Verloren", afgemeld:"Afgemeld"
+};
+const ICONS = {
+  overzicht:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  leads:'<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/>',
+  outbox:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+  pipeline:'<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/>',
+  stats:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>',
+  instellingen:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
+};
+const VIEWS = [
+  ["overzicht","Overzicht"],["leads","Leads"],["outbox","Outbox"],["pipeline","Reacties & offertes"],
+  ["stats","Statistieken"],["instellingen","Instellingen"]
+];
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
+
+/* ---------- state (localStorage, alleen in deze browser) ---------- */
+const KEY = "clean-sellbird-demo-v1";
+const SRC = window.CLEAN_DEMO || {leads:[],dubbelingen:[],ruw_aantal:0};
+let S = load();
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.leads) return s; } catch(e){}
+  return { leads: structuredClone(SRC.leads), outbox:{}, log:[], filters:{q:"",segment:"",plaats:"",fase:"",min:0}, sort:["score",-1], view:"overzicht" };
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function log(msg){ S.log.unshift({t:new Date().toISOString(), msg}); S.log = S.log.slice(0,40); }
+
+/* ---------- navigation ---------- */
+function renderNav(){
+  const pending = S.leads.filter(l => l.fase==="concept" && !S.outbox[l.id]).length;
+  const items = VIEWS.map(([k,l]) => `<button data-v="${k}" ${S.view===k?'aria-current="page"':""}>${icon(k)}<span>${l}</span>${k==="outbox"&&pending?`<span class="navcount">${pending}</span>`:""}</button>`);
+  $("#nav").innerHTML = items.join("");
+  $("#mnav").innerHTML = VIEWS.slice(0,5).map(([k,l]) => `<button data-v="${k}" ${S.view===k?'aria-current="page"':""}>${icon(k)}<span>${l.split(" ")[0]}</span></button>`).join("");
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b){ S.view=b.dataset.v; save(); render(); window.scrollTo({top:0}); } });
+
+/* ---------- metrics ---------- */
+const reached = f => ["verstuurd","geantwoord","offerte_aangevraagd","offerte_verstuurd","gewonnen","verloren","afgemeld"].includes(f);
+const replied = f => ["geantwoord","offerte_aangevraagd","offerte_verstuurd","gewonnen","verloren","afgemeld"].includes(f);
+const quoteStage = f => ["offerte_aangevraagd","offerte_verstuurd","gewonnen","verloren"].includes(f);
+function metrics(list = S.leads){
+  const m = { total:list.length, concept:list.filter(l=>l.fase==="concept").length,
+    sent:list.filter(l=>reached(l.fase)).length, replied:list.filter(l=>replied(l.fase)).length,
+    quotes:list.filter(l=>quoteStage(l.fase)).length, won:list.filter(l=>l.fase==="gewonnen") };
+  m.wonValue = m.won.reduce((a,l)=>a+(+l.waarde_per_maand||0),0);
+  m.openValue = list.filter(l=>["offerte_aangevraagd","offerte_verstuurd"].includes(l.fase)).reduce((a,l)=>a+(+l.waarde_per_maand||0),0);
+  return m;
+}
+const bars = (rows, max) => rows.map(([k,n]) => `<div class="bar-row"><span>${esc(k)}</span><div class="bar"><i style="width:${max?Math.max(2,n/max*100):0}%"></i></div><span class="n">${n}</span></div>`).join("");
+const countBy = (list, f) => Object.entries(list.reduce((a,l)=>(a[f(l)]=(a[f(l)]||0)+1,a),{})).sort((a,b)=>b[1]-a[1]);
+
+/* ---------- views ---------- */
+function vOverzicht(){
+  const m = metrics();
+  const funnel = [["Gevonden",m.total],["Benaderd",m.sent],["Gereageerd",m.replied],["Offerte",m.quotes],["Gewonnen",m.won.length]];
+  const seg = countBy(S.leads,l=>l.segment), city = countBy(S.leads,l=>l.plaats);
+  const top = [...S.leads].filter(l=>["nieuw","concept"].includes(l.fase)).sort((a,b)=>b.score-a.score).slice(0,5);
+  return `
+  <div class="top"><div><h1>${(h=>h<12?"Goedemorgen":h<18?"Goedemiddag":"Goedenavond")(new Date().getHours())}</h1><div class="sub">Dit is de stand van uw zakelijke acquisitie vandaag.</div></div>
+    <div class="toolbar"><button class="btn" data-v="outbox">${icon("outbox")} ${m.concept} concepten beoordelen</button><button class="btn primary" data-export="xlsx">Exporteer naar Excel</button></div></div>
+  <div class="grid kpis">
+    <div class="card kpi accent"><div class="label">Unieke leads</div><div class="val">${m.total}</div><div class="hint">${SRC.ruw_aantal} gevonden · ${SRC.dubbelingen.length} dubbel</div></div>
+    <div class="card kpi"><div class="label">Wacht op u</div><div class="val">${m.concept}</div><div class="hint">conceptmails</div></div>
+    <div class="card kpi"><div class="label">Benaderd</div><div class="val">${m.sent}</div><div class="hint">e-mails verstuurd</div></div>
+    <div class="card kpi"><div class="label">Reactie</div><div class="val">${pct(m.replied,m.sent)}%</div><div class="hint">${m.replied} reacties</div></div>
+    <div class="card kpi"><div class="label">Offertes open</div><div class="val">${euro(m.openValue)}</div><div class="hint">per maand</div></div>
+    <div class="card kpi"><div class="label">Gewonnen</div><div class="val">${euro(m.wonValue)}</div><div class="hint">${m.won.length} klant(en) · p/m</div></div>
+  </div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card funnel"><h3>Van gevonden naar klant <small class="sub">conversie ${pct(m.won.length,m.total)}%</small></h3>${bars(funnel, m.total)}</div>
+    <div class="card"><h3>Beste kansen <button class="btn sm ghost" data-v="leads">Alle leads →</button></h3>
+      ${top.map(l=>`<div class="outbox-item" data-open="${l.id}" style="cursor:pointer"><div><div class="subj">${esc(l.naam)}</div><div class="meta">${esc(l.segment)} · ${esc(l.plaats)}</div></div>${scoreTag(l.score)}</div>`).join("") || '<div class="empty">Geen nieuwe leads</div>'}</div>
+  </div>
+  <div class="grid three" style="margin-top:16px">
+    <div class="card"><h3>Leads per doelgroep</h3>${bars(seg, seg[0]?.[1])}</div>
+    <div class="card"><h3>Leads per werkgebied</h3>${bars(city, city[0]?.[1])}</div>
+    <div class="card"><h3>Ontdubbeld <span class="badge b-on">${SRC.dubbelingen.length} verwijderd</span></h3>
+      ${SRC.dubbelingen.map(d=>`<div class="outbox-item"><div><div class="subj" style="font-weight:550">${esc(d.naam)}</div><div class="meta">${esc(d.reden)}</div></div></div>`).join("")}</div>
+  </div>`;
+}
+const scoreTag = s => `<span class="score ${s>=75?"s-hi":s>=55?"s-mid":"s-lo"}" title="Passendheid ${s}/100">${s}</span>`;
+const fasePill = f => `<span class="pill p-${f}">${FASES[f]||f}</span>`;
+
+function filtered(){
+  const f = S.filters, q = f.q.trim().toLowerCase();
+  let list = S.leads.filter(l =>
+    (!q || [l.naam,l.plaats,l.segment,l.contact.voornaam,l.contact.achternaam,l.contact.email].join(" ").toLowerCase().includes(q)) &&
+    (!f.segment || l.segment===f.segment) && (!f.plaats || l.plaats===f.plaats) && (!f.fase || l.fase===f.fase) && l.score >= (+f.min||0));
+  const [k,dir] = S.sort;
+  const val = l => k==="contact" ? l.contact.achternaam : k==="email" ? l.contact.email_status : l[k];
+  return list.sort((a,b) => (val(a)>val(b)?1:val(a)<val(b)?-1:0)*dir);
+}
+const opts = (arr, sel) => arr.map(v=>`<option value="${esc(v)}" ${v===sel?"selected":""}>${esc(FASES[v]||v)}</option>`).join("");
+function vLeads(){
+  const f = S.filters, list = filtered();
+  const segs=[...new Set(S.leads.map(l=>l.segment))].sort(), cities=[...new Set(S.leads.map(l=>l.plaats))].sort();
+  const col = (k,l,cls="") => `<th data-sort="${k}" class="${cls}" aria-sort="${S.sort[0]===k?(S.sort[1]>0?"ascending":"descending"):"none"}">${l}${S.sort[0]===k?(S.sort[1]>0?" ↑":" ↓"):""}</th>`;
+  return `
+  <div class="top"><div><h1>Leads</h1><div class="sub">${list.length} van ${S.leads.length} bedrijven · ontdubbeld en beoordeeld op passendheid</div></div>
+    <div class="toolbar"><button class="btn" data-export="csv">CSV</button><button class="btn primary" data-export="xlsx">Excel</button>
+      <label class="btn" title="Importeer een CSV uit 'sellbird export' of 'sellbird companies'">Importeer CSV<input type="file" accept=".csv,text/csv" id="csvIn" hidden></label></div></div>
+  <div class="toolbar">
+    <input class="input search" id="fq" type="search" placeholder="Zoek op bedrijf, plaats of contactpersoon" value="${esc(f.q)}" aria-label="Zoeken">
+    <select class="input" id="fseg" aria-label="Doelgroep"><option value="">Alle doelgroepen</option>${opts(segs,f.segment)}</select>
+    <select class="input" id="fcity" aria-label="Werkgebied"><option value="">Alle plaatsen</option>${opts(cities,f.plaats)}</select>
+    <select class="input" id="ffase" aria-label="Fase"><option value="">Alle fases</option>${opts(Object.keys(FASES),f.fase)}</select>
+    <select class="input" id="fmin" aria-label="Minimale score"><option value="0">Elke score</option>${[50,60,75].map(n=>`<option value="${n}" ${+f.min===n?"selected":""}>Score ${n}+</option>`).join("")}</select>
+    <button class="btn ghost" id="freset">Wissen</button>
+  </div>
+  <div class="tablewrap"><table><thead><tr>${col("naam","Bedrijf")}${col("segment","Doelgroep","hide-m")}${col("contact","Contactpersoon","hide-m")}${col("email","E-mail","hide-m")}${col("score","Score")}${col("fase","Fase")}</tr></thead>
+  <tbody>${list.map(l=>`<tr data-open="${l.id}" tabindex="0"><td class="co"><b>${esc(l.naam)}</b><small>${esc(l.plaats)} · ${esc(l.bron)}</small></td><td class="hide-m">${esc(l.segment)}</td>
+    <td class="hide-m co"><b style="font-weight:550">${esc(l.contact.voornaam)} ${esc(l.contact.achternaam)}</b><small>${esc(l.contact.functie)}</small></td>
+    <td class="hide-m mail m-${l.contact.email_status}">● ${esc(l.contact.email_status)}</td><td>${scoreTag(l.score)}</td><td>${fasePill(l.fase)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty">Geen leads met deze filters</td></tr>`}</tbody></table></div>`;
+}
+function vOutbox(){
+  const list = S.leads.filter(l=>l.fase==="concept").sort((a,b)=>b.score-a.score);
+  const open = list.filter(l=>!S.outbox[l.id]);
+  return `<div class="top"><div><h1>Outbox</h1><div class="sub">Conceptmails geschreven door Claude/Codex. Niets wordt verstuurd zonder uw goedkeuring.</div></div>
+  <div class="toolbar"><span class="badge b-ready">${open.length} wachten op u</span></div></div>
+  <div class="card">${list.map(l=>{ const st=S.outbox[l.id];
+    return `<div class="outbox-item"><div data-open="${l.id}" style="cursor:pointer"><div class="subj">${esc(l.concept.onderwerp)}</div><div class="meta">Aan ${esc(l.contact.voornaam)} ${esc(l.contact.achternaam)} · ${esc(l.naam)} · ${l.concept.woorden} woorden · e-mail ${esc(l.contact.email_status)}</div></div>
+    <div class="toolbar" style="margin:0">${st?`<span class="status-tag ${st==="goedgekeurd"?"st-ok":"st-no"}">${st==="goedgekeurd"?"Goedgekeurd · wacht op verzending":"Afgewezen"}</span><button class="btn sm ghost" data-undo="${l.id}">Ongedaan</button>`
+    :`<button class="btn sm" data-open="${l.id}">Bekijken</button><button class="btn sm danger" data-reject="${l.id}">Afwijzen</button><button class="btn sm primary" data-approve="${l.id}" ${l.contact.email_status==="gok"?'disabled title="Adres niet geverifieerd: Sellbird verstuurt nooit naar een gok"':""}>Goedkeuren</button>`}</div></div>`}).join("") || '<div class="empty">Geen concepten</div>'}</div>`;
+}
+const PIPE = ["geantwoord","offerte_aangevraagd","offerte_verstuurd","gewonnen","verloren"];
+function vPipeline(){
+  return `<div class="top"><div><h1>Reacties & offertes</h1><div class="sub">Sleep een kaart naar een andere kolom om de fase bij te werken.</div></div>
+    <div class="toolbar"><button class="btn" data-export="xlsx-pipe">Exporteer offertes</button></div></div>
+  <div class="kanban">${PIPE.map(f=>{ const list=S.leads.filter(l=>l.fase===f); const sum=list.reduce((a,l)=>a+(+l.waarde_per_maand||0),0);
+    return `<div class="col" data-drop="${f}"><h4>${FASES[f]} <small>${list.length} · ${euro(sum)}</small></h4>${list.map(l=>`<div class="kcard" draggable="true" data-drag="${l.id}" data-open="${l.id}"><b>${esc(l.naam)}</b><small>${esc(l.segment)} · ${esc(l.plaats)}</small>${l.reactie?`<q>${esc(l.reactie.tekst)}</q>`:""}<div class="val">${l.waarde_per_maand?euro(l.waarde_per_maand)+" p/m":"Bedrag nog niet bekend"}</div></div>`).join("")}</div>`}).join("")}</div>
+  <div class="card" style="margin-top:16px"><h3>Offerteaanvragen via website</h3><p class="sub" style="margin:0">Sellbird leest formuliermails van uw website (instelling <code>inbound.form_senders</code>) en zet elke aanvraag hier, met een conceptantwoord dat op uw goedkeuring wacht.</p></div>`;
+}
+function vStats(){
+  const segs=[...new Set(S.leads.map(l=>l.segment))];
+  const rows = segs.map(s=>{const L=S.leads.filter(l=>l.segment===s), m=metrics(L); return {s, n:L.length, sent:m.sent, rr:pct(m.replied,m.sent), q:m.quotes, w:m.won.length, v:m.wonValue}}).sort((a,b)=>b.rr-a.rr);
+  // weekly chart: leads gevonden vs benaderd (laatste 6 weken)
+  const now = new Date(SRC.gegenereerd_op||Date.now()), weeks=[...Array(6)].map((_,i)=>5-i);
+  const wk = d => Math.floor((now - new Date(d))/(7*864e5));
+  const found = weeks.map(w=>S.leads.filter(l=>wk(l.gevonden_op)===w).length), sent = weeks.map(w=>S.leads.filter(l=>l.verstuurd_op&&wk(l.verstuurd_op)===w).length);
+  const max = Math.max(1,...found,...sent), W=560,H=200,pad=28, bw=(W-pad*2)/6;
+  const y = v => H-pad-(v/max)*(H-pad*2);
+  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Leads gevonden en benaderd per week">
+    ${[0,.5,1].map(t=>`<line x1="${pad}" x2="${W-pad}" y1="${y(max*t)}" y2="${y(max*t)}" stroke="#e8edf2"/><text x="4" y="${y(max*t)+4}" font-size="10" fill="#8796a5">${Math.round(max*t)}</text>`).join("")}
+    ${weeks.map((w,i)=>`<rect x="${pad+i*bw+bw*.18}" y="${y(found[i])}" width="${bw*.3}" height="${H-pad-y(found[i])}" rx="4" fill="#0f7f8a"><title>${found[i]} gevonden</title></rect>
+      <rect x="${pad+i*bw+bw*.52}" y="${y(sent[i])}" width="${bw*.3}" height="${H-pad-y(sent[i])}" rx="4" fill="#b8933e"><title>${sent[i]} benaderd</title></rect>
+      <text x="${pad+i*bw+bw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="#65758a">${w===0?"deze week":w+" wk geleden"}</text>`).join("")}</svg>`;
+  const m = metrics();
+  return `<div class="top"><div><h1>Statistieken & conversies</h1><div class="sub">Hoe goed elke stap en elke doelgroep presteert.</div></div><div class="toolbar"><button class="btn primary" data-export="xlsx-stats">Exporteer rapport</button></div></div>
+  <div class="grid kpis">
+    <div class="card kpi"><div class="label">Gevonden → benaderd</div><div class="val">${pct(m.sent,m.total)}%</div></div>
+    <div class="card kpi"><div class="label">Benaderd → reactie</div><div class="val">${pct(m.replied,m.sent)}%</div></div>
+    <div class="card kpi"><div class="label">Reactie → offerte</div><div class="val">${pct(m.quotes,m.replied)}%</div></div>
+    <div class="card kpi"><div class="label">Offerte → klant</div><div class="val">${pct(m.won.length,m.quotes)}%</div></div>
+    <div class="card kpi"><div class="label">Afgemeld</div><div class="val">${S.leads.filter(l=>l.fase==="afgemeld").length}</div><div class="hint">direct gestopt</div></div>
+    <div class="card kpi accent"><div class="label">Omzet gewonnen</div><div class="val">${euro(m.wonValue*12)}</div><div class="hint">per jaar</div></div>
+  </div>
+  <div class="grid two" style="margin-top:16px">
+    <div class="card chart"><h3>Activiteit per week</h3>${svg}<div class="legend"><span><i style="background:#0f7f8a"></i>Gevonden</span><span><i style="background:#b8933e"></i>Benaderd</span></div></div>
+    <div class="card"><h3>Status van alle leads</h3>${bars(Object.keys(FASES).map(f=>[FASES[f],S.leads.filter(l=>l.fase===f).length]), S.leads.length)}</div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Per doelgroep</h3><div class="tablewrap" style="max-height:none"><table><thead><tr><th>Doelgroep</th><th>Leads</th><th>Benaderd</th><th>Reactie %</th><th>Offertes</th><th>Gewonnen</th><th>Waarde p/m</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr style="cursor:default"><td><b>${esc(r.s)}</b></td><td>${r.n}</td><td>${r.sent}</td><td>${r.rr}%</td><td>${r.q}</td><td>${r.w}</td><td>${euro(r.v)}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+function vInstellingen(){
+  return `<div class="top"><div><h1>Instellingen & koppelingen</h1><div class="sub">Voorbereid voor Gmail en Outlook. Inloggegevens staan nooit in dit dashboard.</div></div></div>
+  <div class="integr">
+    <div class="card"><h3>Gmail / Google Workspace <span class="badge b-ready">Voorbereid</span></h3><p>Verzenden en reacties lezen via OAuth (geen wachtwoord opgeslagen).</p>
+      <pre class="code">1. Google Cloud → Gmail API aan → OAuth-client (Desktop)
+2. Client-ID en secret in .env (GMAIL_CLIENT_ID/SECRET)
+3. sellbird gmail auth</pre></div>
+    <div class="card"><h3>Outlook / Microsoft 365 <span class="badge b-ready">Voorbereid</span></h3><p>Exchange Online via OAuth-app-registratie in Entra ID.</p>
+      <pre class="code">1. entra.microsoft.com → App registrations → New
+2. M365_CLIENT_ID en M365_TENANT_ID in .env
+3. channels.email.provider: microsoft
+4. sellbird microsoft auth &amp;&amp; sellbird microsoft test</pre></div>
+    <div class="card"><h3>AI: Claude Code <span class="badge b-on">Standaard</span></h3><p>Denkt via uw Claude Pro/Max-abonnement. Geen API-sleutel, geen kosten per woord.</p><pre class="code">claude login
+sellbird connect claude</pre></div>
+    <div class="card"><h3>AI: Codex (ChatGPT) <span class="badge b-ready">Alternatief</span></h3><p>Denkt via uw ChatGPT-abonnement (macOS/Linux, Codex CLI 0.159.3).</p><pre class="code">npm i -g @openai/codex@0.159.3 &amp;&amp; codex login
+./install.sh --brain codex
+sellbird connect codex</pre></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Beveiliging & privacy</h3><ul class="checks">
+    <li><span class="ok">✓</span> Sleutels alleen in <code>.env</code> met rechten 600 (niet in Git, niet in dit dashboard)</li>
+    <li><span class="ok">✓</span> Elke e-mail wacht op goedkeuring (<code>require_approval: true</code>)</li>
+    <li><span class="ok">✓</span> Afmeldingen in het Nederlands worden direct gehonoreerd (“afmelden”, “geen interesse”, “nee bedankt”)</li>
+    <li><span class="ok">✓</span> Dashboard draait lokaal op 127.0.0.1 met een privé-inloglink</li>
+    <li><span class="ok">✓</span> Alleen zakelijke, openbare bronnen (OpenStreetMap, bedrijfswebsites)</li>
+    <li><span class="no">○</span> Optioneel: Precleared-check (NL) per ontvanger vóór de eerste mail</li></ul>
+    <button class="btn danger" id="resetDemo">Testdata herstellen</button></div>
+  <div class="card" style="margin-top:16px"><h3>Recente acties in dit dashboard</h3>${S.log.length?S.log.map(a=>`<div class="outbox-item"><div><div class="subj" style="font-weight:500">${esc(a.msg)}</div><div class="meta">${new Date(a.t).toLocaleString("nl-NL")}</div></div></div>`).join(""):'<div class="empty">Nog geen acties</div>'}</div>`;
+}
+const RENDER = {overzicht:vOverzicht, leads:vLeads, outbox:vOutbox, pipeline:vPipeline, stats:vStats, instellingen:vInstellingen};
+function render(){
+  renderNav();
+  $("#views").innerHTML = `<section class="view active" aria-label="${esc(VIEWS.find(v=>v[0]===S.view)[1])}">${RENDER[S.view]()}</section>`;
+  document.title = VIEWS.find(v=>v[0]===S.view)[1] + " · Clean Sales Dashboard";
+  bindView();
+}
+
+/* ---------- interactions ---------- */
+function bindView(){
+  const upd = (k,v) => { S.filters[k]=v; save(); const pos=$("#fq")?.selectionStart; render(); if(k==="q"){const i=$("#fq"); i.focus(); i.setSelectionRange(pos,pos);} };
+  $("#fq")?.addEventListener("input", e=>upd("q",e.target.value));
+  $("#fseg")?.addEventListener("change", e=>upd("segment",e.target.value));
+  $("#fcity")?.addEventListener("change", e=>upd("plaats",e.target.value));
+  $("#ffase")?.addEventListener("change", e=>upd("fase",e.target.value));
+  $("#fmin")?.addEventListener("change", e=>upd("min",e.target.value));
+  $("#freset")?.addEventListener("click", ()=>{ S.filters={q:"",segment:"",plaats:"",fase:"",min:0}; save(); render(); });
+  $("#csvIn")?.addEventListener("change", importCsv);
+  $("#resetDemo")?.addEventListener("click", ()=>{ if(confirm("Alle wijzigingen in dit dashboard terugzetten naar de testdata?")){ localStorage.removeItem(KEY); S=load(); render(); toast("Testdata hersteld"); }});
+  document.querySelectorAll("th[data-sort]").forEach(th=>th.addEventListener("click",()=>{ const k=th.dataset.sort; S.sort=[k, S.sort[0]===k?-S.sort[1]:(k==="score"?-1:1)]; save(); render(); }));
+  document.querySelectorAll("[data-drag]").forEach(c=>c.addEventListener("dragstart",e=>e.dataTransfer.setData("text/plain",c.dataset.drag)));
+  document.querySelectorAll("[data-drop]").forEach(col=>{
+    col.addEventListener("dragover",e=>{e.preventDefault();col.classList.add("drag")});
+    col.addEventListener("dragleave",()=>col.classList.remove("drag"));
+    col.addEventListener("drop",e=>{e.preventDefault(); setFase(e.dataTransfer.getData("text/plain"), col.dataset.drop);});
+  });
+}
+function setFase(id, fase){
+  const l = S.leads.find(x=>x.id===id); if(!l || l.fase===fase) return render();
+  l.fase = fase; log(`${l.naam}: fase → ${FASES[fase]}`); save(); render(); toast(`${l.naam} → ${FASES[fase]}`);
+}
+document.addEventListener("click", e=>{
+  const a = e.target.closest("[data-approve]"), r = e.target.closest("[data-reject]"), u = e.target.closest("[data-undo]"), x = e.target.closest("[data-export]"), o = e.target.closest("[data-open]");
+  if (a){ e.stopPropagation(); S.outbox[a.dataset.approve]="goedgekeurd"; log(`Goedgekeurd: ${lead(a.dataset.approve).naam}`); save(); render(); closeDrawer(); toast("Goedgekeurd · Sellbird verstuurt binnen het verzendvenster"); return; }
+  if (r){ e.stopPropagation(); S.outbox[r.dataset.reject]="afgewezen"; log(`Afgewezen: ${lead(r.dataset.reject).naam}`); save(); render(); closeDrawer(); toast("Afgewezen"); return; }
+  if (u){ e.stopPropagation(); delete S.outbox[u.dataset.undo]; save(); render(); return; }
+  if (x){ e.stopPropagation(); doExport(x.dataset.export); return; }
+  if (o && !e.target.closest(".drawer")) openDrawer(o.dataset.open);
+});
+document.addEventListener("keydown", e=>{ if(e.key==="Escape") closeDrawer(); if(e.key==="Enter" && e.target.matches("tr[data-open]")) openDrawer(e.target.dataset.open); });
+const lead = id => S.leads.find(l=>l.id===id);
+
+/* ---------- drawer ---------- */
+function openDrawer(id){
+  const l = lead(id); if(!l) return;
+  const a = l.analyse || {}, chk = (v,t) => `<li><span class="${v?"ok":"no"}">${v?"✓":"○"}</span>${t}</li>`;
+  $("#drawer").innerHTML = `<header><div><h2 id="dTitle">${esc(l.naam)}</h2><div class="sub">${esc(l.segment)} · ${esc(l.adres||l.plaats)}</div><div style="margin-top:8px;display:flex;gap:8px;align-items:center">${fasePill(l.fase)} ${scoreTag(l.score)}</div></div><button class="btn ghost" id="dClose" aria-label="Sluiten">✕</button></header>
+  <div class="body">
+    <div class="facts"><div><span>Contactpersoon</span>${esc(l.contact.voornaam)} ${esc(l.contact.achternaam)}</div><div><span>Functie</span>${esc(l.contact.functie)}</div>
+      <div><span>E-mail</span>${esc(l.contact.email)} <small class="m-${l.contact.email_status}">(${esc(l.contact.email_status)})</small></div><div><span>Telefoon</span>${esc(l.telefoon)}</div>
+      <div><span>Website</span>${esc(l.website||"—")}</div><div><span>Bron</span>${esc(l.bron)} · ${dt(l.gevonden_op)}</div></div>
+    <div class="section-t">Waarom deze lead</div><ul class="reason">${(l.score_redenen||[]).map(r=>`<li>${esc(r)}</li>`).join("")||"<li>Past binnen doelgroep en werkgebied</li>"}</ul>
+    <div class="section-t">Websiteanalyse</div><ul class="checks">
+      ${chk(a.contactformulier,"Contactformulier aanwezig")}${chk(a.vacature_facilitair,"Vacature facilitair / huismeester")}${chk(a.noemt_hygiene,"Hygiëne belangrijk in deze sector")}
+      ${chk(a.nieuwe_locatie_of_verbouwing,"Nieuwe locatie of verbouwing")}${chk(a.aantal_vestigingen>1,`${a.aantal_vestigingen||1} vestiging(en)`)}${chk((a.geschatte_m2||0)>=400,`Geschat vloeroppervlak ± ${a.geschatte_m2||"?"} m²`)}</ul>
+    ${l.reactie?`<div class="section-t">Reactie (${dt(l.reactie.ontvangen_op)})</div><div class="reply">${esc(l.reactie.tekst)}</div>`:""}
+    <div class="section-t">Conceptmail</div>
+    <input class="input" id="dSubj" style="width:100%;margin-bottom:8px" value="${esc(l.concept.onderwerp)}" aria-label="Onderwerp">
+    <textarea class="input" id="dBody" aria-label="E-mailtekst">${esc(l.concept.tekst)}</textarea>
+    <div class="section-t">Fase en offerte</div>
+    <div class="toolbar"><select class="input" id="dFase" aria-label="Fase">${opts(Object.keys(FASES),l.fase)}</select>
+      <input class="input" id="dVal" type="number" min="0" step="50" value="${+l.waarde_per_maand||0}" aria-label="Offertewaarde per maand" style="width:150px"><span class="sub">€ per maand</span></div>
+  </div>
+  <footer><button class="btn" id="dSave">Opslaan</button>${l.fase==="concept"&&!S.outbox[l.id]?`<button class="btn danger" data-reject="${l.id}">Afwijzen</button><button class="btn primary" data-approve="${l.id}" ${l.contact.email_status==="gok"?"disabled":""}>Goedkeuren</button>`:""}</footer>`;
+  $("#drawer").classList.add("open"); $("#drawerBg").classList.add("open");
+  $("#dClose").onclick = closeDrawer; $("#dClose").focus();
+  $("#dSave").onclick = () => { l.concept.onderwerp=$("#dSubj").value; l.concept.tekst=$("#dBody").value; l.concept.woorden=l.concept.tekst.split(/\s+/).filter(Boolean).length;
+    l.waarde_per_maand=+$("#dVal").value||0; const nf=$("#dFase").value; if(nf!==l.fase){l.fase=nf; log(`${l.naam}: fase → ${FASES[nf]}`);} log(`Bijgewerkt: ${l.naam}`); save(); render(); closeDrawer(); toast("Opgeslagen"); };
+}
+function closeDrawer(){ $("#drawer").classList.remove("open"); $("#drawerBg").classList.remove("open"); }
+$("#drawerBg").addEventListener("click", closeDrawer);
+
+/* ---------- export: CSV + echte XLSX (zonder externe bibliotheek) ---------- */
+const COLS = [["Bedrijf",l=>l.naam],["Doelgroep",l=>l.segment],["Plaats",l=>l.plaats],["Adres",l=>l.adres],["Telefoon",l=>l.telefoon],["Website",l=>l.website],
+  ["Voornaam",l=>l.contact.voornaam],["Achternaam",l=>l.contact.achternaam],["Functie",l=>l.contact.functie],["E-mail",l=>l.contact.email],["E-mailstatus",l=>l.contact.email_status],
+  ["Score",l=>l.score],["Redenen",l=>(l.score_redenen||[]).join("; ")],["Fase",l=>FASES[l.fase]||l.fase],["Waarde p/m (EUR)",l=>+l.waarde_per_maand||0],["Bron",l=>l.bron],["Gevonden op",l=>(l.gevonden_op||"").slice(0,10)],
+  ["Onderwerp concept",l=>l.concept.onderwerp],["Concepttekst",l=>l.concept.tekst]];
+const safeCell = v => typeof v==="string" && /^[=+\-@\t\r]/.test(v) ? "'"+v : v; // voorkomt formule-injectie in Excel
+function rowsFor(kind){
+  if (kind==="xlsx-pipe") { const L=S.leads.filter(l=>PIPE.includes(l.fase)); return [["Bedrijf","Doelgroep","Plaats","Contact","E-mail","Fase","Waarde p/m (EUR)","Laatste reactie"], ...L.map(l=>[l.naam,l.segment,l.plaats,l.contact.voornaam+" "+l.contact.achternaam,l.contact.email,FASES[l.fase],+l.waarde_per_maand||0,l.reactie?.tekst||""])]; }
+  if (kind==="xlsx-stats") { const segs=[...new Set(S.leads.map(l=>l.segment))]; return [["Doelgroep","Leads","Benaderd","Reacties","Reactie %","Offertes","Gewonnen","Waarde p/m (EUR)"], ...segs.map(s=>{const L=S.leads.filter(l=>l.segment===s),m=metrics(L);return [s,L.length,m.sent,m.replied,pct(m.replied,m.sent),m.quotes,m.won.length,m.wonValue];})]; }
+  const L = S.view==="leads" ? filtered() : S.leads;
+  return [COLS.map(c=>c[0]), ...L.map(l=>COLS.map(c=>c[1](l)))];
+}
+function download(name, blob){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500); }
+function doExport(kind){
+  const rows = rowsFor(kind).map(r=>r.map(safeCell)), stamp = new Date().toISOString().slice(0,10);
+  const base = kind==="xlsx-pipe" ? "offertes" : kind==="xlsx-stats" ? "conversierapport" : "leads";
+  if (kind==="csv"){
+    const csv = rows.map(r=>r.map(v=>{v=String(v??""); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(";")).join("\r\n");
+    download(`clean-${base}-${stamp}.csv`, new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8"}));
+  } else download(`clean-${base}-${stamp}.xlsx`, xlsx(rows, base==="leads"?"Leads":base==="offertes"?"Offertes":"Conversies"));
+  log(`Export: ${base} (${rows.length-1} rijen)`); save(); toast(`${rows.length-1} rijen geëxporteerd`);
+}
+const CRC = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0;} return b=>{let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=t[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0;}; })();
+function zip(files){ // STORE-methode (geen compressie): geldig ZIP-bestand
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const u16=n=>[n&255,(n>>>8)&255], u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  for (const [name,content] of files){
+    const nb=enc.encode(name), data=enc.encode(content), crc=CRC(data);
+    const head=[...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0)];
+    parts.push(new Uint8Array(head), nb, data);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]), nb);
+    off += head.length + nb.length + data.length;
+  }
+  const csize = central.reduce((a,b)=>a+b.length,0);
+  const end = new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(csize),...u32(off),...u16(0)]);
+  return new Blob([...parts,...central,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function xlsx(rows, sheet){
+  const x = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"");
+  const colName = i => { let s=""; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26);} return s; };
+  const widths = rows[0].map((_,c)=>Math.min(60,Math.max(10,...rows.slice(0,200).map(r=>String(r[c]??"").split("\n")[0].length+2))));
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${
+    rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colName(ci)+(ri+1); const st=ri===0?' s="1"':"";
+      return typeof v==="number"&&isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(v??"")}</t></is></c>`;}).join("")}</row>`).join("")
+  }</sheetData><autoFilter ref="A1:${colName(rows[0].length-1)}${rows.length}"/></worksheet>`;
+  return zip([
+    ["[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ["_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(sheet)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${x(sheet)}'!$A$1:$${colName(rows[0].length-1)}$${rows.length}</definedName></definedNames></workbook>`],
+    ["xl/_rels/workbook.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D2436"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ["xl/worksheets/sheet1.xml", sheetXml]
+  ]);
+}
+
+/* ---------- import: CSV uit 'sellbird export' / 'sellbird companies' ---------- */
+function parseCsv(text){
+  const rows=[]; let row=[], cur="", q=false; const sep = (text.split("\n")[0].match(/;/g)||[]).length > (text.split("\n")[0].match(/,/g)||[]).length ? ";" : ",";
+  for (let i=0;i<text.length;i++){ const ch=text[i];
+    if (q){ if(ch==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=ch; }
+    else if (ch==='"') q=true; else if (ch===sep){row.push(cur);cur="";} else if (ch==="\n"){row.push(cur.replace(/\r$/,""));rows.push(row);row=[];cur="";} else cur+=ch; }
+  if (cur||row.length){row.push(cur);rows.push(row);} return rows.filter(r=>r.some(c=>c.trim()));
+}
+function importCsv(e){
+  const f = e.target.files[0]; if(!f) return;
+  if (f.size > 5e6) return toast("Bestand te groot (max 5 MB)");
+  f.text().then(t=>{
+    const rows=parseCsv(t.replace(/^﻿/,"")); if(rows.length<2) return toast("Leeg bestand");
+    const h=rows[0].map(c=>c.trim().toLowerCase().replace(/[\s-]+/g,"_")), g=(r,...k)=>{for(const n of k){const i=h.indexOf(n); if(i>-1&&r[i]) return r[i].trim();} return "";};
+    // Ontdubbelen op domein (website of e-maildomein), e-mailadres en genormaliseerde bedrijfsnaam
+    const nName = n => String(n||"").toLowerCase().replace(/\b(b\.?v\.?|v\.?o\.?f\.?|holding)\b/g,"").replace(/[^a-z0-9]/g,"");
+    const nDom = u => String(u||"").toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").split("/")[0];
+    const keysOf = (naam, web, mail) => ["d:"+(nDom(web)||String(mail||"").split("@")[1]||""), "e:"+String(mail||"").toLowerCase(), "n:"+nName(naam)].filter(k=>k.length>2);
+    const seen=new Set(S.leads.flatMap(l=>keysOf(l.naam,l.website||l.domein,l.contact.email))); let added=0, dup=0;
+    rows.slice(1).forEach((r,i)=>{
+      const naam=g(r,"company","bedrijf","company_name","name"); if(!naam) return;
+      const web=g(r,"website","company_website","url"), mail=g(r,"email"), dom=nDom(web)||mail.split("@")[1]||"";
+      const ks=keysOf(naam,web,mail); if(ks.some(k=>seen.has(k))){dup++;return;} ks.forEach(k=>seen.add(k));
+      S.leads.push({id:"imp-"+Date.now()+"-"+i,naam,segment:g(r,"industry","doelgroep")||"Onbekend",plaats:g(r,"location","city","plaats")||"—",adres:g(r,"address","adres"),telefoon:g(r,"phone","telefoon"),website:web,domein:dom,bron:"Sellbird-export",
+        analyse:{},score:+g(r,"score","fit_score")||50,score_redenen:[g(r,"why","reason","personalization","personalization_notes")].filter(Boolean),
+        contact:{voornaam:g(r,"first_name","voornaam"),achternaam:g(r,"last_name","achternaam"),functie:g(r,"title","functie"),email:g(r,"email"),email_status:({verified:"geverifieerd",risky:"riskant"})[g(r,"email_status").toLowerCase()]||"gok"},
+        fase:"nieuw",gevonden_op:new Date().toISOString(),waarde_per_maand:0,concept:{onderwerp:"",tekst:"",woorden:0}});
+      added++; });
+    log(`CSV geïmporteerd: ${added} nieuw, ${dup} dubbel overgeslagen`); save(); render(); toast(`${added} leads toegevoegd · ${dup} dubbel overgeslagen`);
+  });
+  e.target.value="";
+}
+
+render();
+</script>
+</body>
+</html>

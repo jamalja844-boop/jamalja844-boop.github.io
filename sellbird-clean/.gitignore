@@ -1,0 +1,6 @@
+.env
+*.env
+sellbird.db
+data/
+*.xlsx
+prospects.csv

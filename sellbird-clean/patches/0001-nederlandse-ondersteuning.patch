@@ -1,0 +1,107 @@
+diff --git a/sellbird/agents/handler.py b/sellbird/agents/handler.py
+index d37c411..ecf5edf 100644
+--- a/sellbird/agents/handler.py
++++ b/sellbird/agents/handler.py
+@@ -81,6 +81,30 @@ OPT_OUT_PATTERNS = (
+     "never contact",
+     "delete my info",
+     "delete my data",
++    # Dutch (Clean Schoonmaakbedrijf B.V.)
++    "afmelden",
++    "uitschrijven",
++    "schrijf mij uit",
++    "schrijf me uit",
++    "verwijder mij",
++    "verwijder me",
++    "haal mij van",
++    "haal me van",
++    "niet meer mailen",
++    "niet meer e-mailen",
++    "geen e-mails meer",
++    "geen e-mail meer",
++    "geen mails meer",
++    "geen mail meer",
++    "stop met mailen",
++    "neem geen contact",
++    "geen interesse",
++    "niet geïnteresseerd",
++    "niet geinteresseerd",
++    "nee bedankt",
++    "nee, bedankt",
++    "nee dank u",
++    "nee, dank u",
+ )
+ # "No thanks" (what cold email's footer asks for) as a phrase: not "no
+ # Thanksgiving", "Bruno / Thanks," or "yes or no, thanks".
+@@ -96,6 +120,8 @@ BARE_OPT_OUTS = {"stop", "unsubscribe", "remove", "remove me", "opt out",
+                  "non merci", "arret", "arreter", "desabonner", "desabonnement",
+                  "desabonnez-moi", "desinscrire", "desinscription", "desinscrivez-moi",
+                  "retirer", "retirez-moi",
++                 # Dutch
++                 "afmelden", "uitschrijven", "nee bedankt", "nee, bedankt",
+                  "הסר", "הסירו", "הסירי", "תסיר", "תסירו", "להסיר", "הסרה", "להסרה"}
+ # Said around a bare opt-out without changing it ("הסר בבקשה", "הסר, תודה").
+ _BARE_COURTESIES = {"בבקשה", "נא", "תודה", "רבה", "por", "favor", "gracias", "saludos",
+diff --git a/sellbird/collectors/discover.py b/sellbird/collectors/discover.py
+index 05df29c..738fbfd 100644
+--- a/sellbird/collectors/discover.py
++++ b/sellbird/collectors/discover.py
+@@ -1120,6 +1120,20 @@ class OpenStreetMap(DiscoveryProvider):
+         "restaurant": ['amenity=restaurant'],
+         "cafe": ['amenity=cafe'],
+         "coffee": ['amenity=cafe'],
++        # Dutch terms (Clean Schoonmaakbedrijf B.V.: zakelijke schoonmaak)
++        "tandarts": ['amenity=dentist', 'healthcare=dentist'],
++        "huisarts": ['amenity=doctors', 'healthcare=doctor'],
++        "kinderopvang": ['amenity=kindergarten', 'amenity=childcare'],
++        "school": ['amenity=school', 'amenity=college'],
++        "scholen": ['amenity=school', 'amenity=college'],
++        "hotel": ['tourism=hotel'],
++        "horeca": ['amenity=restaurant', 'amenity=cafe', 'amenity=bar'],
++        "vastgoed": ['office=estate_agent', 'office=property_management'],
++        "vve": ['office=property_management'],
++        "bedrijfsverzamel": ['office=coworking', 'amenity=coworking_space'],
++        "logist": ['office=logistics', 'industrial=warehouse', 'shop=wholesale'],
++        "kanto": ['office=company', 'office=it', 'office=consulting',
++                  'office=insurance', 'office=accountant', 'office=lawyer'],
+         # Turkish terms
+         "restoran": ['amenity=restaurant'],
+         "lokanta": ['amenity=restaurant'],
+@@ -1228,7 +1242,9 @@ class OpenStreetMap(DiscoveryProvider):
+                 address=" ".join(x for x in (tags.get("addr:housenumber"),
+                                              tags.get("addr:street")) if x),
+                 location=city or query.location,
+-                category=tags.get("craft") or tags.get("shop") or tags.get("office") or "",
++                category=(tags.get("craft") or tags.get("shop") or tags.get("office")
++                          or tags.get("amenity") or tags.get("healthcare")
++                          or tags.get("tourism") or tags.get("industrial") or ""),
+                 has_website=bool(site),
+                 external_id=f"osm:{el.get('type')}/{el.get('id')}",
+                 source_url=f"https://www.openstreetmap.org/{el.get('type')}/{el.get('id')}",
+diff --git a/sellbird/config.py b/sellbird/config.py
+index d50081b..a91083a 100644
+--- a/sellbird/config.py
++++ b/sellbird/config.py
+@@ -506,6 +506,14 @@ _SAYS_IT_STOPS_IT_RE = re.compile(
+     r"|\bsmetto\s+di\b|\bsmetter[òo]\s+di\b"
+     r"|\bnon\s+(?:ti\s+|vi\s+|le\s+)?interess\w+|\bnon\s+interessat\w+|\bstop\b)",
+     re.IGNORECASE)
++# Dutch (Clean Schoonmaakbedrijf B.V.): "Liever geen e-mail meer? Laat het weten,
++# dan mailen wij u niet opnieuw."
++_SAYS_IT_STOPS_NL_RE = re.compile(
++    r"(?:\bafmeld\w*|\buitschrijv\w*|\bgeen\s+interesse\b|\bnee,?\s+bedankt\b"
++    r"|\bgeen\s+(?:e-?mails?|mails?|berichten)\s+meer\b"
++    r"|\bniet\s+(?:meer|opnieuw|nogmaals)\s+(?:\w+\s+){0,2}?(?:e-?mailen|mailen|benaderen|contacteren)\b"
++    r"|\b(?:e-?mailen|mailen|benaderen|contacteren)\s+(?:\w+\s+){0,2}?niet\s+(?:meer|opnieuw|nogmaals)\b)",
++    re.IGNORECASE)
+ # French, matched with accents removed (see _fold_accents): "Pas intéressé?
+ # Répondez-moi et je ne vous écrirai plus", "Répondez ARRÊT pour vous désabonner".
+ _SAYS_IT_STOPS_FR_RE = re.compile(
+@@ -604,6 +612,7 @@ class ComplianceConfig(BaseModel):
+             )
+         if not (_SAYS_IT_STOPS_RE.search(v) or _SAYS_IT_STOPS_HE_RE.search(v)
+                 or _SAYS_IT_STOPS_ES_RE.search(v) or _SAYS_IT_STOPS_IT_RE.search(v)
++                or _SAYS_IT_STOPS_NL_RE.search(v)
+                 or _SAYS_IT_STOPS_FR_RE.search(folded)):
+             raise ValueError(
+                 "opt_out_line doesn't tell people they can stop these emails. Say so in "

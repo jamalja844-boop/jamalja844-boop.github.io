@@ -1,0 +1,166 @@
+# ============================================================
+# Sellbird-configuratie — Clean Schoonmaakbedrijf B.V.
+# Kopieer naar de Sellbird-map als sellbird.local.yaml (wint van sellbird.yaml).
+# Bevat GEEN wachtwoorden of sleutels: die staan uitsluitend in .env (chmod 600).
+# ============================================================
+
+persona:
+  # LET OP: vul hier de naam in van degene die de e-mails ondertekent.
+  name: "Clean Schoonmaakbedrijf"
+  company: "Clean Schoonmaakbedrijf B.V."
+  role: "Accountmanager zakelijke schoonmaak"
+  # Advies: verstuur koude e-mail vanaf een apart (opgewarmd) domein,
+  # bijvoorbeeld zakelijk@clean-schoonmaak.nl, en niet vanaf het hoofddomein.
+  email: "info@cleanschoonmaakbedrijf.nl"
+  linkedin: ""
+  tone: "Nederlands, zakelijk en persoonlijk, u-vorm, rustig en betrouwbaar, geen verkooppraat"
+
+product:
+  name: "Zakelijke schoonmaak door Clean Schoonmaakbedrijf"
+  description: >-
+    Clean Schoonmaakbedrijf B.V. uit Zeist verzorgt zakelijke schoonmaak voor kantoren,
+    VvE's, zorgpraktijken, scholen, kinderopvang, hotels, horeca, bedrijfsverzamelgebouwen
+    en logistieke bedrijven: dagelijkse en periodieke kantoorschoonmaak, vaste
+    schoonmaakservice volgens rooster, glasbewassing, portiekonderhoud voor VvE's,
+    opleveringsschoonmaak en specialistische reiniging (vloeren, gevels, dieptereiniging).
+    Vaste schoonmakers per locatie, QR-in- en uitklokken en een klantenportaal met kloktijden.
+  pricing: "Offerte op maat na een gratis locatiebezoek; vaste prijs per maand of per beurt"
+  key_benefits:
+    - "Vaste schoonmakers per locatie, dus geen wisselende gezichten in uw pand"
+    - "Aantoonbaar geleverd: medewerkers klokken in en uit met een QR-code op locatie"
+    - "Klantenportaal met kloktijden en direct contact, ma t/m vr 09.00-22.00 uur"
+    - "Eén aanspreekpunt voor schoonmaak, glasbewassing en specialistische reiniging"
+    - "Werkzaam in Zeist, Utrecht, Amersfoort, Amsterdam, Rotterdam, Den Haag en Eindhoven"
+  objection_responses:
+    "te duur": "Begrijpelijk. Na een kort locatiebezoek ziet u precies wat het kost per maand, zonder verplichtingen. Vaak besparen klanten door een slimmer rooster."
+    "we hebben al een schoonmaakbedrijf": "Prima, dan weet u wat goed werkt. Wat zou u nu het liefst anders zien: de kwaliteit, de vaste gezichten of de bereikbaarheid?"
+    "geen interesse": "Helemaal goed, dank voor uw reactie. Ik zal u niet opnieuw mailen."
+    "contract loopt nog": "Dan is dit het moment om rustig te vergelijken. Wanneer loopt uw huidige contract af? Dan neem ik dan contact op."
+  offer:
+    primary: "Schoonmaakcontract op maat (vast rooster per maand of per beurt)"
+    entry: "Een gratis locatiebezoek met een schoonmaakplan en offerte op maat binnen 48 uur"
+    entry_ideas:
+      - "Gratis locatiebezoek met schoonmaakplan en offerte op maat binnen 48 uur"
+      - "Gratis proefschoonmaak van één ruimte (bijv. sanitair of entree)"
+      - "Gratis hygiëne-check voor praktijk of kinderopvang"
+    goal: "book_call"
+    booking_method: "suggest_times"
+    booking_url: "https://www.cleanschoonmaakbedrijf.nl/"
+    meeting_duration: "30 minuten (locatiebezoek)"
+    meeting_owner: "Clean Schoonmaakbedrijf B.V."
+
+icp:
+  industries:
+    - "Kantoren"
+    - "Vastgoedbeheerders"
+    - "VvE-beheerders"
+    - "Tandartspraktijken"
+    - "Huisartsenpraktijken"
+    - "Scholen"
+    - "Kinderopvang"
+    - "Hotels"
+    - "Horecabedrijven"
+    - "Bedrijfsverzamelgebouwen"
+    - "Logistieke bedrijven"
+  company_size: "5-250 medewerkers of minimaal 150 m2 vloeroppervlak"
+  titles:
+    - "Eigenaar"
+    - "Directeur"
+    - "Office manager"
+    - "Facilitair manager"
+    - "Praktijkmanager"
+    - "Vastgoedbeheerder"
+    - "VvE-beheerder"
+    - "Locatiemanager"
+    - "Hotelmanager"
+    - "Operationeel manager"
+  geography:
+    - "Zeist"
+    - "Utrecht"
+    - "Amersfoort"
+    - "Amsterdam"
+    - "Rotterdam"
+    - "Den Haag"
+    - "Eindhoven"
+  hiring_signals:
+    - "facilitair medewerker"
+    - "facility manager"
+    - "office manager"
+    - "schoonmaker"
+    - "huismeester"
+  # lat,lng,straal_km — omliggende gemeenten vallen binnen de straal.
+  geo_coordinates:
+    "Zeist": "52.0907,5.2332,10"
+    "Utrecht": "52.0907,5.1214,12"
+    "Amersfoort": "52.1561,5.3878,12"
+    "Amsterdam": "52.3676,4.9041,12"
+    "Rotterdam": "51.9244,4.4777,12"
+    "Den Haag": "52.0705,4.3007,12"
+    "Eindhoven": "51.4416,5.4697,12"
+  # keyword_variants: alleen nuttig bij betaalde zoekbronnen (DataForSEO/Serper)
+
+channels:
+  email:
+    enabled: true
+    provider: "gmail"            # gmail | microsoft (Outlook/M365) | smtp
+    max_daily_sends: 25          # rustig beginnen; verhoog na warmup
+    require_approval: true       # NIETS gaat de deur uit zonder uw goedkeuring
+    send_to_risky: false
+    min_write_score: 60          # alleen schrijven voor goed passende bedrijven
+    max_bounce_rate: 0.03
+    link_domains: ["cleanschoonmaakbedrijf.nl"]
+    phone_numbers: ["030-2378037", "06-17982220"]
+    warmup:
+      start_date: ""             # YYYY-MM-DD zodra de warmup van de mailbox start
+      min_days: 14
+      start_sends: 5
+      daily_increase: 3
+    send_window:
+      start: "08:30"
+      end: "17:00"
+      weekdays_only: true
+      recipient_timezone: false
+    signature:
+      logo: ""
+      width: 120
+      alt: "Clean Schoonmaakbedrijf B.V."
+      link: "https://www.cleanschoonmaakbedrijf.nl"
+      direction: "auto"
+  linkedin:
+    enabled: false               # LinkedIn-automatisering staat bewust uit
+
+usage:
+  max_daily_claude_percent: 60   # laat ruimte over voor uw eigen werk
+  heartbeat_interval_minutes: 30
+  quiet_hours:
+    start: "21:00"
+    end: "07:30"
+    timezone: "Europe/Amsterdam"
+
+# Abonnement in plaats van betaalde API: Claude Code (Pro/Max) of Codex (ChatGPT).
+# Wisselen naar Codex: provider: codex en model: gpt-5.5 (of: install.sh --brain codex).
+brain:
+  provider: claude
+  model: ""
+  reasoning_effort: ""
+
+writer:
+  email_rules: "skills/email_rules.md"   # dwingt Nederlandstalige, korte e-mails af
+  sequence_length: 3
+  require_tip: true
+  site_facts: true
+
+compliance:
+  postal_address: "Clean Schoonmaakbedrijf B.V., Laan van Vollenhove 2081, 3706 GS Zeist"
+  opt_out_line: "Liever geen e-mail meer van ons? Laat het even weten, dan mailen wij u niet opnieuw."
+  do_not_contact: []             # bestaande klanten en concurrenten (domein of adres)
+  precleared:
+    enabled: false               # gratis compliance-check (deelt adressen met precleared.dev)
+    sender_country: "NL"
+    address_source: "unknown"
+    prospect_country: "NL"
+
+# Offerteaanvragen via het websiteformulier: zet hier het afzenderadres van
+# de formuliermails, zodat Sellbird ze als inbound lead herkent.
+inbound:
+  form_senders: ["info@cleanschoonmaakbedrijf.nl"]
