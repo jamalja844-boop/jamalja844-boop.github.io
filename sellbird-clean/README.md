@@ -16,6 +16,22 @@ ontdubbelt, schrijft Nederlandstalige conceptmails en beheert reacties. Het denk
 | `patches/0001-nederlandse-ondersteuning.patch` | Nederlandse afmeldwoorden + zoekcategorieën (tandarts, huisarts, school, kinderopvang, hotel, VvE, logistiek, kantoren) |
 | `scripts/demo_data.py` / `seed_sellbird.py` | Fictieve testdata (alleen `.example`-domeinen) maken en in Sellbird laden |
 | `dashboard/index.html` | Nederlandstalig dashboard: overzicht, leads, outbox, offertes (kanban), statistieken, export naar Excel/CSV |
+| `windows/` | Windows-programma: launcher (`app.py`), PyInstaller-spec, Inno Setup-installer; gebouwd door `.github/workflows/clean-sales-windows.yml` |
+
+## Windows-programma: Clean Sales.exe (aanbevolen)
+
+Geen terminal of commando's: installeren, dubbelklikken, klaar.
+
+1. Download **CleanSales-Setup.exe**: GitHub → tabblad *Actions* → *Clean Sales Windows-programma* → laatste groene run → *Artifacts* → `CleanSales-Setup`.
+2. Start de installer. Windows SmartScreen kan waarschuwen (het programma is nog niet digitaal ondertekend): kies *Meer informatie* → *Toch uitvoeren*.
+3. Installeer eenmalig **Claude Code voor Windows** en log in met uw Claude-abonnement. Zonder Claude werkt het dashboard wel, maar schrijft de AI geen e-mails.
+4. Open **Clean Sales** via het bureaublad. Het dashboard opent in een eigen venster; Sellbird draait op de achtergrond, alleen op uw eigen pc.
+5. Ga naar *Instellingen* om Gmail/Outlook en een e-mailverificatiedienst te koppelen. Sleutels worden lokaal opgeslagen (`%LOCALAPPDATA%\CleanSales\.env`), nooit online.
+
+Verzenden staat standaard **op pauze** en elke e-mail vraagt uw goedkeuring.
+Uw gegevens staan in `%LOCALAPPDATA%\CleanSales` en blijven bewaard bij verwijderen of bijwerken.
+
+Beperkingen: Codex wordt door Sellbird niet op Windows ondersteund (alleen Claude). NVIDIA-modellen zijn (nog) geen AI-bron in Sellbird.
 
 ## Installeren (eigen Mac of Linux-computer)
 
