@@ -7,7 +7,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from .core import get_setting, log
-from .models import Agent, CostEntry
+from .models import Agent, CostEntry, Integration
 from .security import get_secret
 
 
@@ -77,7 +77,9 @@ def complete(db: Session, agent_key: str, system: str, messages: list[dict], max
             text = "".join(b.get("text", "") for b in d.get("content", []) if b.get("type") == "text")
             tin, tout = d.get("usage", {}).get("input_tokens", 0), d.get("usage", {}).get("output_tokens", 0)
         elif provider == "ollama":
-            r = httpx.post(f"{cfg['ollama_url'].rstrip('/')}/api/chat", timeout=timeout * 2,
+            integ = db.get(Integration, "ollama")
+            url = ((integ.config or {}).get("ollama_url") if integ else None) or cfg["ollama_url"]
+            r = httpx.post(f"{url.rstrip('/')}/api/chat", timeout=timeout * 2,
                            json={"model": model, "stream": False,
                                  "messages": [{"role": "system", "content": system}, *messages]})
             r.raise_for_status()

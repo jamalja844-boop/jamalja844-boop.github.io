@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     dry_run: bool = True
     seed_demo_data: bool = True
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    public_url: str = "http://localhost:3000"  # adres waarop de gebruiker de app opent (voor OAuth-redirects)
     briefing_hour: int = 8
     briefing_minute: int = 0
 

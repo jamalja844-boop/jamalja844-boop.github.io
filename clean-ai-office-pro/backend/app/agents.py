@@ -138,6 +138,20 @@ def h_directie(db, text):
     if _has(text, "taken", "openstaand"):
         tasks = db.query(AgentTask).filter(AgentTask.status.in_(["open", "bezig", "wachtend"])).order_by(AgentTask.created_at.desc()).limit(15).all()
         return "Openstaande taken:\n" + "\n".join(f"- [{BY_KEY.get(t.agent_key, {}).get('name', t.agent_key)}] {t.title} ({t.status})" for t in tasks) if tasks else "Er zijn geen openstaande taken."
+    if _has(text, "vandaag", "open", "deadline", "wat speelt", "agenda"):
+        t = today()
+        tasks = db.query(AgentTask).filter(AgentTask.status.in_(["open", "bezig", "wachtend"])).count()
+        aps = db.query(Approval).filter_by(status="in_afwachting").all()
+        shifts = db.query(Shift).filter(Shift.date == t, Shift.status != "geannuleerd").all()
+        unassigned = [s for s in shifts if s.employee_id is None]
+        due = db.query(Invoice).filter(Invoice.status.in_(["open", "vervallen", "deels_betaald"]), Invoice.due_date <= t).count()
+        lines = [f"Stand van zaken {t:%d-%m-%Y}:",
+                 f"- {len(aps)} actie(s) wachten op uw goedkeuring" + (": " + "; ".join(a.title for a in aps[:5]) if aps else ""),
+                 f"- {tasks} openstaande taak/taken bij de AI-medewerkers",
+                 f"- {len(shifts)} dienst(en) vandaag" + (f", waarvan {len(unassigned)} zonder medewerker ⚠️" if unassigned else ""),
+                 f"- {due} factuur/facturen over de vervaldatum"]
+        lines.append("Vraag 'Geef het managementoverzicht' voor het volledige rapport.")
+        return "\n".join(lines)
     if _has(text, "goedkeur"):
         aps = db.query(Approval).filter_by(status="in_afwachting").all()
         return ("Wachten op uw goedkeuring:\n" + "\n".join(f"- #{a.id} {a.title}" for a in aps)) if aps else "Er wacht niets op goedkeuring."

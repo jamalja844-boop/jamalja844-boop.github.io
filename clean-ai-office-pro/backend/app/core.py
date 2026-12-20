@@ -90,6 +90,8 @@ DEFAULT_SETTINGS: dict[str, dict] = {
         "prijzen": {"openai": {"in": 0.25, "out": 2.0}, "claude": {"in": 3.0, "out": 15.0}, "ollama": {"in": 0, "out": 0}},
     },
     "website": {"url": "https://www.cleanschoonmaakbedrijf.nl"},
+    # Microsoft Entra tenant: "common" (werk- en persoonlijke accounts) of uw tenant-ID/domein
+    "microsoft": {"tenant": "common"},
 }
 
 
@@ -105,7 +107,7 @@ def get_setting(db: Session, key: str) -> dict:
 def put_setting(db: Session, key: str, value: dict) -> dict:
     row = db.get(Setting, key)
     if row:
-        row.value = value
+        row.value = {**(row.value or {}), **value}  # gedeeltelijke updates samenvoegen
     else:
         db.add(Setting(key=key, value=value))
     db.commit()

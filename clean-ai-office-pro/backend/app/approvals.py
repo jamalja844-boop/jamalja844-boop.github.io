@@ -73,6 +73,11 @@ def execute(db: Session, a: Approval) -> dict:
             # AVG: medewerker anonimiseren i.p.v. verwijderen (bewaarplicht loonadministratie)
             obj.name, obj.phone, obj.email, obj.active, obj.lat, obj.lng = f"Oud-medewerker #{obj.id}", None, None, False, None, None
             return {"geanonimiseerd": True}
+        if p["entity"] == "customer" and db.query(Invoice).filter_by(customer_id=obj.id).count():
+            # Fiscale bewaarplicht (7 jaar): klant met facturen niet verwijderen, alleen inactief zetten
+            obj.status = "inactief"
+            return {"verwijderd": False, "inactief": True,
+                    "reden": "Klant heeft facturen (fiscale bewaarplicht 7 jaar); klant is op inactief gezet."}
         if p["entity"] == "location":
             db.query(Shift).filter_by(location_id=obj.id).delete()
         db.delete(obj)

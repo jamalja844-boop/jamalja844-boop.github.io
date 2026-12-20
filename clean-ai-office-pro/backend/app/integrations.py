@@ -362,7 +362,9 @@ def fetch_inbox(db: Session, max_messages: int = 20) -> dict:
             seen.add(m["id"])
             new += 1
     put_setting(db, "verwerkte_mail_ids", {"ids": list(seen)[-2000:]})
-    return {"nieuw": new}
+    live = any(i and i.enabled and i.status == "gekoppeld" for i in (i_g, i_o))
+    return {"nieuw": new, "melding": f"{new} nieuwe e-mail(s) verwerkt" if live else
+            "Geen Gmail of Outlook gekoppeld. Koppel een mailbox bij Koppelingen of voer e-mails handmatig in."}
 
 
 def _gmail_body(payload: dict) -> str:

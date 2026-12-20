@@ -8,3 +8,5 @@ frontend/.next/
 frontend/next-env.d.ts
 *.log
 dist/
+deploy/.env
+*.tsbuildinfo

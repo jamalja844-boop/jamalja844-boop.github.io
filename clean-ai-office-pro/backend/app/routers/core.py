@@ -386,7 +386,7 @@ def test_integration(key: str, _: User = Depends(require_director), db: Session 
 
 @router.get("/integrations/{key}/oauth/start")
 def oauth_start(key: str, request: Request, _: User = Depends(require_director), db: Session = Depends(get_db)):
-    redirect = str(request.base_url).rstrip("/") + "/api/oauth/callback"
+    redirect = settings.public_url.rstrip("/") + "/api/oauth/callback"
     try:
         return {"url": integrations.oauth_start(db, key, redirect)}
     except ValueError as e:
@@ -399,7 +399,7 @@ def oauth_callback(state: str, code: str, db: Session = Depends(get_db)):
         key = integrations.oauth_callback(db, state, code)
     except Exception as e:
         raise HTTPException(400, f"Koppelen mislukt: {e}")
-    return RedirectResponse(f"/koppelingen?gekoppeld={key}")
+    return RedirectResponse(f"{settings.public_url.rstrip('/')}/koppelingen?gekoppeld={key}")
 
 
 @router.post("/integrations/inbox/fetch")

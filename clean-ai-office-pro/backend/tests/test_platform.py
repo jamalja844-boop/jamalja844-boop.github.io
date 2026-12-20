@@ -363,3 +363,30 @@ def test_group_chat_routing(client):
 def test_activity_log(client):
     logs = client.get("/api/logs").json()
     assert any(l["action"] == "goedkeuring_uitgevoerd" for l in logs)
+
+
+def test_director_status_question(client):
+    r = client.post("/api/chat/agent:directie", json={"text": "Wat staat er vandaag open?"}).json()
+    assert "Stand van zaken" in r[0]["content"] and "goedkeuring" in r[0]["content"]
+    r = client.post("/api/chat/agent:directie", json={"text": "Welke taken staan open?"}).json()
+    assert "taken" in r[0]["content"].lower()
+
+
+def test_settings_partial_update_merges(client):
+    client.put("/api/settings/tarieven", json={"uurtarief_standaard": 36.0})
+    client.put("/api/settings/tarieven", json={"toeslag_weekend_pct": 30})
+    t = client.get("/api/settings/tarieven").json()
+    assert t["uurtarief_standaard"] == 36.0 and t["toeslag_weekend_pct"] == 30
+    client.put("/api/settings/tarieven", json={"uurtarief_standaard": 34.5, "toeslag_weekend_pct": 25})
+
+
+def test_customer_with_invoices_is_not_deleted(client, db):
+    from app.models import Customer, Invoice
+    cid = db.query(Invoice).first().customer_id
+    a = client.post("/api/approvals/request-delete", json={"entity": "customer", "entity_id": cid}).json()
+    r = client.post(f"/api/approvals/{a['id']}/decide", json={"approve": True}).json()
+    db.expire_all()
+    c = db.get(Customer, cid)
+    assert c is not None and c.status == "inactief"
+    c.status = "actief"
+    db.commit()
