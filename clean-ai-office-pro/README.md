@@ -72,6 +72,7 @@ De voortgang is live te volgen op het dashboard en onder Offertes → Samenwerki
 - [docs/VPS.md](docs/VPS.md) – optioneel draaien op een eigen server met HTTPS
 - [docs/FACTUREN.md](docs/FACTUREN.md) – facturen maken en versturen, offerte → klant + factuur
 - [docs/MOBIEL.md](docs/MOBIEL.md) – app op uw telefoon: installeren vanuit de browser, Android-APK, Google Play en App Store
+- [docs/AI-KOPPELINGEN.md](docs/AI-KOPPELINGEN.md) – AI met uw eigen abonnement: Codex (ChatGPT), Claude Desktop/Claude Code via MCP, Ollama; CleanAIConnector en installer
 
 ## Techniek
 

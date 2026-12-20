@@ -7,6 +7,7 @@ const STATUS_CLASS: Record<string, string> = {
   bezig: "info", open: "info", concept: "warn", concept_klaar: "info", in_behandeling: "info", nieuw: "info",
   wachtend: "warn", in_afwachting: "warn", wacht_op_goedkeuring: "warn", deels_betaald: "warn", gevraagd: "warn",
   vervallen: "bad", mislukt: "bad", afgewezen: "bad", fout: "bad", spoed: "bad", klacht: "warn", afgemeld: "bad",
+  in_wachtrij: "warn", onderbroken: "bad", online: "ok", offline: "bad",
   verloren: "bad", geannuleerd: "bad", kritiek: "bad", waarschuwing: "warn", hoog: "bad", gegeven: "ok",
 };
 

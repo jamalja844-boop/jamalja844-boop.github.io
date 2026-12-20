@@ -11,3 +11,6 @@ dist/
 deploy/.env
 *.tsbuildinfo
 mobile/node_modules/
+connector/.venv/
+connector/build/
+connector/*.spec

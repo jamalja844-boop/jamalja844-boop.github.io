@@ -224,3 +224,11 @@ input[type=checkbox], input[type=radio] { width: auto; }
 .sidebar { padding-top: max(16px, env(safe-area-inset-top)); }
 body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 .inv-line > button { justify-self: end; }
+
+/* AI-chat */
+.ai-cmd { border-top: 1px solid var(--line); padding: 10px 0; }
+.ai-cmd:first-of-type { border-top: 0; }
+.ai-q { margin: 4px 0; font-style: italic; }
+.ai-a { white-space: pre-wrap; background: var(--bg-2); border-radius: 10px; padding: 8px 10px; margin: 4px 0; font-size: .9rem; }
+.ai-form { flex-wrap: nowrap; align-items: stretch; }
+@media (max-width: 700px) { .ai-form { flex-wrap: wrap; } .ai-form textarea { flex-basis: 100%; } .ai-form .btn { flex: 1; } }

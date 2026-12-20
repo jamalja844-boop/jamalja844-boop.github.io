@@ -9,7 +9,7 @@ from . import scheduler
 from .config import ensure_dirs, settings
 from .core import log
 from .db import Base, SessionLocal, engine
-from .routers import business, core, ops
+from .routers import ai, business, core, ops
 from .seed import init
 
 
@@ -86,3 +86,4 @@ def health():
 app.include_router(core.router)
 app.include_router(ops.router)
 app.include_router(business.router)
+app.include_router(ai.router)

@@ -53,6 +53,10 @@ AGENTS = [
      "description": "Maakt socialmediaberichten voor Facebook en Instagram, SEO-teksten, concurrentieanalyses en een "
                     "maandelijkse contentplanning, altijd met het officiële Clean-logo.",
      "permissions": ["marketing", "algemeen"]},
+    {"key": "facturatie", "name": "Femke", "title": "AI Facturatiemedewerker", "color": "#0F766E", "icon": "receipt",
+     "description": "Maakt conceptfacturen (handmatig, uit goedgekeurde uren of uit geaccepteerde offertes), maakt de "
+                    "PDF met logo en bereidt de factuurmail voor. Definitief versturen gaat altijd via uw goedkeuring.",
+     "permissions": ["facturatie", "financieel:lezen", "offertes", "klanten", "algemeen"]},
     {"key": "debiteuren", "name": "Daan", "title": "AI Debiteurenbeheerder", "color": "#DC2626", "icon": "euro",
      "description": "Controleert openstaande facturen, signaleert verlopen termijnen, maakt betalingsherinneringen en "
                     "verwerkt betalingen uit bankafschriften.",
@@ -68,6 +72,10 @@ AGENTS = [
 ]
 BY_KEY = {a["key"]: a for a in AGENTS}
 ROUTING = [
+    ("facturatie", ["factuur maken", "facturen van deze maand", "facturen van vorige maand", "facturen van de maand", "maak een nieuwe klant", "nieuwe klant aan", "klant aanmaken", "offerte om", "offerte omzetten", "facturen maken", "facturen klaar", "maak factuur", "maak een factuur",
+                    "omzetten naar factuur", "naar een factuur", "om naar factuur", "om naar een factuur", "conceptfactuur", "factureer"]),
+    ("debiteuren", ["openstaande facturen", "openstaande factuur", "betalingsherinnering"]),
+    ("hr", ["uren nog niet", "niet ingeleverd", "uren ingeleverd", "urenregistratie"]),
     ("planner", ["planning", "rooster", "dienst", "ziek", "vervang", "whatsapp", "beschikbaar"]),
     ("hr", ["verlof", "contract", "dossier", "personeel", "werkinstructie", "uren gewerkt"]),
     ("offerte", ["offerte", "prijs", "tarief", "btw", "m2", "m²"]),
@@ -217,7 +225,7 @@ def h_hr(db, text):
     if _has(text, "contract"):
         ex = hr.expiring_contracts(db, 90)
         return ("Aflopende contracten (90 dagen):\n" + "\n".join(f"- {c['name']}: {c['contract_end']} ({c['dagen_resterend']} dagen)" for c in ex)) if ex else "Geen contracten die binnen 90 dagen aflopen."
-    if _has(text, "ontbrek", "urenregistratie", "weekbrief"):
+    if _has(text, "ontbrek", "urenregistratie", "weekbrief", "ingeleverd"):
         s = today() - timedelta(days=14)
         m = hr.missing_timesheets(db, s, today())
         return (f"{len(m)} ontbrekende urenregistratie(s):\n" + "\n".join(f"- {x['name']} {x['date']}" for x in m[:20])) if m else "Alle definitieve diensten van de afgelopen 2 weken hebben een urenregistratie. ✅"
@@ -353,6 +361,24 @@ def h_debiteuren(db, text):
     return None
 
 
+def h_facturatie(db, text):
+    from .services import invoicing
+    if _has(text, "concept"):
+        rows = db.query(Invoice).filter_by(status="concept").order_by(Invoice.id.desc()).limit(20).all()
+        if not rows:
+            return "Er staan geen conceptfacturen klaar."
+        return "Conceptfacturen:\n" + "\n".join(f"- {i.number} {db.get(Customer, i.customer_id).name}: {eur(i.amount_incl)}" for i in rows)
+    if _has(text, "facturen") and _has(text, "maand", "klaar", "maken", "uren"):
+        t = today()
+        y, m = (t.year, t.month) if "deze maand" in text else ((t.replace(day=1) - timedelta(days=1)).year,
+                                                                (t.replace(day=1) - timedelta(days=1)).month)
+        r = invoicing.invoices_from_hours(db, y, m, "facturatie")
+        return (f"Periode {r['periode']}: {len(r['aangemaakt'])} conceptfactuur/-facturen gemaakt, "
+                f"{len(r['overgeslagen'])} overgeslagen (bestond al of geen goedgekeurde uren). "
+                "Versturen gaat via Financieel → Facturen en uw goedkeuring.")
+    return None
+
+
 def h_projectmanager(db, text):
     t = today()
     if _has(text, "winst", "rendement", "marge"):
@@ -385,7 +411,7 @@ def h_it(db, text):
 HANDLERS = {"directie": h_directie, "planner": h_planner, "hr": h_hr, "offerte": h_offerte,
             "klantenservice": h_klantenservice, "administratie": h_administratie, "kwaliteit": h_kwaliteit,
             "sales": h_sales, "marketing": h_marketing, "debiteuren": h_debiteuren,
-            "projectmanager": h_projectmanager, "it": h_it}
+            "projectmanager": h_projectmanager, "it": h_it, "facturatie": h_facturatie}
 
 HELP = {
     "directie": ["'Geef het managementoverzicht'", "'Welke taken staan open?'", "'Wat wacht op goedkeuring?'", "'Geef Pieter de opdracht ...'"],
@@ -398,6 +424,7 @@ HELP = {
     "sales": ["'Toon CRM-pipeline'", "'Aanbestedingen'"],
     "marketing": ["'Maak contentplanning'", "'SEO-tekst voor Utrecht'", "'Instagram bericht'"],
     "debiteuren": ["'Openstaande facturen'", "'Maak herinneringen'"],
+    "facturatie": ["'Maak alle facturen van deze maand klaar'", "'Toon conceptfacturen'"],
     "projectmanager": ["'Winstgevendheid per locatie'", "'Controle contracturen'", "'Toon locaties'"],
     "it": ["'Systeemcontrole'", "'Maak een back-up'", "'Controleer de website'"],
 }

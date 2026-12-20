@@ -89,6 +89,8 @@ DEFAULT_SETTINGS: dict[str, dict] = {
         # Prijzen per 1M tokens in euro (schatting, zelf bij te werken)
         "prijzen": {"openai": {"in": 0.25, "out": 2.0}, "claude": {"in": 3.0, "out": 15.0}, "ollama": {"in": 0, "out": 0}},
     },
+    # AI-koppelingen: per AI-medewerker intern (regelgebaseerd), codex (ChatGPT-abonnement via pc) of ollama (lokaal)
+    "ai_koppelingen": {"standaard_provider": "intern", "agent_providers": {}, "codex_model": "", "ollama_model": ""},
     "website": {"url": "https://www.cleanschoonmaakbedrijf.nl"},
     # Verplichte factuurgegevens (art. 35a Wet OB): zelf invullen in Instellingen > Bedrijfsgegevens
     "bedrijf": {"kvk": "", "btw_nummer": "", "iban": "", "bic": "", "email_facturen": "", "telefoon": "",

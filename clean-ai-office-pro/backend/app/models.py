@@ -566,3 +566,81 @@ class Backup(Base):
     size: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(20), default="ok")
     message: Mapped[str] = mapped_column(Text, default="")
+
+
+# ---------------------------------------------------------------- AI-koppelingen (Codex / Claude via MCP / Ollama)
+
+class AgentToken(Base):
+    """Toegangssleutel voor de lokale AI-connector en de Clean Business MCP Server.
+    Alleen de hash wordt opgeslagen; per sleutel een lijst toegestane functies (MCP-tools)."""
+    __tablename__ = "agent_tokens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(20), default="connector")  # connector
+    prefix: Mapped[str] = mapped_column(String(16))
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True)
+    allowed_tools: Mapped[list] = mapped_column(JSON, default=list)
+    created_by: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class PairingCode(Base):
+    __tablename__ = "pairing_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(128), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str] = mapped_column(String(200), default="")
+
+
+class Connector(Base):
+    """Een gekoppelde pc met CleanAIConnector. Laatste hartslag bepaalt online/offline."""
+    __tablename__ = "connectors"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_id: Mapped[int] = mapped_column(ForeignKey("agent_tokens.id"), unique=True)
+    hostname: Mapped[str] = mapped_column(String(200), default="")
+    os: Mapped[str] = mapped_column(String(100), default="")
+    version: Mapped[str] = mapped_column(String(40), default="")
+    detection: Mapped[dict] = mapped_column(JSON, default=dict)  # wat is geïnstalleerd / ingelogd
+    providers: Mapped[list] = mapped_column(JSON, default=list)  # providers die deze pc kan uitvoeren
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AiCommand(Base):
+    """Opdracht uit de AI-chat (web of telefoon). Blijft in de wachtrij tot een connector hem oppakt."""
+    __tablename__ = "ai_commands"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(String(80), unique=True)
+    text: Mapped[str] = mapped_column(Text)
+    agent_key: Mapped[str] = mapped_column(String(40), default="directie")
+    provider: Mapped[str] = mapped_column(String(20), default="intern")  # intern|codex|ollama
+    model: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="in_wachtrij")
+    # in_wachtrij|bezig|gereed|mislukt|onderbroken|geannuleerd
+    connector_id: Mapped[int | None] = mapped_column(ForeignKey("connectors.id"), nullable=True)
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    result: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tool_calls: Mapped[list] = mapped_column(JSON, default=list)
+    source: Mapped[str] = mapped_column(String(20), default="web")  # web|mobiel|spraak
+    created_by: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ConnectorAction(Base):
+    """Knop in het dashboard (bijv. 'Verbinden met Codex') die de connector op de pc uitvoert."""
+    __tablename__ = "connector_actions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    connector_id: Mapped[int] = mapped_column(ForeignKey("connectors.id"))
+    action: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(20), default="in_wachtrij")  # in_wachtrij|bezig|gereed|mislukt
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_by: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

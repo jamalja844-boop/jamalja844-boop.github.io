@@ -55,7 +55,7 @@ def test_knowledge_scoping(client):
 # ------------------------------------------------------------------ dashboard & klanten
 def test_dashboard_and_agents(client):
     d = client.get("/api/dashboard").json()
-    assert len(d["agents"]) == 12
+    assert len(d["agents"]) == 13
     assert {a["status"] for a in d["agents"]} <= {"beschikbaar", "bezig", "wachtend", "gereed"}
     assert d["kpi"]["klanten"] >= 8
 

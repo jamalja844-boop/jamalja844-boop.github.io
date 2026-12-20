@@ -4,9 +4,9 @@ name: Clean Office – tests
 on:
   push:
     branches: [main]
-    paths: ["clean-ai-office-pro/backend/**", "clean-ai-office-pro/frontend/**", ".github/workflows/clean-office-ci.yml"]
+    paths: ["clean-ai-office-pro/backend/**", "clean-ai-office-pro/frontend/**", "clean-ai-office-pro/connector/**", ".github/workflows/clean-office-ci.yml"]
   pull_request:
-    paths: ["clean-ai-office-pro/backend/**", "clean-ai-office-pro/frontend/**", ".github/workflows/clean-office-ci.yml"]
+    paths: ["clean-ai-office-pro/backend/**", "clean-ai-office-pro/frontend/**", "clean-ai-office-pro/connector/**", ".github/workflows/clean-office-ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -39,6 +39,23 @@ jobs:
       - run: pytest -q
         env:
           TEST_DATABASE_URL: postgresql+psycopg://cleanoffice:cleanoffice@localhost:5432/cleanoffice_test
+
+  connector:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clean-ai-office-pro/connector
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install . pytest
+      - run: pytest -q tests
+      - name: MCP-handshake (stdio)
+        run: |
+          printf '#!/bin/sh\nexec python -m cleanbusiness "$@"\n' > /tmp/cbc && chmod +x /tmp/cbc
+          python tests/smoke_exe.py /tmp/cbc
 
   frontend:
     runs-on: ubuntu-latest

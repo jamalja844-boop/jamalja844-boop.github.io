@@ -7,6 +7,7 @@ import { ToastProvider } from "./ui";
 const NAV: [string, [string, string, string, string?][]][] = [
   ["Kantoor", [
     ["/", "🏢", "Digitaal kantoor"],
+    ["/ai", "🤖", "AI-chat"],
     ["/groepschat", "💬", "Groepschat"],
     ["/goedkeuringen", "✅", "Goedkeuringscentrum", "approvals"],
     ["/meldingen", "🔔", "Meldingen", "notifications"],
@@ -31,6 +32,7 @@ const NAV: [string, [string, string, string, string?][]][] = [
     ["/documenten", "🗂️", "Documenten"],
   ]],
   ["Beheer", [
+    ["/ai-instellingen", "🧠", "AI-koppelingen"],
     ["/koppelingen", "🔌", "Koppelingen"],
     ["/systeem", "🖥️", "Systeem & logboek"],
     ["/instellingen", "⚙️", "Instellingen"],
@@ -95,7 +97,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               <div className="group">{group}</div>
               {items.map(([href, icon, label, count]) => {
                 const n = count ? counts[count as keyof typeof counts] : 0;
-                const active = href === "/" ? path === "/" : path?.startsWith(href);
+                const active = href === "/" ? path === "/" : path === href || !!path?.startsWith(href + "/");
                 return (
                   <a key={href} href={href} className={active ? "active" : ""}>
                     <span>{icon}</span>{label}

@@ -1,7 +1,8 @@
-# Eerlijk statusoverzicht (versie 1.1)
+# Eerlijk statusoverzicht (versie 1.2)
 
-Getest op 20-12-2026 met fictieve gegevens: 45 geautomatiseerde backendtests op PostgreSQL (alle
-geslaagd), alle 21 schermen in een echte browser geopend zonder fouten, en de kernstromen
+Getest op 20-12-2026 met fictieve gegevens: 54 geautomatiseerde backendtests op PostgreSQL en 6
+connectortests (alle geslaagd), een echte MCP-client tegen de Clean Business MCP Server, een volledige
+AI-opdracht via de wachtrij met een lokaal Ollama-model, alle 23 schermen in een echte browser geopend zonder fouten, en de kernstromen
 (ziekmelding → vervanging → goedkeuring, e-mail → 7-staps offerteworkflow, chat met de agenten,
 factuur maken → goedkeuren → versturen, offerte geaccepteerd → klant + factuur)
 via de webinterface doorlopen.
@@ -37,6 +38,11 @@ via de webinterface doorlopen.
 - IT: systeemcontrole, back-ups (pg_dump), websitecontrole, geplande taken
 - Kosten per agent (registratie; € 0 zolang er geen AI-provider is gekoppeld)
 - Alle externe acties worden gesimuleerd en gelogd (DRY_RUN)
+- **AI-koppelingen (versie 1.2), zie [AI-KOPPELINGEN.md](AI-KOPPELINGEN.md):** AI-chat (typen of
+  spreken) met wachtrij en "AI tijdelijk offline", Clean Business MCP Server (21 functies, rechten per
+  functie/medewerker/gebruiker in de backend), CleanAIConnector met koppelcode, Ollama volledig
+  automatisch getest. Werkt zonder OpenAI- of Anthropic-API-sleutel
+- 13e AI-medewerker: Facturatiemedewerker (Femke)
 
 ## Werkt met internet (geen sleutel nodig)
 
@@ -55,7 +61,10 @@ via de webinterface doorlopen.
 | WhatsApp-berichten | Meta WhatsApp Cloud API-token + phone number ID; voor berichten buiten het 24-uursvenster een goedgekeurde template (nog niet ingebouwd) |
 | Website-teksten plaatsen | WordPress-applicatiewachtwoord |
 | Social media publiceren | Metricool-abonnement met API; **endpoints niet geverifieerd** |
-| Vrije gesprekken, vertalen, betere teksten | OpenAI- of Claude-sleutel, of lokaal Ollama |
+| Vrije gesprekken, vertalen, betere teksten | Optioneel OpenAI- of Claude-sleutel, of lokaal Ollama |
+| AI-chat automatisch via Codex | ChatGPT-abonnement (Plus/Pro/Business/Edu/Enterprise) + Codex CLI aangemeld op de pc. **Niet getest met een echt account** |
+| Claude met uw bedrijfsgegevens | Claude-abonnement; u werkt zelf in Claude Desktop of Claude Code (MCP). Automatisch aanroepen is niet toegestaan door Anthropic |
+| CleanBusinessPRO_Setup.exe / CleanAIConnector.exe | Gebouwd in GitHub Actions (Windows); niet ondertekend (SmartScreen-waarschuwing) en niet op een echte Windows-pc geïnstalleerd |
 | Inhoudelijke foto-analyse (vuil, vlekken) | OpenAI- of Claude-sleutel (vision) |
 | Werkinstructies met eigen tekst vertalen | Taalmodel (OpenAI/Claude/Ollama) |
 | Facturen echt per e-mail versturen | Gmail of Outlook gekoppeld + `DRY_RUN=false` (zonder koppeling: gesimuleerd) |
