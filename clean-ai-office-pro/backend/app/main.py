@@ -13,9 +13,29 @@ from .routers import business, core, ops
 from .seed import init
 
 
+# Kolommen die na versie 1.0 zijn toegevoegd aan bestaande tabellen (create_all voegt geen kolommen toe).
+UPGRADE_COLUMNS = {
+    "invoices": {"lines": "JSON", "vat_rate": "FLOAT", "notes": "TEXT", "reference": "VARCHAR(200)",
+                 "email_to": "VARCHAR(200)", "pdf_path": "VARCHAR(300)",
+                 "quote_id": "INTEGER REFERENCES quotes(id)", "sent_at": "TIMESTAMP WITH TIME ZONE"},
+}
+
+
+def upgrade_schema() -> None:
+    from sqlalchemy import inspect as sa_inspect, text
+    insp = sa_inspect(engine)
+    with engine.begin() as conn:
+        for table, cols in UPGRADE_COLUMNS.items():
+            existing = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in cols.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+
 def setup_database() -> None:
     ensure_dirs()
     Base.metadata.create_all(engine)
+    upgrade_schema()
     db = SessionLocal()
     try:
         init(db)
@@ -58,7 +78,9 @@ async def unhandled(request: Request, exc: Exception):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "app": settings.app_name}
+    # Openbaar en zonder gegevens; CORS open zodat de mobiele app (capacitor://localhost) kan controleren
+    # of het ingevulde serveradres een CLEAN AI OFFICE PRO-server is.
+    return JSONResponse({"ok": True, "app": settings.app_name}, headers={"Access-Control-Allow-Origin": "*"})
 
 
 app.include_router(core.router)

@@ -9,9 +9,10 @@ const LABELS: Record<string, string> = {
   gemiddelde_snelheid_kmh: "Gemiddelde reissnelheid (km/u)", extra_reistijd_min: "Extra reistijd (min)", max_uren_per_dag: "Max. uren per dag", werkgeverslasten_pct: "Werkgeverslasten %",
   reiskosten_per_km: "Reiskosten per km (€)", betalingstermijn_dagen: "Betalingstermijn (dagen)", geldigheid_dagen: "Geldigheid offerte (dagen)", opvolging_na_dagen: "Opvolgen na (dagen)",
   standaard: "Standaard btw %", verlaagd: "Verlaagd btw %", toegepast_op_schoonmaak: "Toegepast op schoonmaak %", laatst_gecontroleerd: "Laatst gecontroleerd (JJJJ-MM-DD)",
-  standaard_provider: "Standaard AI-provider (none/openai/claude/ollama)", openai_model: "OpenAI-model", claude_model: "Claude-model", ollama_model: "Ollama-model", ollama_url: "Ollama-adres", url: "Website-URL", tenant: "Microsoft Entra tenant (common of tenant-ID)",
+  standaard_provider: "Standaard AI-provider (none/openai/claude/ollama)", openai_model: "OpenAI-model", claude_model: "Claude-model", ollama_model: "Ollama-model", ollama_url: "Ollama-adres", url: "Website-URL", kvk: "KvK-nummer *", btw_nummer: "Btw-identificatienummer (NL…B01) *", iban: "IBAN *", bic: "BIC", email_facturen: "E-mail voor facturen",
+  telefoon: "Telefoonnummer", factuur_voettekst: "Voettekst op factuur", tenant: "Microsoft Entra tenant (common of tenant-ID)",
 };
-const SECTIONS: [string, string][] = [["tarieven", "Tarieven"], ["productiviteit_m2_per_uur", "Productiviteit (m²/uur)"], ["btw", "Btw"], ["planning", "Planning"], ["debiteuren", "Debiteuren"], ["offertes", "Offertes"], ["llm", "AI"], ["website", "Website"], ["microsoft", "Microsoft"], ["gebruikers", "Gebruikers"], ["wachtwoord", "Wachtwoord"]];
+const SECTIONS: [string, string][] = [["bedrijf", "Bedrijfsgegevens"], ["tarieven", "Tarieven"], ["productiviteit_m2_per_uur", "Productiviteit (m²/uur)"], ["btw", "Btw"], ["planning", "Planning"], ["debiteuren", "Debiteuren"], ["offertes", "Offertes"], ["llm", "AI"], ["website", "Website"], ["microsoft", "Microsoft"], ["gebruikers", "Gebruikers"], ["wachtwoord", "Wachtwoord"]];
 
 export default function Instellingen() {
   const [tab, setTab] = useState("tarieven");
@@ -24,6 +25,7 @@ export default function Instellingen() {
   const [pw, setPw] = useState({ current: "", new: "" });
   const toast = useToast();
   useEffect(() => { setForm(data ? JSON.parse(JSON.stringify(data)) : null); }, [data]);
+  useEffect(() => { const h = window.location.hash.slice(1); if (h && SECTIONS.some(([k]) => k === h)) setTab(h); }, []);
 
   const save = async () => {
     const body: any = {};
@@ -48,6 +50,7 @@ export default function Instellingen() {
       <Tabs tabs={SECTIONS} value={tab} onChange={setTab} />
       {isSetting && (!form ? <Loading /> : (
         <div className="card">
+          {tab === "bedrijf" && <p className="small muted">Deze gegevens komen op elke factuur. KvK-nummer, btw-identificatienummer en IBAN zijn wettelijk verplicht; zonder deze gegevens blokkeert het systeem het versturen van facturen. Naam en adres (Laan van Vollenhove 2081, Zeist) staan vast in de configuratie.</p>}
           {tab === "btw" && <p className="small muted">{form.opmerking} Bron: <a href={form.bron} target="_blank" rel="noreferrer">belastingdienst.nl</a></p>}
           {tab === "llm" && <p className="small muted">Zonder AI-provider werken alle agenten regelgebaseerd (gratis, lokaal). Met een sleutel (zie Koppelingen) schrijven ze vrije antwoorden, vertalen ze en analyseren ze foto's. Prijzen zijn per 1 miljoen tokens in euro, voor de kostenraming.</p>}
           <div className="form-grid">{Object.entries(form).filter(([k]) => k !== "bron" && k !== "opmerking").map(([k, v]) => field(k, v, (x) => setForm({ ...form, [k]: x })))}</div>

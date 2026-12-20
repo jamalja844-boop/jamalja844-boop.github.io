@@ -1,0 +1,71 @@
+# Bouwt de Android-app van CLEAN AI OFFICE PRO.
+# - Altijd: debug-APK (direct op een Android-telefoon te installeren) als artefact.
+# - Als de ondertekeningssecrets zijn ingesteld: ondertekende AAB (Google Play) en APK.
+# Zie clean-ai-office-pro/docs/MOBIEL.md.
+name: Clean Office – Android-app
+
+on:
+  push:
+    branches: [main]
+    paths: ["clean-ai-office-pro/mobile/**", ".github/workflows/clean-office-android.yml"]
+  pull_request:
+    paths: ["clean-ai-office-pro/mobile/**", ".github/workflows/clean-office-android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clean-ai-office-pro/mobile
+    env:
+      APP_SERVER_URL: ${{ vars.APP_SERVER_URL }}
+      APP_VERSION_CODE: ${{ github.run_number }}
+      APP_VERSION_NAME: 1.0.${{ github.run_number }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: clean-ai-office-pro/mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Debug-APK bouwen
+        working-directory: clean-ai-office-pro/mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v5
+        with:
+          name: clean-office-debug-apk
+          path: clean-ai-office-pro/mobile/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Ondertekende release (alleen met secrets)
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        working-directory: clean-ai-office-pro/mobile/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          ./gradlew --no-daemon bundleRelease assembleRelease
+          rm -f "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@v5
+        if: ${{ hashFiles('clean-ai-office-pro/mobile/android/app/build/outputs/bundle/release/*.aab') != '' }}
+        with:
+          name: clean-office-release
+          path: |
+            clean-ai-office-pro/mobile/android/app/build/outputs/bundle/release/*.aab
+            clean-ai-office-pro/mobile/android/app/build/outputs/apk/release/*.apk
+          retention-days: 30

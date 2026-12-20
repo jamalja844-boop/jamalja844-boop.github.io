@@ -90,6 +90,10 @@ DEFAULT_SETTINGS: dict[str, dict] = {
         "prijzen": {"openai": {"in": 0.25, "out": 2.0}, "claude": {"in": 3.0, "out": 15.0}, "ollama": {"in": 0, "out": 0}},
     },
     "website": {"url": "https://www.cleanschoonmaakbedrijf.nl"},
+    # Verplichte factuurgegevens (art. 35a Wet OB): zelf invullen in Instellingen > Bedrijfsgegevens
+    "bedrijf": {"kvk": "", "btw_nummer": "", "iban": "", "bic": "", "email_facturen": "", "telefoon": "",
+                "factuur_voettekst": "Wij verzoeken u vriendelijk het bedrag binnen de betalingstermijn over te maken "
+                                     "onder vermelding van het factuurnummer."},
     # Microsoft Entra tenant: "common" (werk- en persoonlijke accounts) of uw tenant-ID/domein
     "microsoft": {"tenant": "common"},
 }

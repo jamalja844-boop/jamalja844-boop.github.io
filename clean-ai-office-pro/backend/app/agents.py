@@ -410,7 +410,7 @@ def _context(db: Session, key: str) -> str:
     if agent_has(key, "planning:lezen") or agent_has(key, "planning"):
         parts.append(f"Diensten komende week: {db.query(Shift).filter(Shift.date >= today(), Shift.date <= today() + timedelta(days=7)).count()}")
     if agent_has(key, "financieel:lezen") or agent_has(key, "financieel"):
-        parts.append(f"Open facturen: {db.query(Invoice).filter(Invoice.status != 'betaald').count()}")
+        parts.append(f"Open facturen: {db.query(Invoice).filter(Invoice.status.in_(['open', 'deels_betaald', 'vervallen'])).count()}")
     kb = knowledge_for(db, key)
     if kb:
         parts.append("Kennisbank:\n" + "\n".join(f"- {k.title}: {k.content[:300]}" for k in kb[:8]))

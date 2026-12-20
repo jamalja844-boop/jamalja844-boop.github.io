@@ -10,6 +10,10 @@ from ..models import Approval, Customer, Invoice, Payment
 from .documents import eur
 
 
+# Facturen die (nog) niet verstuurd zijn tellen niet mee als debiteur
+NOT_SENT = ("concept", "wacht_op_goedkeuring")
+
+
 def refresh_status(db: Session) -> None:
     t = today()
     for inv in db.query(Invoice).filter(Invoice.status.in_(["open", "deels_betaald", "vervallen"])).all():
@@ -25,7 +29,7 @@ def refresh_status(db: Session) -> None:
 def overview(db: Session) -> dict:
     refresh_status(db)
     t = today()
-    rows = db.query(Invoice).filter(Invoice.status != "betaald").all()
+    rows = db.query(Invoice).filter(Invoice.status.notin_(("betaald",) + NOT_SENT)).all()
     buckets = {"niet_vervallen": 0.0, "1-30": 0.0, "31-60": 0.0, "60+": 0.0}
     items = []
     for inv in rows:
@@ -99,7 +103,7 @@ def register_payment(db: Session, amount: float, pay_date: date, reference: str,
     m = re.search(r"\b(F\d{4}-\d{3,5})\b", reference.upper())
     inv = db.query(Invoice).filter_by(number=m.group(1)).first() if m else None
     if not inv:
-        cands = [i for i in db.query(Invoice).filter(Invoice.status != "betaald").all()
+        cands = [i for i in db.query(Invoice).filter(Invoice.status.notin_(("betaald",) + NOT_SENT)).all()
                  if abs((i.amount_incl - i.paid_amount) - amount) < 0.01]
         inv = cands[0] if len(cands) == 1 else None
     if inv:

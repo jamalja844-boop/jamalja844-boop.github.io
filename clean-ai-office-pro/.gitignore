@@ -10,3 +10,4 @@ frontend/next-env.d.ts
 dist/
 deploy/.env
 *.tsbuildinfo
+mobile/node_modules/

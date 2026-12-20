@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Clean Office</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #13517C; color: #fff;
+         font-family: -apple-system, system-ui, Segoe UI, Roboto, sans-serif; padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom); box-sizing: border-box; }
+  .box { width: 100%; max-width: 420px; text-align: center; }
+  img { width: 75%; max-width: 280px; margin-bottom: 12px; }
+  h1 { font-size: 20px; margin: 6px 0 4px; }
+  p { opacity: .85; font-size: 14px; line-height: 1.45; }
+  input { width: 100%; box-sizing: border-box; padding: 14px; border-radius: 12px; border: 0; font-size: 16px; margin: 10px 0; }
+  button { width: 100%; padding: 14px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 700; color: #13517C; background: #fff; }
+  .err { color: #ffd2d2; min-height: 20px; font-size: 14px; }
+  .small { font-size: 12px; opacity: .7; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="logo-wit.png" alt="Clean Schoonmaakbedrijf">
+  <h1>CLEAN AI OFFICE PRO</h1>
+  <p>Vul het adres van uw eigen kantoorserver in. U vindt dit in docs/VPS.md (bijvoorbeeld https://office.cleanschoonmaakbedrijf.nl).</p>
+  <form id="f">
+    <input id="url" type="url" inputmode="url" autocomplete="url" placeholder="https://office.uwdomein.nl" required>
+    <div class="err" id="err"></div>
+    <button type="submit">Verbinden</button>
+  </form>
+  <p class="small">Clean Schoonmaakbedrijf B.V. · Laan van Vollenhove 2081, 3706 GS Zeist</p>
+</div>
+<script>
+  const KEY = "cleanoffice_server";
+  const input = document.getElementById("url");
+  const err = document.getElementById("err");
+  const saved = localStorage.getItem(KEY);
+  if (saved && !location.hash.includes("wijzig")) location.replace(saved);
+  if (saved) input.value = saved;
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    err.textContent = "";
+    let u = input.value.trim().replace(/\/+$/, "");
+    if (!/^https:\/\//i.test(u)) { err.textContent = "Gebruik een beveiligd adres dat met https:// begint."; return; }
+    try {
+      const r = await fetch(u + "/api/health", { cache: "no-store" });
+      const j = r.ok ? await r.json() : null;
+      if (!j || !j.ok) throw new Error();
+    } catch {
+      err.textContent = "Server niet bereikbaar. Controleer het adres en uw internetverbinding.";
+      return;
+    }
+    localStorage.setItem(KEY, u);
+    location.replace(u);
+  });
+</script>
+</body>
+</html>

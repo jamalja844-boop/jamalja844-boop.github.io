@@ -207,3 +207,20 @@ tr.sel td { background: rgba(27, 108, 168, .1) !important; }
 textarea, input, select { max-width: 100%; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: .82rem; }
 input[type=checkbox], input[type=radio] { width: auto; }
+
+/* factuurregels */
+.inv-lines { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.inv-line { display: grid; grid-template-columns: 80px 80px 1fr 80px 1fr 32px; gap: 6px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.inv-line .desc { grid-column: 1 / -1; }
+.inv-line .amt { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+@media (max-width: 640px) {
+  .inv-line { grid-template-columns: 1fr 1fr 1fr; }
+}
+
+/* app-installatie (PWA) en iPhone/Android veilige zones */
+.install-btn { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 60; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.ios-hint { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 60; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.18); }
+.topbar { padding-top: max(12px, env(safe-area-inset-top)); }
+.sidebar { padding-top: max(16px, env(safe-area-inset-top)); }
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.inv-line > button { justify-self: end; }

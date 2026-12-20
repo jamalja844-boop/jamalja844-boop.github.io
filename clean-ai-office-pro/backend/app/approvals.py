@@ -41,6 +41,15 @@ def execute(db: Session, a: Approval) -> dict:
         db.commit()
         finish_quote_workflow(db, p.get("workflow_id"), True)
         return res
+    if t == "invoice_send":
+        inv = db.get(Invoice, p["invoice_id"])
+        if not inv or inv.status != "wacht_op_goedkeuring":
+            raise ValueError("Factuur niet gevonden of niet meer in afwachting van goedkeuring")
+        res = integrations.send_email(db, p["to"], p["subject"], p["body"], p.get("attachments"))
+        inv.status = "open"
+        inv.sent_at = now()
+        inv.email_to = p["to"]
+        return res
     if t == "whatsapp_send":
         results = [integrations.send_whatsapp(db, m["phone"], m["text"]) for m in p.get("messages", [])
                    if m.get("phone") and m.get("consent", True)]
@@ -107,6 +116,10 @@ def decide(db: Session, approval_id: int, user_name: str, approve: bool, note: s
             from .workflow import finish_quote_workflow
             db.commit()
             finish_quote_workflow(db, p.get("workflow_id"), False)
+        if a.action_type == "invoice_send":
+            inv = db.get(Invoice, p["invoice_id"])
+            if inv and inv.status == "wacht_op_goedkeuring":
+                inv.status = "concept"
         if a.action_type == "roster_change":
             for c in p.get("changes", []):
                 s = db.get(Shift, c["shift_id"])

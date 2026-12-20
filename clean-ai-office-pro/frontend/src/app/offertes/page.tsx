@@ -19,7 +19,20 @@ export default function Offertes() {
   const [nreq, setNreq] = useState<any>(null);
   const [fix, setFix] = useState<any>(null);
   const [sel, setSel] = useState<any>(null);
+  const [acc, setAcc] = useState<any>(null);
   const toast = useToast();
+
+  const openAccept = (q: any) => {
+    const r = (reqs || []).find((x) => x.id === q.request_id) || {};
+    setAcc({ q, create_customer: true, create_invoice: true, start_date: new Date().toISOString().slice(0, 10), hasCustomer: !!q.customer_id,
+      customer: { name: r.company || r.sender_name || "", contact_name: r.sender_name || "", email: r.sender_email || "", address: r.address || "", postal_code: "", city: r.city || "" } });
+  };
+  const doAccept = async () => {
+    try {
+      const r = await api(`/quotes/${acc.q.id}/accept`, { method: "POST", json: { create_customer: acc.create_customer, create_invoice: acc.create_invoice, start_date: acc.start_date, customer: acc.hasCustomer ? null : acc.customer } });
+      setAcc({ ...acc, result: r }); reload();
+    } catch (e: any) { toast(e.message); }
+  };
 
   const runCalc = async () => setRes(await api("/quotes/calculate", { method: "POST", json: { ...calc, surface_m2: Number(calc.surface_m2), visits_per_week: Number(calc.visits_per_week), glass_m2: calc.glass_m2 ? Number(calc.glass_m2) : null } }));
   const submitReq = async () => {
@@ -59,8 +72,9 @@ export default function Offertes() {
               <td className="row">{qdocs(q).map((x) => <button key={x.id} className="btn sm" onClick={() => download(`/documents/${x.id}/download`, x.name)}>{x.name.endsWith(".pdf") ? "PDF" : "Word"}</button>)}</td>
               <td className="row" style={{ flexWrap: "nowrap" }}>
                 {q.status === "concept" && <button className="btn sm primary" onClick={() => reqSend(q)}>Verzenden aanvragen</button>}
+                {q.status === "geaccepteerd" && <button className="btn sm" onClick={() => openAccept(q)}>{q.customer_id ? "Factuur maken" : "Klant + factuur maken"}</button>}
                 {q.status === "wacht_op_goedkeuring" && <a className="btn sm" href="/goedkeuringen">Naar goedkeuring</a>}
-                {q.status === "verzonden" && <><button className="btn sm" onClick={() => setStatus(q, "geaccepteerd")}>Geaccepteerd</button><button className="btn sm" onClick={() => setStatus(q, "afgewezen")}>Afgewezen</button></>}
+                {q.status === "verzonden" && <><button className="btn sm primary" onClick={() => openAccept(q)}>Geaccepteerd → klant + factuur</button><button className="btn sm" onClick={() => setStatus(q, "afgewezen")}>Afgewezen</button></>}
               </td></tr>))}</tbody></table></div>
       ))}
 
@@ -92,6 +106,34 @@ export default function Offertes() {
           </div>
           <div className="card">{!res ? <Empty>Vul de gegevens in en klik Berekenen.</Empty> : <Calc c={res} />}</div>
         </div>
+      )}
+
+      {acc && (
+        <Modal title={`Offerte ${acc.q.number} geaccepteerd`} onClose={() => setAcc(null)}>
+          {!acc.result ? <>
+            <p className="small muted">De offerte krijgt status <b>geaccepteerd</b>. Optioneel maakt het systeem direct de klant en de locatie aan (contracturen {num(acc.q.hours_per_week)} u/week à {eur(acc.q.hourly_rate)}) en een <b>conceptfactuur</b> voor de eerste maand. Er wordt niets verstuurd.</p>
+            {!acc.hasCustomer && <label className="row"><input type="checkbox" checked={acc.create_customer} onChange={(e) => setAcc({ ...acc, create_customer: e.target.checked })} /> Nieuwe klant + locatie aanmaken</label>}
+            {acc.hasCustomer && <p className="small">Deze offerte is al gekoppeld aan een bestaande klant.</p>}
+            <label className="row"><input type="checkbox" checked={acc.create_invoice} onChange={(e) => setAcc({ ...acc, create_invoice: e.target.checked })} /> Conceptfactuur eerste maand maken ({eur(acc.q.total_month)} incl. btw)</label>
+            <Field label="Startdatum contract"><input type="date" value={acc.start_date} onChange={(e) => setAcc({ ...acc, start_date: e.target.value })} /></Field>
+            {!acc.hasCustomer && acc.create_customer && <div className="form-grid">
+              {[["name", "Klantnaam"], ["contact_name", "Contactpersoon"], ["email", "E-mail facturen"], ["address", "Adres"], ["postal_code", "Postcode"], ["city", "Plaats"]].map(([k, l]) =>
+                <Field key={k} label={l}><input value={acc.customer[k]} onChange={(e) => setAcc({ ...acc, customer: { ...acc.customer, [k]: e.target.value } })} /></Field>)}
+            </div>}
+            <button className="btn primary" onClick={doAccept}>Bevestigen</button>
+          </> : <>
+            <ul>
+              <li>Offerte {acc.q.number}: <Badge s="geaccepteerd" /></li>
+              {acc.result.customer && <li>Klant: <b>{acc.result.customer.name}</b> {acc.result.klant_nieuw ? "(nieuw aangemaakt)" : "(bestaand)"}</li>}
+              {acc.result.location && <li>Locatie: {acc.result.location.name}, {num(acc.result.location.contract_hours_per_week)} u/week</li>}
+              {acc.result.invoice && <li>Conceptfactuur <b>{acc.result.invoice.number}</b>: {eur(acc.result.invoice.amount_incl)}</li>}
+            </ul>
+            <div className="row">
+              {acc.result.invoice && <a className="btn primary" href="/financieel">Factuur bekijken en versturen</a>}
+              {acc.result.location && <a className="btn" href="/klanten">Naar klanten</a>}
+            </div>
+          </>}
+        </Modal>
       )}
 
       {sel && <Modal title={`Offerte ${sel.number}`} onClose={() => setSel(null)}><Calc c={{ ...sel.calculation, lines: sel.lines }} /></Modal>}

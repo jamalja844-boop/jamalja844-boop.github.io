@@ -11,8 +11,8 @@ from ..core import log, screen_untrusted, today
 from ..db import get_db
 from ..models import (Approval, Checklist, Competitor, Complaint, ContentPost, Customer, Invoice, Location, Payment,
                       Prospect, QualityCheck, Quote, QuoteRequest, ServiceTicket, Tender, User, Workflow)
-from ..security import current_user, require
-from ..services import admin, finance, marketing, projects, quality, quotes, sales, service
+from ..security import current_user, has_scope, require
+from ..services import admin, finance, invoicing, marketing, projects, quality, quotes, sales, service
 from ..workflow import run_quote_workflow
 
 router = APIRouter(prefix="/api")
@@ -101,6 +101,27 @@ def quote_status(qid: int, status: str, u: User = Depends(require("klanten")), d
     db.commit()
     log(db, u.email, f"offerte_{status}", "quote", qid)
     return q.to_dict()
+
+
+class AcceptIn(BaseModel):
+    create_customer: bool = True
+    create_invoice: bool = True
+    start_date: date | None = None
+    customer: dict | None = None  # optionele aanvullingen: name, contact_name, email, address, postal_code, city
+
+
+@router.post("/quotes/{qid}/accept")
+def quote_accept(qid: int, body: AcceptIn, u: User = Depends(require("klanten")), db: Session = Depends(get_db)):
+    q = db.get(Quote, qid)
+    if not q:
+        raise HTTPException(404)
+    if body.create_invoice and not has_scope(u, "financieel"):
+        raise HTTPException(403, "Geen toegang tot facturatie (vereist: financieel)")
+    try:
+        return invoicing.accept_quote(db, q, u.email, body.create_customer, body.create_invoice, body.customer,
+                                      body.start_date)
+    except invoicing.InvoiceError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.post("/quotes/{qid}/request-send")
@@ -461,6 +482,120 @@ def fin_overview(_: User = Depends(require("financieel")), db: Session = Depends
 def invoices(_: User = Depends(require("financieel")), db: Session = Depends(get_db)):
     finance.refresh_status(db)
     return [{**i.to_dict(), "customer": db.get(Customer, i.customer_id).name} for i in db.query(Invoice).order_by(Invoice.invoice_date.desc()).all()]
+
+
+class InvoiceLineIn(BaseModel):
+    omschrijving: str
+    aantal: float = 1
+    eenheid: str = ""
+    prijs: float = 0
+    btw_pct: float | None = None
+
+
+class NewCustomerIn(BaseModel):
+    name: str
+    type: str = "zakelijk"
+    contact_name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    address: str | None = None
+    postal_code: str | None = None
+    city: str | None = None
+
+
+class InvoiceIn(BaseModel):
+    customer_id: int | None = None
+    new_customer: NewCustomerIn | None = None
+    location_id: int | None = None
+    lines: list[InvoiceLineIn]
+    invoice_date: date | None = None
+    period: str = ""
+    notes: str = ""
+    reference: str = ""
+    email_to: str | None = None
+
+
+def _inv_out(db: Session, inv: Invoice) -> dict:
+    return {**inv.to_dict(), "customer": db.get(Customer, inv.customer_id).name}
+
+
+def _get_inv(db: Session, iid: int) -> Invoice:
+    inv = db.get(Invoice, iid)
+    if not inv:
+        raise HTTPException(404, "Factuur niet gevonden")
+    return inv
+
+
+@router.post("/finance/invoices")
+def new_invoice(body: InvoiceIn, u: User = Depends(require("financieel")), db: Session = Depends(get_db)):
+    try:
+        if body.new_customer:
+            cust = invoicing.create_customer(db, body.new_customer.model_dump(), u.email)
+        else:
+            cust = db.get(Customer, body.customer_id) if body.customer_id else None
+            if not cust:
+                raise invoicing.InvoiceError("Kies een bestaande klant of vul een nieuwe klant in")
+        inv = invoicing.create_invoice(db, cust, [l.model_dump() for l in body.lines], u.email,
+                                       location_id=body.location_id, period=body.period, invoice_date=body.invoice_date,
+                                       notes=body.notes, reference=body.reference, email_to=body.email_to)
+    except invoicing.InvoiceError as e:
+        raise HTTPException(400, str(e))
+    return _inv_out(db, inv)
+
+
+@router.get("/finance/invoices/{iid}")
+def get_invoice(iid: int, _: User = Depends(require("financieel")), db: Session = Depends(get_db)):
+    inv = _get_inv(db, iid)
+    return {**_inv_out(db, inv), "payments": [p.to_dict() for p in db.query(Payment).filter_by(invoice_id=iid).all()]}
+
+
+@router.patch("/finance/invoices/{iid}")
+def patch_invoice(iid: int, body: dict, u: User = Depends(require("financieel")), db: Session = Depends(get_db)):
+    try:
+        return _inv_out(db, invoicing.update_invoice(db, _get_inv(db, iid), body, u.email))
+    except (invoicing.InvoiceError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/finance/invoices/{iid}/pdf")
+def invoice_pdf(iid: int, u: User = Depends(require("financieel")), db: Session = Depends(get_db)):
+    from fastapi.responses import FileResponse
+    inv = _get_inv(db, iid)
+    if not inv.pdf_path or not Path(inv.pdf_path).exists():
+        invoicing.generate_pdf(db, inv, u.email)
+    return FileResponse(inv.pdf_path, filename=f"{inv.number}.pdf", media_type="application/pdf")
+
+
+@router.post("/finance/invoices/{iid}/request-send")
+def invoice_request_send(iid: int, body: dict | None = None, u: User = Depends(require("financieel")),
+                         db: Session = Depends(get_db)):
+    body = body or {}
+    try:
+        return invoicing.request_send(db, _get_inv(db, iid), u.email, body.get("to"), body.get("message"))
+    except invoicing.InvoiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/finance/invoices/{iid}/credit")
+def invoice_credit(iid: int, u: User = Depends(require("financieel")), db: Session = Depends(get_db)):
+    try:
+        return _inv_out(db, invoicing.credit_invoice(db, _get_inv(db, iid), u.email))
+    except invoicing.InvoiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/finance/invoices/from-hours")
+def invoices_from_hours(year: int, month: int, u: User = Depends(require("financieel")), db: Session = Depends(get_db)):
+    try:
+        return invoicing.invoices_from_hours(db, year, month, u.email)
+    except invoicing.InvoiceError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/finance/company-check")
+def company_check(_: User = Depends(require("financieel")), db: Session = Depends(get_db)):
+    missing = invoicing.missing_company_fields(db)
+    return {"compleet": not missing, "ontbreekt": missing}
 
 
 @router.post("/finance/reminders")

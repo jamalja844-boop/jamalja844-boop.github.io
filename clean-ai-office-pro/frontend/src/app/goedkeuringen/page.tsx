@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { Badge, Empty, Loading, PageHead, Tabs, useToast } from "@/components/ui";
-import { api, dt, useApi } from "@/lib/api";
+import { api, download, dt, useApi } from "@/lib/api";
 
 const TYPE: Record<string, string> = {
   email_send: "📧 E-mail versturen", whatsapp_send: "💬 WhatsApp versturen", roster_change: "🗓️ Rooster wijzigen",
-  quote_send: "📄 Offerte versturen", payment: "💶 Betaling", contract_change: "📑 Contract aanpassen",
+  quote_send: "📄 Offerte versturen", invoice_send: "🧾 Factuur versturen", payment: "💶 Betaling", contract_change: "📑 Contract aanpassen",
   data_delete: "🗑️ Gegevens verwijderen", social_publish: "📣 Social media publiceren",
 };
 
@@ -40,6 +40,12 @@ export default function Approvals() {
               </div>
               <h3>{a.title}</h3>
               {a.summary && <pre className="wrap small" style={{ marginBottom: 8 }}>{a.summary}</pre>}
+              {a.action_type === "invoice_send" && a.payload?.invoice_id && (
+                <button className="btn sm" style={{ marginBottom: 6 }} onClick={() => download(`/finance/invoices/${a.payload.invoice_id}/pdf`, "factuur.pdf")}>🧾 Factuur-PDF bekijken</button>
+              )}
+              {a.action_type === "quote_send" && a.payload?.quote_id && (
+                <a className="btn sm" style={{ marginBottom: 6 }} href="/offertes">📄 Offerte bekijken</a>
+              )}
               {a.payload?.body && (
                 <details><summary className="small">Inhoud bericht bekijken</summary>
                   <div className="alert small" style={{ marginTop: 6 }}><b>Aan:</b> {a.payload.to}<br /><b>Onderwerp:</b> {a.payload.subject}<pre className="wrap" style={{ marginTop: 6 }}>{a.payload.body}</pre></div>

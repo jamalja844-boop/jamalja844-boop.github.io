@@ -481,9 +481,19 @@ class Invoice(Base):
     vat_amount: Mapped[float] = mapped_column(Float)
     amount_incl: Mapped[float] = mapped_column(Float)
     paid_amount: Mapped[float] = mapped_column(Float, default=0)
-    status: Mapped[str] = mapped_column(String(20), default="open")  # open|deels_betaald|betaald|vervallen
+    status: Mapped[str] = mapped_column(String(20), default="open")
+    # concept|wacht_op_goedkeuring|open|deels_betaald|betaald|vervallen
     reminders_sent: Mapped[int] = mapped_column(Integer, default=0)
     last_reminder: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # factuurregels: [{omschrijving, aantal, eenheid, prijs, btw_pct, bedrag}]
+    lines: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    vat_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reference: Mapped[str | None] = mapped_column(String(200), nullable=True)  # bv. PO-nummer klant
+    email_to: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    pdf_path: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    quote_id: Mapped[int | None] = mapped_column(ForeignKey("quotes.id"), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Payment(Base):

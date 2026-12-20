@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Clean Office</string>
+    <string name="title_activity_main">Clean Office</string>
+    <string name="package_name">nl.cleanschoonmaakbedrijf.office</string>
+    <string name="custom_url_scheme">nl.cleanschoonmaakbedrijf.office</string>
+</resources>

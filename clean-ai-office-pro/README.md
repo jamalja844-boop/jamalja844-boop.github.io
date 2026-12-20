@@ -70,10 +70,13 @@ De voortgang is live te volgen op het dashboard en onder Offertes → Samenwerki
 - [docs/BEVEILIGING.md](docs/BEVEILIGING.md) – rollen, goedkeuringen, AVG, prompt-injectie
 - [docs/STATUS.md](docs/STATUS.md) – eerlijk overzicht: wat werkt direct en wat een koppeling of sleutel nodig heeft
 - [docs/VPS.md](docs/VPS.md) – optioneel draaien op een eigen server met HTTPS
+- [docs/FACTUREN.md](docs/FACTUREN.md) – facturen maken en versturen, offerte → klant + factuur
+- [docs/MOBIEL.md](docs/MOBIEL.md) – app op uw telefoon: installeren vanuit de browser, Android-APK, Google Play en App Store
 
 ## Techniek
 
 - **Frontend:** Next.js 15 + TypeScript (map `frontend`), donkere/lichte modus, mobiel en desktop
 - **Backend:** Python FastAPI + SQLAlchemy (map `backend`), eigen planner (APScheduler)
 - **Database:** PostgreSQL
-- **Tests:** `cd backend && .venv\Scripts\pytest` (40 tests met fictieve gegevens; gebruikt database `cleanoffice_test`, in te stellen met `TEST_DATABASE_URL`)
+- **Mobiel:** installeerbare webapp (PWA) en Capacitor-project voor Android/iOS (map `mobile`)
+- **Tests:** `cd backend && .venv\Scripts\pytest` (tests met fictieve gegevens; gebruikt database `cleanoffice_test`, in te stellen met `TEST_DATABASE_URL`)

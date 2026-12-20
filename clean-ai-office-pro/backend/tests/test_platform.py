@@ -390,3 +390,105 @@ def test_customer_with_invoices_is_not_deleted(client, db):
     assert c is not None and c.status == "inactief"
     c.status = "actief"
     db.commit()
+
+
+# ------------------------------------------------------------------ facturatie
+BEDRIJF = {"kvk": "12345678", "btw_nummer": "NL001234567B01", "iban": "NL00TEST0123456789"}
+
+
+def test_manual_invoice_new_customer_and_send_via_approval(client, db):
+    client.put("/api/settings/bedrijf", json={"kvk": "", "btw_nummer": "", "iban": ""})
+    r = client.post("/api/finance/invoices", json={
+        "new_customer": {"name": "Testbedrijf Factuur B.V.", "email": "boekhouding@testfactuur.example.nl",
+                         "address": "Teststraat 1", "postal_code": "3700 AA", "city": "Zeist"},
+        "lines": [{"omschrijving": "Dieptereiniging vloeren", "aantal": 4, "eenheid": "uur", "prijs": 45},
+                  {"omschrijving": "Materiaal", "aantal": 1, "prijs": 20, "btw_pct": 9}]})
+    assert r.status_code == 200, r.text
+    inv = r.json()
+    assert inv["status"] == "concept" and inv["number"].startswith("F")
+    assert inv["amount_excl"] == 200 and inv["vat_amount"] == round(180 * 0.21 + 20 * 0.09, 2)
+    assert client.get(f"/api/finance/invoices/{inv['id']}/pdf").content[:4] == b"%PDF"
+    # concept telt niet mee als openstaande debiteur
+    assert inv["number"] not in [i["number"] for i in client.get("/api/finance/overview").json()["facturen"]]
+    # zonder KvK/btw/IBAN geen verzending
+    r = client.post(f"/api/finance/invoices/{inv['id']}/request-send", json={})
+    assert r.status_code == 400 and "Bedrijfsgegevens" in r.json()["detail"]
+    client.put("/api/settings/bedrijf", json=BEDRIJF)
+    # concept aanpassen
+    r = client.patch(f"/api/finance/invoices/{inv['id']}", json={"lines": [{"omschrijving": "Dieptereiniging", "aantal": 5, "prijs": 45}]})
+    assert r.json()["amount_excl"] == 225
+    a = client.post(f"/api/finance/invoices/{inv['id']}/request-send", json={}).json()
+    assert a["action_type"] == "invoice_send" and a["status"] == "in_afwachting"
+    db.expire_all()
+    assert db.get(Invoice, inv["id"]).status == "wacht_op_goedkeuring"
+    # niet meer te wijzigen tijdens goedkeuring
+    assert client.patch(f"/api/finance/invoices/{inv['id']}", json={"notes": "x"}).status_code == 400
+    res = client.post(f"/api/approvals/{a['id']}/decide", json={"approve": True}).json()
+    assert res["status"] == "uitgevoerd" and res["result"]["simulatie"] is True
+    db.expire_all()
+    i = db.get(Invoice, inv["id"])
+    assert i.status == "open" and i.sent_at is not None
+    assert inv["number"] in [x["number"] for x in client.get("/api/finance/overview").json()["facturen"]]
+    # creditfactuur
+    c = client.post(f"/api/finance/invoices/{inv['id']}/credit").json()
+    assert c["amount_excl"] == -225 and c["status"] == "concept" and c["reference"] == inv["number"]
+
+
+def test_invoice_send_rejected_returns_to_concept(client, db):
+    client.put("/api/settings/bedrijf", json=BEDRIJF)
+    cust_id = client.get("/api/customers").json()[0]["id"]
+    inv = client.post("/api/finance/invoices", json={"customer_id": cust_id, "email_to": "test@example.nl",
+                                                     "lines": [{"omschrijving": "Extra schoonmaak", "aantal": 2, "prijs": 35}]}).json()
+    a = client.post(f"/api/finance/invoices/{inv['id']}/request-send", json={}).json()
+    client.post(f"/api/approvals/{a['id']}/decide", json={"approve": False, "note": "bedrag klopt niet"})
+    db.expire_all()
+    assert db.get(Invoice, inv["id"]).status == "concept"
+
+
+def test_invoice_numbers_are_sequential(client):
+    cust_id = client.get("/api/customers").json()[0]["id"]
+    nums = [client.post("/api/finance/invoices", json={"customer_id": cust_id, "lines": [
+        {"omschrijving": "Test", "aantal": 1, "prijs": 10}]}).json()["number"] for _ in range(2)]
+    a, b = (int(n.split("-")[1]) for n in nums)
+    assert b == a + 1
+    bad = client.post("/api/finance/invoices", json={"customer_id": cust_id, "lines": [{"omschrijving": "x", "aantal": 1, "prijs": 1, "btw_pct": 15}]})
+    assert bad.status_code == 400
+
+
+def test_invoices_from_hours(client, db):
+    t = today()
+    start = t.replace(day=1)
+    # neem een maand met goedgekeurde uren: vorige maand
+    prev = (start - timedelta(days=1))
+    r = client.post(f"/api/finance/invoices/from-hours?year={prev.year}&month={prev.month}").json()
+    total = len(r["aangemaakt"]) + len(r["overgeslagen"])
+    assert total > 0
+    for inv in r["aangemaakt"]:
+        assert inv["status"] == "concept" and inv["lines"][0]["eenheid"] == "uur"
+    # tweede keer: niets dubbel
+    r2 = client.post(f"/api/finance/invoices/from-hours?year={prev.year}&month={prev.month}").json()
+    assert r2["aangemaakt"] == []
+
+
+def test_accept_quote_creates_customer_location_and_invoice(client, db):
+    r = client.post("/api/quote-requests", json={
+        "sender_email": "facility@acceptatie.example.nl", "sender_name": "A. Accept", "company": "Acceptatie B.V.",
+        "address": "Utrechtseweg 10", "city": "Zeist", "building_type": "kantoor", "surface_m2": 600,
+        "visits_per_week": 2, "raw_text": "Offerte voor 600 m2 kantoor, 2x per week"}).json()
+    qid = r["workflow"]["steps"][1]["data"]["quote_id"]
+    # nog niet verzonden (wacht op goedkeuring): niet te accepteren
+    assert client.post(f"/api/quotes/{qid}/accept", json={}).status_code == 400
+    appr = db.query(Approval).filter_by(action_type="quote_send").order_by(Approval.id.desc()).first()
+    client.post(f"/api/approvals/{appr.id}/decide", json={"approve": True})
+    res = client.post(f"/api/quotes/{qid}/accept", json={"create_customer": True, "create_invoice": True})
+    assert res.status_code == 200, res.text
+    out = res.json()
+    assert out["klant_nieuw"] and out["customer"]["name"] == "Acceptatie B.V."
+    assert out["location"]["visit_days"] == [0, 3] and out["location"]["contract_hours_per_week"] > 0
+    assert out["quote"]["status"] == "geaccepteerd"
+    inv = out["invoice"]
+    assert inv["status"] == "concept" and inv["quote_id"] == qid and inv["amount_excl"] > 0
+    assert inv["email_to"] == "facility@acceptatie.example.nl"
+    # tweede acceptatie maakt geen tweede klant
+    again = client.post(f"/api/quotes/{qid}/accept", json={"create_customer": True, "create_invoice": False}).json()
+    assert not again["klant_nieuw"] and again["customer"]["id"] == out["customer"]["id"]
