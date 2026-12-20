@@ -1,0 +1,175 @@
+# CLEAN SOFTWARE SUITE PRO: test en bouw van CleanSMTP_PRO, CleanTijdregistratie_PRO en CleanRittenregistratie_PRO.
+# Artefacten (te downloaden onder 'Summary' van de run): ZIP's, Windows-installers (niet ondertekend), Android-debug-APK's.
+# Er worden geen e-mails verstuurd en geen externe diensten aangeroepen; tests gebruiken uitsluitend fictieve gegevens.
+name: Clean Suite – testen en bouwen
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["CleanSuite_Common/**", "CleanSMTP_PRO/**", "CleanTijdregistratie_PRO/**", "CleanRittenregistratie_PRO/**",
+            "docs-suite/**", ".github/workflows/clean-suite.yml"]
+  pull_request:
+    paths: ["CleanSuite_Common/**", "CleanSMTP_PRO/**", "CleanTijdregistratie_PRO/**", "CleanRittenregistratie_PRO/**",
+            ".github/workflows/clean-suite.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-suite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.find.outputs.list }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: find
+        run: |
+          list=$(for a in CleanSMTP_PRO CleanTijdregistratie_PRO CleanRittenregistratie_PRO; do [ -d "$a" ] && echo "\"$a\""; done | paste -sd, -)
+          echo "list=[$list]" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: apps
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.list) }}
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: clean, POSTGRES_PASSWORD: clean, POSTGRES_DB: clean}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - name: Systeempakketten (PostgreSQL-client, Tesseract OCR)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-client-16 tesseract-ocr tesseract-ocr-nld
+      - name: Controle dat gedeelde code gesynchroniseerd is
+        run: |
+          pip install -q pillow
+          python CleanSuite_Common/sync.py
+          git diff --stat --exit-code -- '*/backend/app/core' '*/web/src/common' || { echo "Voer CleanSuite_Common/sync.py uit"; exit 1; }
+      - name: Python-tests
+        working-directory: ${{ matrix.app }}/backend
+        run: |
+          db=$(grep -oP '(?<=5432/)clean_\w+' app/config.py | head -1)_test
+          PGPASSWORD=clean psql -h localhost -U clean -c "CREATE DATABASE $db" clean
+          pip install -q -r requirements.txt -r tests/requirements-test.txt
+          DATABASE_URL="postgresql+psycopg://clean:clean@localhost:5432/$db" python -m pytest -q tests
+      - name: Webinterface typecheck en bouw
+        working-directory: ${{ matrix.app }}/web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+  release:
+    needs: [apps, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - name: Bouwen (ZIP's, Windows-installers met NSIS, schema.sql)
+        run: |
+          sudo apt-get install -y -q nsis
+          for a in $(echo '${{ needs.apps.outputs.list }}' | tr -d '[]",' ); do pip install -q -r $a/backend/requirements.txt; done
+          python CleanSuite_Common/build_release.py --version "1.0.${{ github.run_number }}"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CleanSuite-installers-en-zips
+          path: dist/*
+          if-no-files-found: error
+
+  windows-install:
+    needs: [apps, release]
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.list) }}
+    defaults:
+      run: {shell: pwsh}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: CleanSuite-installers-en-zips, path: dist}
+      - name: Setup.exe stil installeren en installatiescript onbeheerd uitvoeren
+        env: {CLEAN_UNATTENDED: "1", CLEAN_PG_SUPERPASS: root}
+        run: |
+          $svc = Get-Service postgresql* | Select-Object -First 1
+          Set-Service $svc.Name -StartupType Manual; Start-Service $svc.Name
+          $exe = Get-Item "dist\${{ matrix.app }}_Setup.exe"
+          Start-Process $exe.FullName -ArgumentList "/S" -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\${{ matrix.app }}"
+          Get-ChildItem $dir | Format-Table Name
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$dir\scripts\installeren.ps1"
+          if ($LASTEXITCODE -ne 0) { throw "installeren.ps1 mislukt" }
+          $port = (Select-String -Path "$dir\Start.bat" -Pattern "--port (\d+)").Matches[0].Groups[1].Value
+          $p = Start-Process "$dir\backend\.venv\Scripts\python.exe" -ArgumentList "-m uvicorn app.main:app --port $port" -WorkingDirectory "$dir\backend" -PassThru
+          Start-Sleep 8
+          Invoke-RestMethod "http://localhost:$port/api/health" | ConvertTo-Json
+          (Invoke-WebRequest "http://localhost:$port/").Content.Substring(0, 60)
+          Push-Location "$dir\backend"; .\.venv\Scripts\python.exe -m app.manage backup; Pop-Location
+          Stop-Process $p.Id
+
+  android:
+    needs: apps
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.list) }}
+    defaults:
+      run: {working-directory: "${{ matrix.app }}/web"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 21}
+      - run: npm ci --no-audit --no-fund && npm run build && npx cap sync android
+      - name: Debug-APK bouwen
+        run: |
+          [ -d android ] || { echo "geen Android-project"; exit 0; }
+          cd android && ./gradlew --no-daemon assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/apk" && cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk/${{ matrix.app }}-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-android-apk
+          path: apk/*.apk
+          if-no-files-found: ignore
+
+  ios:
+    needs: apps
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.list) }}
+    defaults:
+      run: {working-directory: "${{ matrix.app }}/web"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - run: npm ci --no-audit --no-fund && npm run build && npx cap sync ios
+      - name: Bouwen voor simulator (zonder ondertekening; App Store vereist een Apple Developer-account)
+        run: |
+          [ -d ios ] || { echo "geen iOS-project"; exit 0; }
+          cd ios/App
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -30
