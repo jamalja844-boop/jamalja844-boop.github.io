@@ -112,8 +112,8 @@ table.data tfoot td { font-weight: 700; border-top: 2px solid var(--border); bac
 .toast.error { background: var(--red); }
 .toast.ok { background: var(--green); }
 
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; overflow-x: auto; }
-.tabs button { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--text-2); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.tabs button { white-space: nowrap; border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--text-2); }
 .tabs button.on { border-bottom-color: var(--blue); color: var(--text); font-weight: 600; }
 
 .chart { position: relative; }

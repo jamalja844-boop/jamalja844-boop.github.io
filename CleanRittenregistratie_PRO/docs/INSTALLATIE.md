@@ -1,0 +1,98 @@
+# Installatie – CLEAN RITTENREGISTRATIE PRO
+
+De applicatie bestaat uit één server (Python + PostgreSQL) die de webinterface én de API voor de telefoon-apps levert.
+Alle onderdelen zijn gratis en open source. Er worden geen betaalde diensten gebruikt of automatisch aangezet.
+
+## 1. Windows 10/11 (kantoor-pc als server)
+
+1. Start `CleanRittenregistratie_PRO_Setup.exe` (geen beheerdersrechten nodig). Windows kan een SmartScreen-melding tonen
+   omdat het bestand niet is ondertekend: kies *Meer informatie → Toch uitvoeren*.
+2. Na het kopiëren opent het installatievenster. Dat:
+   - controleert Python 3.11+ en PostgreSQL 16 en installeert ze **alleen na uw "j"** via winget (gratis);
+   - vraagt het wachtwoord van de PostgreSQL-beheerder `postgres` en maakt de eigen database `clean_ritten`
+     met een willekeurig wachtwoord (opgeslagen in `backend\.env`, alleen leesbaar voor uw Windows-gebruiker);
+   - controleert Tesseract OCR en installeert het **alleen na uw "j"** via winget (gratis; zonder Tesseract vult
+     de gebruiker km-standen en bonnen zelf in). Voor Nederlandse tekst: kies in de Tesseract-installer het taalpakket
+     *Dutch*; anders wordt Engels gebruikt (getallen worden dan ook goed gelezen);
+   - installeert de Python-pakketten en maakt de tabellen en de eerste eigenaar aan.
+3. Start via het bureaublad **CLEAN RITTENREGISTRATIE PRO**. De browser opent `http://localhost:8130`.
+4. Eerste aanmelding: gegevens staan in `backend\data\EERSTE_WACHTWOORD.txt`. U moet het wachtwoord direct wijzigen
+   en (rol Eigenaar/Administrator) tweestapsverificatie instellen. Verwijder daarna dat bestand.
+
+Zonder Setup.exe: pak `CleanRittenregistratie_PRO.zip` uit en dubbelklik `Installeren.bat`.
+
+Bijwerken: nieuwe Setup.exe uitvoeren. `backend\.env`, `backend\data` (documenten, sleutel, back-ups) en de database
+blijven behouden. Verwijderen via *Apps en onderdelen* laat gegevens en database ook staan.
+
+## 2. Ubuntu/Debian-server of VPS
+
+```bash
+unzip CleanRittenregistratie_PRO.zip && cd CleanRittenregistratie_PRO
+sudo PUBLIC_URL=https://ritten.uwdomein.nl bash scripts/install-linux.sh
+```
+Het script installeert Python, PostgreSQL en Tesseract OCR met Nederlands en Engels (apt), maakt database en `.env`, en een systemd-dienst `clean_ritten`
+op 127.0.0.1:8130. Zet er een HTTPS-proxy voor, bijvoorbeeld Caddy (gratis certificaat van Let's Encrypt):
+
+```
+ritten.uwdomein.nl {
+    reverse_proxy 127.0.0.1:8130
+}
+```
+
+## 3. Docker
+
+```bash
+DB_PASSWORD='kies-een-sterk-wachtwoord' docker compose up -d --build
+docker compose exec app cat /data/EERSTE_WACHTWOORD.txt
+```
+
+## 4. Handmatig (eigen PostgreSQL)
+
+```bash
+psql -U postgres -v pw="'sterk-wachtwoord'" -f database/install_db.sql
+cp backend/.env.example backend/.env    # vul het wachtwoord in bij DATABASE_URL
+cd backend && python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m app.manage init-db       # of: psql -U clean_ritten -d clean_ritten -f ../database/schema.sql
+.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8130
+```
+
+## 5. Telefoons
+
+- **Browser/PWA**: open het serveradres op de telefoon en kies *Toevoegen aan beginscherm*.
+- **Android-app**: de debug-APK uit GitHub Actions (artefact *CleanRittenregistratie_PRO-android-apk*) kan direct
+  worden geïnstalleerd (*onbekende bronnen toestaan*). Voor de Play Store: zelf ondertekenen (zie hieronder).
+- **iOS-app**: open `web/ios/App/App.xcodeproj` in Xcode op een Mac, kies uw team en installeer. Vereist een
+  Apple Developer-account voor installatie buiten de simulator.
+- Bij de eerste start vraagt de app het **serveradres** (bv. `https://ritten.uwdomein.nl` of `http://kantoor-pc:8130`
+  in het eigen wifi-netwerk). Gebruik buiten het eigen netwerk altijd HTTPS.
+
+Android ondertekenen: `keytool -genkey -v -keystore clean.jks -alias clean -keyalg RSA -keysize 2048 -validity 10000`,
+daarna in Android Studio *Build → Generate Signed App Bundle*.
+
+## 6. Back-up en herstel
+
+- Automatisch: dagelijks om 02:00 (instelbaar), laatste 14 bewaard in `backend/data/backups`.
+- Handmatig: *Beheer → Back-ups* of `Backup maken.bat` / `python -m app.manage backup`.
+- Herstellen: *Beheer → Back-ups → Herstellen* (er wordt eerst automatisch een back-up "voor-herstel" gemaakt) of
+  `python -m app.manage restore <zip>`.
+- **Bewaar `backend/data/secret.key` apart en veilig**: zonder deze sleutel zijn versleutelde bestanden (foto's,
+  handtekeningen, wachtwoorden van mailaccounts) in een back-up niet te lezen. De sleutel zit bewust niet in de back-up.
+
+## 7. Koppelingen (optioneel)
+
+- **CLEAN TIJDREGISTRATIE PRO** (inklokken na een rit): maak in Tijdregistratie *Beheer → API-sleutels* een sleutel
+  met de rechten `inklokken` en `locaties:lezen`. Vul in Rittenregistratie *Instellingen → Koppelingen* het adres
+  van Tijdregistratie (bv. `http://kantoor-pc:8120`) en de sleutel in. Geef bestuurders hetzelfde personeelsnummer
+  als in Tijdregistratie.
+- **CLEAN SMTP PRO**: *Instellingen → E-mail*: `route = smtp_pro`, adres en API-sleutel van SMTP PRO.
+- **CLEAN BUSINESS PRO** of andere software: *Instellingen → API-sleutels* met alleen `ritten:lezen`,
+  `voertuigen:lezen` of `kosten:lezen`. De API staat onder `/api/v1` (documentatie: `/api/docs`).
+- **GPS-box / OBD-II**: *Hardwaremodules* → apparaat toevoegen → de getoonde OsmAnd-URL (met eenmalig token) in de
+  tracker of in Traccar Client instellen. De server moet vanaf internet bereikbaar zijn (HTTPS).
+
+## 8. RDW en kaart
+
+- RDW-opzoeken gebruikt de open data van de RDW (`opendata.rdw.nl`, datasets *Gekentekende voertuigen* en
+  *Brandstof*). Gratis en zonder account; de server moet internet hebben.
+- De kaart gebruikt standaard `tile.openstreetmap.org`. Dat is gratis maar bedoeld voor beperkt gebruik; stel bij
+  veel gebruikers onder *Instellingen → Kaart* een eigen of andere tegelserver in.

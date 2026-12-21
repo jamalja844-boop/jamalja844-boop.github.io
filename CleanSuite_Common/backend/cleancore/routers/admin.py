@@ -25,6 +25,10 @@ router = APIRouter(prefix="/api/admin", tags=["beheer"])
 SECRET_FIELDS = {"password", "smtp_pro_key", "api_key", "secret"}
 
 
+def is_secret(k: str) -> bool:
+    return k in SECRET_FIELDS or k.endswith("_key")
+
+
 # ------------------------------------------------------------------ gebruikers
 class UserIn(BaseModel):
     email: str
@@ -155,7 +159,7 @@ def audit(limit: int = 200, entity: str | None = None, entity_id: str | None = N
 # ------------------------------------------------------------------ instellingen
 def _mask(v):
     if isinstance(v, dict):
-        return {k: ("••••••" if (k in SECRET_FIELDS and val) else _mask(val)) for k, val in v.items()}
+        return {k: ("••••••" if (is_secret(k) and val) else _mask(val)) for k, val in v.items()}
     return v
 
 
@@ -178,7 +182,7 @@ def save_setting(key: str, body: dict, request: Request, user: User = Depends(re
     for k, v in body.items():
         if k not in SETTINGS_DEFAULTS[key]:
             continue
-        if k in SECRET_FIELDS:
+        if is_secret(k):
             if v in (None, "", "••••••"):
                 continue
             v = encrypt_str(str(v))
