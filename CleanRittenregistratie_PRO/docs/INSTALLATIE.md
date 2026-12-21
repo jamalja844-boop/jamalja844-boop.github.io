@@ -61,8 +61,16 @@ cd backend && python -m venv .venv && .venv/bin/pip install -r requirements.txt
 - **Browser/PWA**: open het serveradres op de telefoon en kies *Toevoegen aan beginscherm*.
 - **Android-app**: de debug-APK uit GitHub Actions (artefact *CleanRittenregistratie_PRO-android-apk*) kan direct
   worden geïnstalleerd (*onbekende bronnen toestaan*). Voor de Play Store: zelf ondertekenen (zie hieronder).
-- **iOS-app**: open `web/ios/App/App.xcodeproj` in Xcode op een Mac, kies uw team en installeer. Vereist een
-  Apple Developer-account voor installatie buiten de simulator.
+- **iOS-app (iPhone)**: GitHub Actions bouwt bij elke wijziging het artefact *CleanRittenregistratie_PRO-ios* met:
+  - `…-ios-niet-ondertekend.ipa` – de iPhone-app zonder ondertekening. iOS installeert alleen ondertekende apps:
+    onderteken en installeer hem met een eigen Apple ID via een sideload-programma (bijv. Sideloadly of AltStore;
+    met een gratis Apple ID 7 dagen geldig, daarna opnieuw), of gebruik de ondertekende variant hieronder.
+  - `…-ios-simulator.zip` – voor de iOS-simulator in Xcode op een Mac.
+  - `…-ios-ondertekend.ipa` – alleen als de secrets `IOS_CERT_P12_BASE64` (distributiecertificaat .p12, base64),
+    `IOS_CERT_PASSWORD`, `IOS_TEAM_ID` en `IOS_PROFILE_CleanRittenregistratie_PRO` (provisioning profile, base64)
+    in GitHub zijn ingesteld. Vereist het Apple Developer Program (betaald). Exportmethode via de variabele
+    `IOS_EXPORT_METHOD` (standaard `ad-hoc`; `app-store` voor TestFlight/App Store).
+  - Of zelf: open `web/ios/App/App.xcodeproj` in Xcode op een Mac, kies uw team en installeer op de iPhone.
 - Bij de eerste start vraagt de app het **serveradres** (bv. `https://ritten.uwdomein.nl` of `http://kantoor-pc:8130`
   in het eigen wifi-netwerk). Gebruik buiten het eigen netwerk altijd HTTPS.
 
@@ -72,7 +80,7 @@ benodigde toestemmingen:
 | Platform | Toestemmingen en instellingen |
 |---|---|
 | Android | Locatie (*tijdens gebruik van de app*; de voorgrondservice houdt de rit op de achtergrond bij), meldingen (Android 13+), *Apparaten in de buurt* (Bluetooth, Android 12+), *Fysieke activiteit*. Zet batterijoptimalisatie voor de app uit als de fabrikant apps agressief stopt. Na het herstarten van de telefoon toont de app een melding *Automatische rittenregistratie staat stil*: één tik opent de app en hervat het registreren. |
-| iOS | Locatie (*Altijd* aanbevolen, *Bij gebruik* werkt zolang de app niet is afgesloten), *Beweging en fitness*, Bluetooth. Achtergrondmodus *Locatie-updates* staat aan in het project. CarPlay en Bluetooth-audio worden herkend via de audioverbinding. |
+| iOS | Locatie (*Altijd* aanbevolen: dan start iOS de app na een flinke verplaatsing (± 500 m) vanzelf opnieuw als iOS hem op de achtergrond had gestopt of na een herstart van de telefoon – niet als de gebruiker de app zelf heeft weggeveegd; *Bij gebruik* werkt zolang de app niet is afgesloten), *Beweging en fitness*, Bluetooth. Achtergrondmodus *Locatie-updates* staat aan in het project. CarPlay en Bluetooth-audio worden herkend via de audioverbinding. |
 
 De APK uit GitHub Actions bevat de eigen plugin *CleanAuto* (map `native/`). Het Android- en iOS-project worden bijgewerkt
 met `python CleanSuite_Common/mobile_setup.py CleanRittenregistratie_PRO` gevolgd door `npx cap sync` in `web/`.

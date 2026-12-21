@@ -31,7 +31,7 @@ en kunnen via API-sleutels aan elkaar en aan CLEAN BUSINESS PRO gekoppeld worden
 | Server bereikbaar via internet (HTTPS) | Telefoons buiten kantoor, GPS-boxen |
 | Android-/iOS-app | Automatische ritten (browser kan niet op de achtergrond meten) |
 | Fysiek toestel + auto | Testen van automatische ritten in de praktijk (nog niet gedaan) |
-| Mac + Xcode + Apple Developer-account | iPhone-app installeren en ondertekenen |
+| Eigen Apple ID + sideload-programma (gratis, 7 dagen) of Apple Developer Program | iPhone-app (.ipa uit GitHub Actions) installeren |
 | Google Play-ontwikkelaarsaccount | App in de Play Store (de debug-APK kan zonder) |
 | Code-ondertekeningscertificaat (betaald) | Setup.exe zonder SmartScreen-waarschuwing |
 | Eigen domein met DNS (SPF, DKIM, DMARC) | E-mail versturen via SMTP PRO |

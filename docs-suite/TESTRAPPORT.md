@@ -17,7 +17,7 @@ productiecode accepteert geen gesimuleerde locaties (Capacitor-vlag `simulated` 
 | Webinterfaces (3 apps + Business Pro) | TypeScript-typecheck (`tsc --noEmit`) en productie-build (Vite) | **zonder fouten** |
 | Database | `database/schema.sql` van Rittenregistratie op lege PostgreSQL-database | **25 tabellen, zonder fouten** |
 | Installatiebestanden | `build_release.py`: ZIP + Setup.exe (NSIS) per app | **gebouwd** (zie onder) |
-| Android / iOS | GitHub Actions: debug-APK en iOS-simulatorbuild met de eigen plugin *CleanAuto* | zie *CI* onder |
+| Android / iOS | GitHub Actions: debug-APK, iPhone-build (.ipa, niet ondertekend) en simulatorbuild met de eigen plugin *CleanAuto* | zie *CI* onder |
 | Interface | Playwright-schermafbeeldingen (chauffeursapp, live, locaties, instellingen, voertuig, rapporten) | geen paginafouten |
 
 ## Automatische rittenregistratie – geteste situaties
@@ -80,7 +80,7 @@ Actions gebouwd (artefacten `<App>-android-apk`); de APK is een debug-build, de 
 
 Workflow *Clean Suite – testen en bouwen*: Python-tests van alle apps op PostgreSQL, controle dat de gedeelde code
 gesynchroniseerd is, typecheck + build van de webinterfaces, ZIP's en Setup.exe, stille installatie van Setup.exe op
-Windows, debug-APK per app en iOS-simulatorbuild per app. Dit is de enige plek waar de native code (Java/Swift van de
+Windows, debug-APK per app en per app een iPhone-build (.ipa) en simulatorbuild (artefact `<App>-ios`). Dit is de enige plek waar de native code (Java/Swift van de
 plugin *CleanAuto*) wordt gecompileerd. Resultaat van de laatste run: zie de pull request.
 
 ## Niet getest – vereist toestel, hardware of account
@@ -88,10 +88,12 @@ plugin *CleanAuto*) wordt gecompileerd. Resultaat van de laatste run: zie de pul
 - **Automatische ritten op echte telefoons en auto's** (Android en iPhone): achtergrondgedrag, batterijverbruik,
   Bluetooth-herkenning van een echte auto, CarPlay/Android Auto. Dit kan alleen op fysieke toestellen in een auto.
   Advies: proefperiode met één bestuurder en één auto.
-- **Melding na herstart (Android)**: in CI gecompileerd, niet op een toestel getest.
+- **Melding na herstart (Android)** en **herstart via locatiewijziging (iOS)**: in CI gecompileerd, niet op een toestel getest.
+- **Ondertekende iPhone-app**: de CI-stap draait alleen met Apple-secrets en is daarom nog niet uitgevoerd.
 - **GPS-box/OBD-II** met een echt apparaat (getest met nagebootste OsmAnd-berichten).
 - **iOS op een iPhone**: vereist een Mac met Xcode en een Apple Developer-account voor ondertekening.
 - **Play Store / App Store**: ontwikkelaarsaccounts en ondertekening.
-- **PDOK, RDW en kaarttegels** live: in deze ontwikkelomgeving was internettoegang tot die diensten geblokkeerd; ze zijn
-  getest met nagebootste antwoorden. Op de server van het bedrijf zijn ze gratis bereikbaar.
-- De versie van `play-services-location` (21.3.0) kon lokaal niet worden opgehaald; de CI-build controleert dit.
+- **Kaarttegels** van OpenStreetMap live (geblokkeerd in de ontwikkelomgeving).
+- Live gecontroleerd (21-12-2026, na vrijgave van het netwerk): RDW-opzoeken met een echt kenteken (merk, model,
+  brandstof, catalogusprijs, CO₂), PDOK adres bij coördinaten en adres → coördinaten, en het bestaan van
+  `play-services-location` 21.3.0.

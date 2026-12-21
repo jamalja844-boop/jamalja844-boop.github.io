@@ -46,13 +46,14 @@ Privacy en Belastingdienst: [docs/PRIVACY-AVG.md](docs/PRIVACY-AVG.md).
 | RDW-gegevens | Internettoegang van de server naar `opendata.rdw.nl` (gratis open data, geen account) |
 | Kaart | Internet naar de OpenStreetMap-tegelserver (gratis, met gebruiksbeleid) of een eigen tegelserver |
 | GPS van de telefoon (handmatige rit) | Telefoon met GPS; in de browser alleen via HTTPS. De app moet open blijven tijdens de rit |
-| Automatische ritten | De **Android- of iOS-app** (niet de browser/PWA: een browser kan niet op de achtergrond meten). Android: zichtbare vaste melding (voorgrondservice); na een herstart van de telefoon verschijnt een melding om de app met één tik te hervatten (Android staat niet toe dat de app dan zelf locatie gaat meten zonder achtergrondlocatie-toestemming, en die vragen we bewust niet). iPhone: locatie *Altijd* of *Bij gebruik* met achtergrondmodus; nadat de gebruiker de app helemaal afsluit start iOS hem niet vanzelf. Getest met unit- en scenariotests; nog **niet op fysieke toestellen getest** |
+| Automatische ritten | De **Android- of iOS-app** (niet de browser/PWA: een browser kan niet op de achtergrond meten). Android: zichtbare vaste melding (voorgrondservice); na een herstart van de telefoon verschijnt een melding om de app met één tik te hervatten (Android staat niet toe dat de app dan zelf locatie gaat meten zonder achtergrondlocatie-toestemming, en die vragen we bewust niet). iPhone: locatie *Altijd* aanbevolen – iOS start de app dan na een flinke verplaatsing vanzelf opnieuw (ook na een herstart), behalve als de gebruiker hem zelf heeft weggeveegd. iPhone-app als .ipa uit GitHub Actions (zie INSTALLATIE). Getest met unit- en scenariotests; nog **niet op fysieke toestellen getest** |
 | Herkenning van de auto | Bluetooth van de auto (MAC-adres of naam per voertuig instellen) of CarPlay/Android Auto; anders alleen GPS + bewegingssensor |
 | Adres bij coördinaten | PDOK Locatieserver (gratis overheidsdienst, geen account, internet van de server naar `api.pdok.nl`); uit te zetten |
 | Automatische ritten met GPS-box | Tracker met OsmAnd-protocol; km-teller (`odometer`, meters) en contact (`ignition`) worden gebruikt als de box ze meestuurt |
 | GPS-box / OBD-II | Eigen tracker met OsmAnd-protocol (bijv. Traccar Client) en een via internet bereikbare server |
 | Inklokken na een rit | CLEAN TIJDREGISTRATIE PRO met een API-sleutel |
 | Telefoons buiten kantoor | Server via internet bereikbaar, bij voorkeur HTTPS (gratis via Caddy/Let's Encrypt) |
+| iPhone-app installeren | Niet-ondertekende .ipa uit GitHub Actions + eigen Apple ID en sideload-programma (gratis, 7 dagen), of Apple Developer Program voor een ondertekende .ipa |
 | App in Play Store / App Store | Google Play-ontwikkelaarsaccount / Apple Developer Program en ondertekening |
 | Windows-installer zonder SmartScreen-waarschuwing | Code-ondertekeningscertificaat (betaald) |
 

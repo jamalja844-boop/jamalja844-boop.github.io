@@ -2,6 +2,7 @@ import SwiftUI
 import Capacitor
 import AVFoundation
 import CoreMotion
+import CoreLocation
 
 // CLEAN RITTENREGISTRATIE PRO — vervangt het standaard CapacitorView.swift (via CleanSuite_Common/mobile_setup.py)
 // zodat de eigen plugin "CleanAuto" zonder wijziging van het Xcode-project wordt meegebouwd en geregistreerd.
@@ -25,9 +26,13 @@ class CleanBridgeViewController: CAPBridgeViewController {
 ///   Bluetooth-verbindingen door; de audioroute is de toegestane manier. De app vergelijkt de naam/uid met de
 ///   koppelingen die kantoor bij het voertuig heeft ingesteld.
 /// - bewegingsactiviteit: Core Motion (in de auto, lopen, rennen, fietsen, stilstaan).
+/// - herstart: met locatie "Altijd" vraagt de app iOS om hem opnieuw te starten na een flinke verplaatsing
+///   ("significant location change", ± 500 m) als iOS de app op de achtergrond heeft gestopt of na een herstart
+///   van de telefoon. Niet als de gebruiker de app zelf heeft weggeveegd (zo werkt iOS). Alleen zolang automatisch
+///   registreren aan staat; de blauwe locatie-indicator van iOS blijft zichtbaar.
 /// Deze plugin slaat niets op en verstuurt niets; hij geeft alleen gebeurtenissen door aan de app.
 @objc(CleanAutoPlugin)
-public class CleanAutoPlugin: CAPPlugin, CAPBridgedPlugin {
+public class CleanAutoPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelegate {
     public let identifier = "CleanAutoPlugin"
     public let jsName = "CleanAuto"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -42,6 +47,45 @@ public class CleanAutoPlugin: CAPPlugin, CAPBridgedPlugin {
     private let motion = CMMotionActivityManager()
     private var monitoring = false
     private var lastRoute: [String: [String: Any]] = [:]
+    private var relaunch: CLLocationManager?
+    private var relaunchWanted = false
+
+    private func startRelaunch() {
+        guard CLLocationManager.significantLocationChangeMonitoringAvailable() else { return }
+        relaunchWanted = true
+        if relaunch == nil {
+            let m = CLLocationManager()
+            m.delegate = self
+            relaunch = m
+        }
+        guard let m = relaunch else { return }
+        switch m.authorizationStatus {
+        case .authorizedAlways:
+            m.startMonitoringSignificantLocationChanges()
+        case .authorizedWhenInUse:
+            m.requestAlwaysAuthorization()  // iOS vraagt één keer of "Altijd" mag; weigeren werkt gewoon door
+        default:
+            break
+        }
+    }
+
+    private func stopRelaunch() {
+        relaunchWanted = false
+        relaunch?.stopMonitoringSignificantLocationChanges()
+    }
+
+    public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        if relaunchWanted && manager.authorizationStatus == .authorizedAlways {
+            manager.startMonitoringSignificantLocationChanges()
+        }
+    }
+
+    public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        // Alleen om de app te laten herstarten; de rit zelf meet de achtergrond-GPS van de app.
+        notifyListeners("wake", data: [:])
+    }
+
+    public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) { }
 
     private func carPorts() -> [[String: Any]] {
         let car: Set<AVAudioSession.Port> = [.carAudio, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE]
@@ -88,7 +132,8 @@ public class CleanAutoPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             activity = true
         }
-        call.resolve(["bluetooth": true, "activity": activity])
+        startRelaunch()
+        call.resolve(["bluetooth": true, "activity": activity, "relaunch": CLLocationManager.significantLocationChangeMonitoringAvailable()])
     }
 
     @objc func routeChanged(_ n: Notification) {
@@ -116,6 +161,7 @@ public class CleanAutoPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func stopMonitoring(_ call: CAPPluginCall) {
         stop()
+        stopRelaunch()
         call.resolve()
     }
 

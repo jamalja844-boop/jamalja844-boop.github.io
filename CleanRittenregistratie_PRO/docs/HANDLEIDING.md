@@ -57,7 +57,9 @@ zodra er weer verbinding is. Een rit wordt daarbij nooit dubbel geregistreerd.
     dan de aanwijzing (bijv. de knop *Locatie-instellingen openen*).
 
 **Telefoon opnieuw opgestart?** Op Android verschijnt dan de melding *Automatische rittenregistratie staat stil*. Tik erop;
-de app opent en registreert weer. Op de iPhone opent u de app na een herstart zelf één keer.
+de app opent en registreert weer. Op de iPhone met locatie *Altijd* start iOS de app
+na een herstart vanzelf weer zodra u ± 500 m verplaatst; met *Bij gebruik* opent u de app zelf één keer. Veeg de app
+niet weg uit het overzicht van geopende apps: dan start iOS hem niet meer vanzelf.
 
 Een automatisch gestarte rit kunt u ook gewoon met **STOP RIT** beëindigen. In de browser-versie is automatisch
 registreren niet mogelijk: gebruik daar START/STOP RIT.
