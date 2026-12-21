@@ -85,7 +85,7 @@ jobs:
       - name: Bouwen (ZIP's, Windows-installers met NSIS, schema.sql)
         run: |
           sudo apt-get install -y -q nsis
-          for a in $(echo '${{ needs.apps.outputs.list }}' | tr -d '[]",' ); do pip install -q -r $a/backend/requirements.txt; done
+          for a in $(echo '${{ needs.apps.outputs.list }}' | tr ',' ' ' | tr -d '[]"' ); do pip install -q -r $a/backend/requirements.txt; done
           python CleanSuite_Common/build_release.py --version "1.0.${{ github.run_number }}"
           ls -la dist
       - uses: actions/upload-artifact@v4
