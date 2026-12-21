@@ -54,7 +54,7 @@ jobs:
       - name: Systeempakketten (PostgreSQL-client, Tesseract OCR)
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q postgresql-client-16 tesseract-ocr tesseract-ocr-nld
+          sudo apt-get install -y -q postgresql-client tesseract-ocr tesseract-ocr-nld
       - name: Controle dat gedeelde code gesynchroniseerd is
         run: |
           pip install -q pillow

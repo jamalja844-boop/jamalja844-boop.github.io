@@ -97,7 +97,10 @@ def test_conflict_detection(client, db):
 def test_fits_respects_contract_hours_and_availability(db):
     emp = db.query(Employee).filter_by(name="Linda Mulder").first()  # alleen do/za/zo beschikbaar
     loc = db.query(Location).first()
-    monday = today() + timedelta(days=(7 - today().weekday()) % 7 or 7)
+    # een maandag ná het verlof dat de seed voor deze medewerker aanmaakt (vandaag+3 t/m +10), zodat de test niet
+    # afhangt van de datum waarop hij draait: de enige reden om te weigeren is dan de beschikbaarheid (alleen do/za/zo)
+    start = today() + timedelta(days=11)
+    monday = start + timedelta(days=(7 - start.weekday()) % 7)
     from datetime import time
     ok, reason, _ = planning.fits(db, emp, loc, monday, time(18, 0), time(20, 0))
     assert not ok and "beschikbaar" in reason
