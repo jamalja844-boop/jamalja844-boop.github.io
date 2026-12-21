@@ -54,6 +54,10 @@ uitgeschakeld → niets vastgelegd.
 
 ## Totalen PDF, Excel en dashboard
 
+Het ritrapport toont per rit ook de kilometervergoeding en de afwijkende route/opmerking. Een test controleert dat
+de vergoedingen per rit in Excel optellen tot hetzelfde totaal als het vergoedingsrapport en het dashboard. De
+kolombreedtes in de PDF zijn opnieuw verdeeld, zodat adressen leesbaar blijven (A4 liggend, gecontroleerd als afbeelding).
+
 Per app is getest dat de totalen in PDF, Excel en dashboard uit dezelfde berekening komen en gelijk zijn
 (`test_reports_totals_match_dashboard_pdf_excel`, `test_costs_report_matches_dashboard`,
 `test_customer_report_totals_match_trips`, `test_report_totals_match_dashboard_pdf_excel` en
@@ -84,6 +88,7 @@ plugin *CleanAuto*) wordt gecompileerd. Resultaat van de laatste run: zie de pul
 - **Automatische ritten op echte telefoons en auto's** (Android en iPhone): achtergrondgedrag, batterijverbruik,
   Bluetooth-herkenning van een echte auto, CarPlay/Android Auto. Dit kan alleen op fysieke toestellen in een auto.
   Advies: proefperiode met één bestuurder en één auto.
+- **Melding na herstart (Android)**: in CI gecompileerd, niet op een toestel getest.
 - **GPS-box/OBD-II** met een echt apparaat (getest met nagebootste OsmAnd-berichten).
 - **iOS op een iPhone**: vereist een Mac met Xcode en een Apple Developer-account voor ondertekening.
 - **Play Store / App Store**: ontwikkelaarsaccounts en ondertekening.

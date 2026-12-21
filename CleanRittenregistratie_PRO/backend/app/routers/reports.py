@@ -18,14 +18,15 @@ from ..services import summary
 router = APIRouter(prefix="/api/reports", tags=["rapportages"])
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-TRIP_COLS = [R.Col("datum", "Datum", "date", width=17), R.Col("ritnummer", "Rit", width=22), R.Col("start", "Begin", "time", width=11),
-             R.Col("eind", "Eind", "time", width=11), R.Col("beginstand", "Beginstand", "int", width=17),
-             R.Col("eindstand", "Eindstand", "int", width=17), R.Col("van", "Vertrekadres"), R.Col("naar", "Aankomstadres"),
-             R.Col("soort", "Soort rit", width=20), R.Col("doel", "Doel/klant"), R.Col("afwijkende_route", "Afwijkende route"),
-             R.Col("omrij_km", "Privé-omrij km", "int", True, 15), R.Col("zakelijk_km", "Zakelijk km", "int", True, 16),
-             R.Col("prive_km", "Privé km", "int", True, 13), R.Col("km", "Totaal km", "int", True, 14),
-             R.Col("reistijd_min", "Reistijd (min)", "int", True, 15), R.Col("bestuurder", "Bestuurder", width=22),
-             R.Col("km_bron", "Km-stand", width=14)]
+# Breedtes in mm (A4 liggend, 267 mm): vaste kolommen 191 mm, de vier tekstkolommen delen de rest (± 19 mm elk).
+TRIP_COLS = [R.Col("datum", "Datum", "date", width=17), R.Col("ritnummer", "Rit", width=17), R.Col("start", "Begin", "time", width=10),
+             R.Col("eind", "Eind", "time", width=10), R.Col("beginstand", "Begin km", "int", width=13),
+             R.Col("eindstand", "Eind km", "int", width=13), R.Col("van", "Vertrekadres"), R.Col("naar", "Aankomstadres"),
+             R.Col("soort", "Soort rit", width=14), R.Col("doel", "Doel / klant"), R.Col("bijzonderheden", "Afwijkende route / opmerking"),
+             R.Col("omrij_km", "Privé-omrij km", "int", True, 10), R.Col("zakelijk_km", "Zakelijk km", "int", True, 11),
+             R.Col("prive_km", "Privé km", "int", True, 10), R.Col("km", "Totaal km", "int", True, 10),
+             R.Col("reistijd_min", "Reistijd min", "int", True, 11), R.Col("vergoeding", "Vergoeding", "money", True, 13),
+             R.Col("bestuurder", "Bestuurder", width=18), R.Col("km_bron", "Km-stand", width=14)]
 CUST_COLS = [R.Col("klant", "Klant / locatie"), R.Col("bezoeken", "Bezoeken", "int", True, 14),
              R.Col("km", "Km (ritten naar klant)", "int", True, 20), R.Col("reistijd_min", "Reistijd (min)", "int", True, 16),
              R.Col("laatste", "Laatste bezoek", "date", width=18)]
@@ -134,7 +135,7 @@ def report_customers(kind: str = "maand", ref: date | None = None, start: date |
         top = rows[:12]
         rep.sections.append(R.Chart("Bezoeken per klant", [x["klant"][:18] for x in top], [("Bezoeken", [x["bezoeken"] for x in top])], ""))
     rep.sections.append(R.Table("Per klant", CUST_COLS, rows, sheet="Per klant"))
-    rep.sections.append(R.Table("Ritten naar klanten", [c for c in TRIP_COLS if c.key in ("datum", "ritnummer", "start", "eind", "van", "naar",
+    rep.sections.append(R.Table("Ritten naar klanten", [c for c in TRIP_COLS if c.key in ("datum", "ritnummer", "start", "eind", "van", "naar", "doel",
                                                                                           "bestuurder", "km", "reistijd_min")] +
                                 [R.Col("voertuig", "Kenteken", width=16)], detail, sheet="Ritten"))
     rep.signatures = ["Akkoord administratie"]

@@ -220,6 +220,7 @@ def _pdf_table(t: Table, st, avail_w: float):
         ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#CBD5E1")),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1 if not tot else -2), [colors.white, LIGHT]),
         ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+        ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
     ]
     if tot:
         style += [("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#DCFCE7")),

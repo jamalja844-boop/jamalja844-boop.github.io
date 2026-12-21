@@ -291,7 +291,9 @@ def trip_row(db: Session, t: Trip, rate_cache: dict | None = None) -> dict:
             "klant": t.customer, "plaats_id": t.end_place_id,
             "reistijd_min": int((t.end_at - t.start_at).total_seconds() // 60) if t.end_at else 0,
             "km_bron": "gemeten" if (t.start_km_source, t.end_km_source) == ("gemeten", "gemeten") else "berekend",
-            "automatisch": bool(t.auto), "opmerking": t.note or ""}
+            "automatisch": bool(t.auto), "opmerking": t.note or "",
+            "bijzonderheden": "; ".join(x for x in ((f"Afwijkende route: {t.route_deviation}" if t.route_deviation else ""),
+                                                    (t.note or "")[:300]) if x)}
 
 
 def trips_in(db: Session, d_from: date, d_to: date, vehicle_id=None, driver_id=None, include_active=False):

@@ -112,6 +112,9 @@ public class CleanAutoPlugin extends Plugin {
         boolean bt = false;
         boolean act = false;
         stopAll();
+        // onthouden voor CleanAutoBootReceiver (melding "hervatten" na een herstart); eventuele melding weghalen
+        CleanAutoBootReceiver.setEnabled(ctx, true);
+        try { androidx.core.app.NotificationManagerCompat.from(ctx).cancel(CleanAutoBootReceiver.NOTIFICATION_ID); } catch (Exception ignored) { }
 
         if (hasBt() && ctx.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)) {
             btReceiver = new BroadcastReceiver() {
@@ -194,6 +197,7 @@ public class CleanAutoPlugin extends Plugin {
     @PluginMethod
     public void stopMonitoring(PluginCall call) {
         stopAll();
+        CleanAutoBootReceiver.setEnabled(getContext(), false);
         call.resolve();
     }
 

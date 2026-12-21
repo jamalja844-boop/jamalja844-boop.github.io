@@ -56,6 +56,9 @@ zodra er weer verbinding is. Een rit wordt daarbij nooit dubbel geregistreerd.
     06:00–20:00) houdt de app niets bij. Ziet u een waarschuwing (batterijbesparing, locatie uit, geen toestemming), volg
     dan de aanwijzing (bijv. de knop *Locatie-instellingen openen*).
 
+**Telefoon opnieuw opgestart?** Op Android verschijnt dan de melding *Automatische rittenregistratie staat stil*. Tik erop;
+de app opent en registreert weer. Op de iPhone opent u de app na een herstart zelf één keer.
+
 Een automatisch gestarte rit kunt u ook gewoon met **STOP RIT** beëindigen. In de browser-versie is automatisch
 registreren niet mogelijk: gebruik daar START/STOP RIT.
 
@@ -96,8 +99,11 @@ meldingen, taal (Nederlands, English, العربية, Türkçe, Polski, Françai
   afgelopen, klant, Bluetooth), snelheden, stralen, minimale ritlengte, GPS-nauwkeurigheid, live-dashboard en de
   inklokvraag. **Instellingen → Adressen**: adres opzoeken via PDOK of uit.
 - **Rapportages → Klantbezoeken**: per klant de bezoeken, aankomst- en vertrektijden en kilometers, te filteren op
-  voertuig, bestuurder en periode (PDF en Excel). Automatische ritten staan gewoon in de *Rittenregistratie*, met de
-  bron van de km-stand (gemeten, berekend, foto, handmatig gecorrigeerd).
+  voertuig, bestuurder en periode (PDF en Excel). Automatische ritten staan gewoon in de *Rittenregistratie*. Per rit staan daar
+  datum, bestuurder, kenteken, vertrek- en aankomsttijd en -adres, doel/klant, begin- en eindstand, zakelijke en privé-km,
+  reistijd, kilometervergoeding, afwijkende route/opmerking en de bron van de km-stand (gemeten of berekend).
+  Filter op voertuig of bestuurder voor een rapport per medewerker of per auto; periodes per dag, week, maand, kwartaal
+  of jaar.
 - **Voertuigen**: *+ Voertuig* → kenteken invullen → **RDW opzoeken** vult merk, model, brandstof, APK, cataloguswaarde,
   CO₂ enz. in. Of **Kentekenbewijs scannen**: de foto wordt alleen in het geheugen gelezen en niet opgeslagen; naam, adres
   en tenaamstellingscode worden genegeerd. Controleer altijd alle velden. In het **documentenvak** bewaart u

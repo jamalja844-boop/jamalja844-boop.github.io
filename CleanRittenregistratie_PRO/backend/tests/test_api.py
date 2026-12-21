@@ -318,6 +318,8 @@ def test_reports_totals_match_dashboard_pdf_excel(client, owner, make_driver, ma
     ax = client.get(f"/api/reports/allowance?{q}&format=xlsx", headers=owner).content
     assert _xlsx_col_sum(ax, "Vergoeding", "Vergoeding") == expected
     assert dash["vergoeding"] == expected
+    # ook per rit in de rittenregistratie (PDF/Excel): vergoeding per regel telt op tot hetzelfde totaal
+    assert _xlsx_col_sum(x, "Ritten", "Vergoeding") == expected
     # tarief aanpassen per periode werkt direct door
     r = client.put("/api/admin/settings/kilometervergoeding", headers=owner, json={"perioden": [
         {"vanaf": "2024-01-01", "onbelast_max": 0.23, "uitbetaald": 0.30, "bron": "test"},

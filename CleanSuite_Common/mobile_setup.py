@@ -27,7 +27,15 @@ AUTO_PERMS = ['<uses-permission android:name="android.permission.FOREGROUND_SERV
               '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
               '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
               '<uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />',
-              '<uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />']
+              '<uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />',
+              '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />']
+# Na herstart alleen een melding "tik om te hervatten" (CleanAutoBootReceiver); er wordt niets gemeten.
+AUTO_RECEIVER = ('        <receiver android:name=".CleanAutoBootReceiver" android:exported="false">\n'
+                 '            <intent-filter>\n'
+                 '                <action android:name="android.intent.action.BOOT_COMPLETED" />\n'
+                 '                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n'
+                 '            </intent-filter>\n'
+                 '        </receiver>\n')
 AUTO_IOS = {
     "NSLocationWhenInUseUsageDescription": "Alleen als u automatische rittenregistratie zelf aanzet: uw locatie wordt gebruikt om "
                                            "ritten te starten en te stoppen, binnen de registratietijden van uw werkgever. In "
@@ -62,6 +70,8 @@ def android(web: Path, icon, auto: bool = False):
             if f'"{name}"' not in s:
                 s = s.replace("<!-- Permissions -->", f"<!-- Permissions -->\n    {line}", 1) if "<!-- Permissions -->" in s else \
                     s.replace("</manifest>", f"    {line}\n</manifest>")
+        if "CleanAutoBootReceiver" not in s:
+            s = s.replace("    </application>", AUTO_RECEIVER + "    </application>", 1)
         _android_plugin(web)
     assert "ACCESS_BACKGROUND_LOCATION" not in s  # nooit: automatische ritten gebruiken een zichtbare voorgrondservice
     man.write_text(s, encoding="utf-8")
@@ -86,7 +96,8 @@ def android(web: Path, icon, auto: bool = False):
 def _android_plugin(web: Path):
     src = web.parent / "native" / "android" / "CleanAutoPlugin.java"
     java = web / "android" / "app" / "src" / "main" / "java" / "nl" / "cleanschoonmaakbedrijf" / "rittenregistratie"
-    (java / "CleanAutoPlugin.java").write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    for f in ("CleanAutoPlugin.java", "CleanAutoBootReceiver.java"):
+        (java / f).write_text((src.parent / f).read_text(encoding="utf-8"), encoding="utf-8")
     main = java / "MainActivity.java"
     m = main.read_text(encoding="utf-8")
     if "registerPlugin(CleanAutoPlugin.class)" not in m:

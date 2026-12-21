@@ -71,7 +71,7 @@ benodigde toestemmingen:
 
 | Platform | Toestemmingen en instellingen |
 |---|---|
-| Android | Locatie (*tijdens gebruik van de app*; de voorgrondservice houdt de rit op de achtergrond bij), meldingen (Android 13+), *Apparaten in de buurt* (Bluetooth, Android 12+), *Fysieke activiteit*. Zet batterijoptimalisatie voor de app uit als de fabrikant apps agressief stopt. Na het herstarten van de telefoon de app één keer openen. |
+| Android | Locatie (*tijdens gebruik van de app*; de voorgrondservice houdt de rit op de achtergrond bij), meldingen (Android 13+), *Apparaten in de buurt* (Bluetooth, Android 12+), *Fysieke activiteit*. Zet batterijoptimalisatie voor de app uit als de fabrikant apps agressief stopt. Na het herstarten van de telefoon toont de app een melding *Automatische rittenregistratie staat stil*: één tik opent de app en hervat het registreren. |
 | iOS | Locatie (*Altijd* aanbevolen, *Bij gebruik* werkt zolang de app niet is afgesloten), *Beweging en fitness*, Bluetooth. Achtergrondmodus *Locatie-updates* staat aan in het project. CarPlay en Bluetooth-audio worden herkend via de audioverbinding. |
 
 De APK uit GitHub Actions bevat de eigen plugin *CleanAuto* (map `native/`). Het Android- en iOS-project worden bijgewerkt
