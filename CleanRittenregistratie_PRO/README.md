@@ -9,6 +9,14 @@ Zelfstandige rittenregistratie en vlootbeheer voor Clean Schoonmaakbedrijf B.V.
   GPS **alleen** tijdens een actieve zakelijke rit en alleen als de chauffeur het aanzet (zichtbaar symbool),
   offline start/stop (later verzonden zonder dubbele ritten), kosten met bon-OCR, voertuigdocumenten inzien,
   meldingen, en na de rit direct inklokken in CLEAN TIJDREGISTRATIE PRO (reistijd en werktijd gescheiden).
+- **Automatische rittenregistratie** (optioneel, met toestemming van de bestuurder): instappen en wegrijden is genoeg.
+  De app herkent het vertrek (GPS + bewegingssensor, Bluetooth van de auto, CarPlay/Android Auto of een GPS-box),
+  slaat het aankomen bij een klant op (geofence 50/100/200 m, na ± 2 minuten stilstand), negeert verkeerslichten en
+  files, stopt de rit na instelbare stilstand (standaard 10 minuten) en vraagt achteraf alleen wat hij niet zeker weet
+  (onbekend adres benoemen, welke klant, welk voertuig, km-stand). Werkt offline, zonder dubbele ritten.
+  Privé-modus bewaart alleen tijden en kilometers. Buiten de registratietijden wordt niets bijgehouden.
+- **Locaties en live**: klant-/locatiedatabase per categorie met import uit CLEAN BUSINESS PRO, Excel en CSV, planning
+  van klantbezoeken, live-kaart met statuskleuren en de dagroute, rapport *Klantbezoeken*.
 - **Kantoor** (browser): vlootdashboard, ritten met kaart (OpenStreetMap), handmatige ritten en correcties met verplichte
   reden en logboek, goedkeuren, kosten beoordelen, voertuigen met RDW-opzoeken en kentekenbewijs-scan (zonder
   tenaamstellingscode), documentenvak met herinneringen (APK, lease, verzekering, onderhoud, rijbewijs, privé-limiet),
@@ -18,6 +26,7 @@ Zelfstandige rittenregistratie en vlootbeheer voor Clean Schoonmaakbedrijf B.V.
 
 | Map | Inhoud |
 |---|---|
+| `native/` | Eigen Capacitor-plugin *CleanAuto* (Bluetooth-auto, CarPlay/Android Auto, bewegingsherkenning) voor Android en iOS |
 | `backend/` | FastAPI-server (Python), `app/core` = gedeelde basis (gekopieerd uit CleanSuite_Common) |
 | `web/` | React + TypeScript webinterface en Capacitor-projecten (`web/android`, `web/ios`) |
 | `database/` | `install_db.sql` (database aanmaken), `schema.sql` (alle tabellen) |
@@ -36,7 +45,11 @@ Privacy en Belastingdienst: [docs/PRIVACY-AVG.md](docs/PRIVACY-AVG.md).
 | OCR (km-teller, kentekenbewijs, bonnen) | Tesseract OCR (gratis, open source) op de server; zonder Tesseract vult de gebruiker zelf in |
 | RDW-gegevens | Internettoegang van de server naar `opendata.rdw.nl` (gratis open data, geen account) |
 | Kaart | Internet naar de OpenStreetMap-tegelserver (gratis, met gebruiksbeleid) of een eigen tegelserver |
-| GPS van de telefoon | Telefoon met GPS; in de browser alleen via HTTPS. De app moet open blijven tijdens de rit (volgen op de achtergrond is bewust niet ingebouwd) |
+| GPS van de telefoon (handmatige rit) | Telefoon met GPS; in de browser alleen via HTTPS. De app moet open blijven tijdens de rit |
+| Automatische ritten | De **Android- of iOS-app** (niet de browser/PWA: een browser kan niet op de achtergrond meten). Android: zichtbare vaste melding (voorgrondservice), de app één keer openen na het aanzetten van de telefoon. iPhone: locatie *Altijd* of *Bij gebruik* met achtergrondmodus; nadat de gebruiker de app helemaal afsluit start iOS hem niet vanzelf. Getest met unit- en scenariotests; nog **niet op fysieke toestellen getest** |
+| Herkenning van de auto | Bluetooth van de auto (MAC-adres of naam per voertuig instellen) of CarPlay/Android Auto; anders alleen GPS + bewegingssensor |
+| Adres bij coördinaten | PDOK Locatieserver (gratis overheidsdienst, geen account, internet van de server naar `api.pdok.nl`); uit te zetten |
+| Automatische ritten met GPS-box | Tracker met OsmAnd-protocol; km-teller (`odometer`, meters) en contact (`ignition`) worden gebruikt als de box ze meestuurt |
 | GPS-box / OBD-II | Eigen tracker met OsmAnd-protocol (bijv. Traccar Client) en een via internet bereikbare server |
 | Inklokken na een rit | CLEAN TIJDREGISTRATIE PRO met een API-sleutel |
 | Telefoons buiten kantoor | Server via internet bereikbaar, bij voorkeur HTTPS (gratis via Caddy/Let's Encrypt) |
@@ -48,7 +61,8 @@ Privacy en Belastingdienst: [docs/PRIVACY-AVG.md](docs/PRIVACY-AVG.md).
 ```bash
 cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt -r tests/requirements-test.txt
 DATABASE_URL=postgresql+psycopg://clean_ritten:clean_ritten@localhost:5432/clean_ritten_test pytest -q tests
-cd ../web && npm ci && npm run build      # bouwt naar backend/web
+cd ../web && npm ci && npm run build      # tsc + detector/engine-tests (node) + bouwt naar backend/web
+python ../../CleanSuite_Common/mobile_setup.py CleanRittenregistratie_PRO && npx cap sync   # Android/iOS-projecten
 python ../../CleanSuite_Common/build_release.py CleanRittenregistratie_PRO   # ZIP + Setup.exe in dist/
 ```
 Testgegevens (uitsluitend fictief, via de API op een lege installatie):

@@ -1,0 +1,1413 @@
+[
+ {
+  "name": "praktijkvoorbeeld: klant, file en onbekend adres",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "activity": "automotive"
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 30
+    }
+   },
+   {
+    "park": {
+     "min": 60
+    }
+   },
+   {
+    "activity": "automotive"
+   },
+   {
+    "drive": {
+     "to": [
+      52.082,
+      5.16
+     ],
+     "min": 15
+    }
+   },
+   {
+    "park": {
+     "min": 5
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.1,
+      5.11
+     ],
+     "min": 25
+    }
+   },
+   {
+    "park": {
+     "min": 20
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:30",
+     "saved": "08:32",
+     "place": 2,
+     "tempStops": 0,
+     "via": "activiteit"
+    },
+    {
+     "start": "09:30",
+     "end": "10:15",
+     "saved": "10:25",
+     "place": null,
+     "tempStops": 1,
+     "via": "activiteit"
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "stoplichten en korte stops",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.082,
+      5.16
+     ],
+     "min": 4
+    }
+   },
+   {
+    "park": {
+     "min": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.08,
+      5.13
+     ],
+     "min": 4
+    }
+   },
+   {
+    "park": {
+     "min": 1.5
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 6
+    }
+   },
+   {
+    "park": {
+     "min": 0.5
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.1,
+      5.11
+     ],
+     "min": 5
+    }
+   },
+   {
+    "bt": {
+     "connected": false,
+     "vehicle": 1
+    }
+   },
+   {
+    "park": {
+     "min": 15
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:22",
+     "saved": "08:23",
+     "place": null,
+     "tempStops": 3,
+     "via": "bluetooth",
+     "reason": "geparkeerd"
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "langs de klant rijden",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {
+   "stilstand_bt_minuten": 10
+  },
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 20,
+     "via": [
+      [
+       52.079,
+       5.15
+      ]
+     ]
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.065,
+      5.05
+     ],
+     "min": 3
+    }
+   },
+   {
+    "park": {
+     "min": 12
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:23",
+     "place": null
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "korte stop bij klant",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "activity": "automotive"
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 20
+    }
+   },
+   {
+    "park": {
+     "min": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.1,
+      5.11
+     ],
+     "min": 6
+    }
+   },
+   {
+    "park": {
+     "min": 11
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:27",
+     "saved": "08:37",
+     "place": null,
+     "tempStops": 1
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "parkeergarage zonder GPS",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "activity": "automotive"
+   },
+   {
+    "drive": {
+     "to": [
+      52.0905,
+      5.12
+     ],
+     "min": 18
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.0912,
+      5.118
+     ],
+     "min": 1
+    }
+   },
+   {
+    "gap": {
+     "min": 15
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:19",
+     "saved": "08:29",
+     "warnings_include": [
+      "gps_kwijt"
+     ]
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "tunnel",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.082,
+      5.16
+     ],
+     "min": 6
+    }
+   },
+   {
+    "gap": {
+     "min": 2,
+     "to": [
+      52.079,
+      5.13
+     ]
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 5
+    }
+   },
+   {
+    "bt": {
+     "connected": false,
+     "vehicle": 1
+    }
+   },
+   {
+    "park": {
+     "min": 5
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:13",
+     "place": 2,
+     "tempStops": 0
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "slechte GPS bij stilstand",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 5
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 1
+    }
+   },
+   {
+    "noise": {
+     "min": 30,
+     "jitter": 45,
+     "acc": 40,
+     "outliers": true
+    }
+   }
+  ],
+  "expect": {
+   "trips": [],
+   "discards": 0,
+   "open": false
+  }
+ },
+ {
+  "name": "lopen is geen autorit",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 5
+    }
+   },
+   {
+    "activity": "walking"
+   },
+   {
+    "walk": {
+     "to": [
+      52.096,
+      5.21
+     ],
+     "min": 25
+    }
+   },
+   {
+    "park": {
+     "min": 15
+    }
+   }
+  ],
+  "expect": {
+   "trips": [],
+   "discards": 0,
+   "open": false
+  }
+ },
+ {
+  "name": "fietsen is geen autorit",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 5
+    }
+   },
+   {
+    "activity": "cycling"
+   },
+   {
+    "drive": {
+     "to": [
+      52.082,
+      5.16
+     ],
+     "min": 15
+    }
+   },
+   {
+    "park": {
+     "min": 15
+    }
+   }
+  ],
+  "expect": {
+   "trips": [],
+   "discards": 0,
+   "open": false
+  }
+ },
+ {
+  "name": "trein vraagt om bevestiging",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 5
+    }
+   },
+   {
+    "activity": "automotive"
+   },
+   {
+    "drive": {
+     "to": [
+      52.37,
+      4.9
+     ],
+     "min": 16
+    }
+   },
+   {
+    "park": {
+     "min": 12
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "07:55",
+     "warnings_include": [
+      "vervoermiddel_bevestigen"
+     ]
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "wisselen van voertuig",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {
+   "klant_stilstand_bt_minuten": 4,
+   "klant_stilstand_minuten": 4,
+   "geparkeerd_minuten": 2
+  },
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.095,
+      5.24
+     ],
+     "min": 5
+    }
+   },
+   {
+    "park": {
+     "min": 2.5
+    }
+   },
+   {
+    "bt": {
+     "connected": false,
+     "vehicle": 1
+    }
+   },
+   {
+    "park": {
+     "min": 0.4
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 2
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 25
+    }
+   },
+   {
+    "bt": {
+     "connected": false,
+     "vehicle": 2
+    }
+   },
+   {
+    "park": {
+     "min": 5
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:05",
+     "place": 3,
+     "vehicle": 1,
+     "reason": "ander_voertuig"
+    },
+    {
+     "start": "08:07",
+     "end": "08:33",
+     "place": 2,
+     "vehicle": 2
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "lange file met auto-Bluetooth",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.082,
+      5.16
+     ],
+     "min": 10
+    }
+   },
+   {
+    "park": {
+     "min": 15
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 10
+    }
+   },
+   {
+    "bt": {
+     "connected": false,
+     "vehicle": 1
+    }
+   },
+   {
+    "park": {
+     "min": 5
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:35",
+     "place": 2,
+     "tempStops": 1
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "buiten registratietijd",
+  "start": "2026-03-07T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 20
+    }
+   },
+   {
+    "park": {
+     "min": 15
+    }
+   }
+  ],
+  "expect": {
+   "trips": [],
+   "discards": 0,
+   "open": false
+  }
+ },
+ {
+  "name": "GPS-box",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 30,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": true,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 20
+    }
+   },
+   {
+    "park": {
+     "min": 12
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:20",
+     "saved": "08:22",
+     "place": 2,
+     "via": "gps-box"
+    }
+   ],
+   "discards": 0
+  }
+ },
+ {
+  "name": "alleen GPS zonder sensor",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 15
+    }
+   },
+   {
+    "park": {
+     "min": 12
+    }
+   }
+  ],
+  "expect": {
+   "trips": [],
+   "discards": 0,
+   "open": false,
+   "prompts": [
+    "rijdt_u"
+   ]
+  }
+ },
+ {
+  "name": "te korte verplaatsing",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.0917,
+      5.2301
+     ],
+     "min": 1
+    }
+   },
+   {
+    "bt": {
+     "connected": false,
+     "vehicle": 1
+    }
+   },
+   {
+    "park": {
+     "min": 5
+    }
+   }
+  ],
+  "expect": {
+   "trips": [],
+   "discards": 1,
+   "open": false
+  }
+ },
+ {
+  "name": "posities zonder snelheid",
+  "start": "2026-03-02T07:50:00+01:00",
+  "interval_s": 10,
+  "places": [
+   {
+    "id": 1,
+    "lat": 52.0894,
+    "lon": 5.2301,
+    "radius": 100,
+    "name": "Kantoor Zeist"
+   },
+   {
+    "id": 2,
+    "lat": 52.07,
+    "lon": 5.08,
+    "radius": 100,
+    "name": "Klant Utrecht"
+   },
+   {
+    "id": 3,
+    "lat": 52.095,
+    "lon": 5.24,
+    "radius": 150,
+    "name": "Magazijn"
+   }
+  ],
+  "defaultVehicleId": 1,
+  "hardware": false,
+  "config": {},
+  "script": [
+   {
+    "park": {
+     "at": [
+      52.0894,
+      5.2301
+     ],
+     "min": 10
+    }
+   },
+   {
+    "bt": {
+     "connected": true,
+     "vehicle": 1
+    }
+   },
+   {
+    "drive": {
+     "to": [
+      52.07,
+      5.08
+     ],
+     "min": 20,
+     "nospeed": true
+    }
+   },
+   {
+    "bt": {
+     "connected": false,
+     "vehicle": 1
+    }
+   },
+   {
+    "park": {
+     "min": 5
+    }
+   }
+  ],
+  "expect": {
+   "trips": [
+    {
+     "start": "08:00",
+     "end": "08:20",
+     "place": 2
+    }
+   ],
+   "discards": 0
+  }
+ }
+]

@@ -26,6 +26,39 @@ afstanden, gaten met de vorige rit, een foto die al eerder is gebruikt of een gr
 **Zonder internet.** Start en stop worden op de telefoon bewaard (zonder foto en zonder GPS) en automatisch verzonden
 zodra er weer verbinding is. Een rit wordt daarbij nooit dubbel geregistreerd.
 
+**Automatische ritten (alleen in de Android- of iOS-app).** Op het beginscherm staat de kaart *Automatische ritten*.
+1. Tik op **Aanzetten**, lees de uitleg (wat wordt vastgelegd, wanneer, hoe lang) en geef toestemming. De telefoon vraagt
+   daarna om locatie, bewegingsherkenning, Bluetooth en meldingen. Op Android ziet u zolang het aan staat een vaste
+   melding *Rittenregistratie actief*. Op de iPhone kiest u bij locatie bij voorkeur *Altijd*.
+2. Daarna hoeft u alleen in te stappen en weg te rijden. De app start de rit zodra u met de auto rijdt (snelheid,
+   afstand en bewegingssensor; of meteen als de telefoon met de Bluetooth van uw auto of met CarPlay/Android Auto
+   verbindt). Lopen, fietsen en openbaar vervoer worden niet als autorit gezien.
+3. **Stilstand**: een verkeerslicht of file is een tijdelijke stop. Pas na 10 minuten stilstand (instelbaar) is de rit
+   afgelopen; de aankomsttijd is het moment dat u stil ging staan, niet 10 minuten later. Rijdt u daarna weer weg, dan
+   begint een nieuwe rit.
+4. **Bij een klant**: staat u ± 2 minuten stil binnen de straal van een klantlocatie (50, 100 of 200 m), dan wordt de rit
+   meteen afgesloten met die klant als aankomstadres. Langs een klant rijden telt niet. Liggen meerdere klanten in
+   dezelfde straat, dan beslist de planning van vandaag; zonder planning vraagt de app welke klant het was.
+5. **Onbekend adres**: de app zoekt het adres op (PDOK) en vraagt onder *Te bevestigen* of u deze plek een naam wilt geven
+   (klant, kantoor, leverancier, privé, …). Daarna herkent de app de plek automatisch.
+6. **Km-stand**: de app rekent de kilometers uit de GPS-route (*gemeten*) en telt die op bij de vorige stand
+   (*berekend*). Onder *Te bevestigen* kunt u de echte stand van de teller invullen of fotograferen; de correctie wordt met
+   de oude waarde bewaard.
+7. **Inklokken**: bij aankomst bij een klant vraagt de app of u wilt inklokken in CLEAN TIJDREGISTRATIE PRO, en bij
+   vertrek of u wilt uitklokken. U beslist zelf; de app klokt nooit stilletjes in of uit. Reistijd en werktijd blijven
+   gescheiden.
+8. **Privé**: vink *Privé-modus* aan (vóór of direct bij het vertrek). Er worden dan alleen datum, tijden en
+   kilometers bewaard – geen adres, route of positie, en kantoor ziet u niet op de live-kaart. Bij een voertuig met een
+   verklaring *geen privégebruik* kan dat niet.
+9. **Vragen**: is de app niet zeker (bijv. *Rijdt u in een auto?*, *Welk voertuig?*, *GPS-signaal kwijt*), dan verschijnt
+   een vraag op het beginscherm. Zonder internet bewaart de app alles en verzendt het later, zonder dubbele ritten.
+10. **Uitzetten** kan altijd met de knop op dezelfde kaart. Buiten de registratietijden van kantoor (standaard ma–vr
+    06:00–20:00) houdt de app niets bij. Ziet u een waarschuwing (batterijbesparing, locatie uit, geen toestemming), volg
+    dan de aanwijzing (bijv. de knop *Locatie-instellingen openen*).
+
+Een automatisch gestarte rit kunt u ook gewoon met **STOP RIT** beëindigen. In de browser-versie is automatisch
+registreren niet mogelijk: gebruik daar START/STOP RIT.
+
 **Werktijd.** Na de rit verschijnt *Inklokken*. Onder **Werk** klokt u in en uit bij een locatie van
 CLEAN TIJDREGISTRATIE PRO. Inklokken kan pas als er geen rit loopt: reistijd en werktijd blijven gescheiden.
 
@@ -47,6 +80,24 @@ meldingen, taal (Nederlands, English, العربية, Türkçe, Polski, Françai
 - **Rapportages**: Rittenregistratie (Belastingdienst-indeling), Kilometervergoeding, Kosten en Vloot, per dag, week,
   maand, 4 weken, kwartaal, jaar of een eigen periode, als PDF (A4, logo, totalen, grafiek, paginanummers, handtekeningvelden)
   of Excel. De totalen in PDF, Excel en dashboard komen uit dezelfde berekening en zijn automatisch getest.
+- **Live**: kaart met alle bestuurders die nu een zakelijke rit rijden of net gestopt zijn. Kleuren: **groen** onderweg,
+  **oranje** tijdelijk gestopt (verkeerslicht, file), **blauw** bij een klant, **grijs** geparkeerd/rit afgelopen,
+  **rood** probleem (bijv. GPS-signaal kwijt). Klik een bestuurder voor de dagroute. Privéritten en tijden buiten de
+  registratietijden komen hier nooit. De laatste positie wordt na 2 dagen verwijderd.
+- **Locaties**: klanten, kantoren, leveranciers, tankstations, garages, magazijnen enz. met adres, coördinaten en straal
+  (50/100/200 m). *Importeren* leest Excel of CSV (eerst een voorbeeld, daarna importeren; bestaande locaties met
+  dezelfde externe id worden bijgewerkt). Uit CLEAN BUSINESS PRO: *Klanten → Locaties exporteren (CSV)* en dat
+  CSV-bestand hier importeren. *Locaties ophalen* (uit Tijdregistratie) haalt de klantlocaties op die voor inklokken gebruikt worden.
+  Onder *Planning* zet u per dag welke bestuurder welke klant bezoekt; dat beslist bij klanten in dezelfde straat.
+- **Voertuig → Automatische herkenning**: koppel het Bluetooth-adres of de naam van de auto (zoals de telefoon of
+  CarPlay hem toont) en kies welke bestuurders de auto mogen gebruiken (leeg = iedereen). Een bestuurder kan meerdere
+  auto's hebben en een auto meerdere bestuurders; als de app het voertuig niet kan bepalen, vraagt hij het.
+- **Instellingen → Automatische ritten**: aan/uit voor iedereen, registratiedagen en -tijden, stilstandtijden (rit
+  afgelopen, klant, Bluetooth), snelheden, stralen, minimale ritlengte, GPS-nauwkeurigheid, live-dashboard en de
+  inklokvraag. **Instellingen → Adressen**: adres opzoeken via PDOK of uit.
+- **Rapportages → Klantbezoeken**: per klant de bezoeken, aankomst- en vertrektijden en kilometers, te filteren op
+  voertuig, bestuurder en periode (PDF en Excel). Automatische ritten staan gewoon in de *Rittenregistratie*, met de
+  bron van de km-stand (gemeten, berekend, foto, handmatig gecorrigeerd).
 - **Voertuigen**: *+ Voertuig* → kenteken invullen → **RDW opzoeken** vult merk, model, brandstof, APK, cataloguswaarde,
   CO₂ enz. in. Of **Kentekenbewijs scannen**: de foto wordt alleen in het geheugen gelezen en niet opgeslagen; naam, adres
   en tenaamstellingscode worden genegeerd. Controleer altijd alle velden. In het **documentenvak** bewaart u

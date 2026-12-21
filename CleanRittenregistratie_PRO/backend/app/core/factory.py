@@ -23,8 +23,49 @@ from .security import hash_password, user_from_token
 log = logging.getLogger("clean")
 
 
+def add_missing_columns() -> list[str]:
+    """Bijwerken zonder gegevensverlies: kolommen die in een nieuwere versie zijn toegevoegd, worden aan bestaande tabellen
+    toegevoegd (ALTER TABLE ... ADD COLUMN). Er wordt nooit iets verwijderd of gewijzigd. Kolommen met een vaste
+    standaardwaarde krijgen die als DEFAULT; overige worden toegevoegd zonder NOT NULL."""
+    import json as _json
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    tables = set(insp.get_table_names())
+    added = []
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if table.name not in tables:
+                continue
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in have:
+                    continue
+                typ = col.type.compile(dialect=engine.dialect)
+                default = None
+                d = col.default
+                if d is not None and getattr(d, "is_scalar", False):
+                    default = d.arg
+                elif d is not None and getattr(d, "is_callable", False) and getattr(d.arg, "__name__", "") in ("list", "dict"):
+                    default = [] if d.arg.__name__ == "list" else {}
+                sql = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {typ}'
+                if isinstance(default, bool):
+                    sql += f" NOT NULL DEFAULT {'TRUE' if default else 'FALSE'}"
+                elif isinstance(default, (int, float)):
+                    sql += f" NOT NULL DEFAULT {default}"
+                elif isinstance(default, str):
+                    sql += " NOT NULL DEFAULT '" + default.replace("'", "''") + "'"
+                elif isinstance(default, (list, dict)):
+                    sql += " DEFAULT '" + _json.dumps(default) + "'"
+                conn.execute(text(sql))
+                added.append(f"{table.name}.{col.name}")
+    if added:
+        log.info("Database bijgewerkt, kolommen toegevoegd: %s", ", ".join(added))
+    return added
+
+
 def init_db() -> None:
     Base.metadata.create_all(engine)
+    add_missing_columns()
     with SessionLocal() as db:
         if not db.query(User).filter_by(role="eigenaar").first():
             pw = settings.admin_password or (secrets.token_urlsafe(10) + "9a")

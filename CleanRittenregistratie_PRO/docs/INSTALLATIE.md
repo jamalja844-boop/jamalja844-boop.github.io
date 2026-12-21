@@ -66,6 +66,19 @@ cd backend && python -m venv .venv && .venv/bin/pip install -r requirements.txt
 - Bij de eerste start vraagt de app het **serveradres** (bv. `https://ritten.uwdomein.nl` of `http://kantoor-pc:8130`
   in het eigen wifi-netwerk). Gebruik buiten het eigen netwerk altijd HTTPS.
 
+**Automatische ritten** werken alleen in de Android- en iOS-app (niet in de browser). De app vraagt zelf de
+benodigde toestemmingen:
+
+| Platform | Toestemmingen en instellingen |
+|---|---|
+| Android | Locatie (*tijdens gebruik van de app*; de voorgrondservice houdt de rit op de achtergrond bij), meldingen (Android 13+), *Apparaten in de buurt* (Bluetooth, Android 12+), *Fysieke activiteit*. Zet batterijoptimalisatie voor de app uit als de fabrikant apps agressief stopt. Na het herstarten van de telefoon de app één keer openen. |
+| iOS | Locatie (*Altijd* aanbevolen, *Bij gebruik* werkt zolang de app niet is afgesloten), *Beweging en fitness*, Bluetooth. Achtergrondmodus *Locatie-updates* staat aan in het project. CarPlay en Bluetooth-audio worden herkend via de audioverbinding. |
+
+De APK uit GitHub Actions bevat de eigen plugin *CleanAuto* (map `native/`). Het Android- en iOS-project worden bijgewerkt
+met `python CleanSuite_Common/mobile_setup.py CleanRittenregistratie_PRO` gevolgd door `npx cap sync` in `web/`.
+De native code is in CI gecompileerd maar **nog niet op fysieke toestellen getest**; test eerst met één toestel en één
+auto voordat u het breed uitrolt.
+
 Android ondertekenen: `keytool -genkey -v -keystore clean.jks -alias clean -keyalg RSA -keysize 2048 -validity 10000`,
 daarna in Android Studio *Build → Generate Signed App Bundle*.
 
@@ -89,10 +102,18 @@ daarna in Android Studio *Build → Generate Signed App Bundle*.
   `voertuigen:lezen` of `kosten:lezen`. De API staat onder `/api/v1` (documentatie: `/api/docs`).
 - **GPS-box / OBD-II**: *Hardwaremodules* → apparaat toevoegen → de getoonde OsmAnd-URL (met eenmalig token) in de
   tracker of in Traccar Client instellen. De server moet vanaf internet bereikbaar zijn (HTTPS).
+  Zet bij de module **Automatische ritten** aan en kies de bestuurder om ritten zonder telefoon te laten registreren.
+  Stuurt de box `odometer` (in meters, Traccar-conventie) mee, dan wordt die km-stand gebruikt; met `ignition=true/false`
+  wordt contact aan/uit gebruikt voor start en stop. Zonder die waarden rekent de server met de GPS-afstand.
 
-## 8. RDW en kaart
+## 8. RDW, kaart en adressen
 
 - RDW-opzoeken gebruikt de open data van de RDW (`opendata.rdw.nl`, datasets *Gekentekende voertuigen* en
   *Brandstof*). Gratis en zonder account; de server moet internet hebben.
 - De kaart gebruikt standaard `tile.openstreetmap.org`. Dat is gratis maar bedoeld voor beperkt gebruik; stel bij
   veel gebruikers onder *Instellingen → Kaart* een eigen of andere tegelserver in.
+- Adres bij coördinaten (automatische ritten): PDOK Locatieserver (`api.pdok.nl`), gratis, geen account. Uit te zetten
+  onder *Instellingen → Adressen*; dan worden onbekende plekken als coördinaten bewaard en benoemt de bestuurder ze.
+- Klantlocaties: importeer onder *Locaties → Importeren* een CSV of Excel (kolommen o.a. `klant`, `locatie`, `adres`,
+  `postcode`, `plaats`, `lat`, `lon`, `type`, `externe_id`). CLEAN BUSINESS PRO levert dit bestand via
+  *Klanten → Locaties exporteren (CSV)*. Zonder coördinaten zoekt de server ze op via PDOK.

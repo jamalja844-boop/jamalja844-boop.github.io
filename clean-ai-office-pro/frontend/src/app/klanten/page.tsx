@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Badge, Empty, Field, Loading, Modal, PageHead, Tabs, useToast } from "@/components/ui";
-import { api, d, DAGEN, eur, num, useApi } from "@/lib/api";
+import { api, d, DAGEN, download, eur, num, useApi } from "@/lib/api";
 
 const EMPTY_CUSTOMER = { name: "", type: "zakelijk", contact_name: "", email: "", phone: "", address: "", postal_code: "", city: "", language: "nl", agreements: "", notes: "", status: "actief" };
 const EMPTY_LOC = { name: "", address: "", postal_code: "", city: "", building_type: "kantoor", surface_m2: 0, visit_days: [0, 1, 2, 3, 4], preferred_start: "18:00", contract_hours_per_week: 0, hourly_rate: 34.5, contract_start: "", contract_end: "", access_notes: "" };
@@ -50,6 +50,8 @@ export default function Klanten() {
     <>
       <PageHead title="Klantenbeheer" sub="Klanten, locaties, contractafspraken en werkprogramma's">
         <input placeholder="Zoek klant of plaats…" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
+        <button className="btn" title="CSV met klantlocaties voor CLEAN RITTENREGISTRATIE PRO (Locaties > Importeren)"
+          onClick={() => download("/customers/locations-export.csv", "klantlocaties.csv").catch((e) => toast(String(e?.message || e)))}>Locaties exporteren (CSV)</button>
         <button className="btn primary" onClick={() => setEdit({ ...EMPTY_CUSTOMER })}>+ Nieuwe klant</button>
       </PageHead>
       <Tabs tabs={[["klanten", "Klanten"], ["contracten", "Contractcontrole (Projectmanager)"]]} value={tab} onChange={setTab} />

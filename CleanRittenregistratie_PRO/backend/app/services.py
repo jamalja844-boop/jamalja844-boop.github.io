@@ -145,7 +145,7 @@ def gps_allowed(db: Session, ttype: dict) -> bool:
 
 def start_trip(db: Session, driver: Driver, vehicle: Vehicle, kind: str, km: int, address: str, actor: str,
                purpose: str = "", customer: str = "", want_gps: bool = False, at: datetime | None = None,
-               reading_photo=None, source: str = "app", allow_warnings: bool = True) -> Trip:
+               reading_photo=None, source: str = "app", allow_warnings: bool = True, record_reading: bool = True) -> Trip:
     at = at or now()
     if at > now() + timedelta(minutes=2):
         raise HTTPException(422, "Starttijd ligt in de toekomst")
@@ -176,7 +176,8 @@ def start_trip(db: Session, driver: Driver, vehicle: Vehicle, kind: str, km: int
         db.rollback()
         raise HTTPException(409, "Er is al een actieve rit voor deze bestuurder of dit voertuig")
     _number(db, t)
-    _reading(db, vehicle, t, "start", km, reading_photo, actor, ws)
+    if record_reading:
+        _reading(db, vehicle, t, "start", km, reading_photo, actor, ws)
     db.commit()
     hub.publish("rit", id=t.id, actie="start")
     return t
@@ -199,7 +200,8 @@ def _reading(db, vehicle, trip, kind, km, photo, actor, ws):
 
 
 def end_trip(db: Session, trip: Trip, km: int, address: str, actor: str, private_detour_km: int = 0,
-             route_deviation: str = "", note: str = "", at: datetime | None = None, reading_photo=None) -> Trip:
+             route_deviation: str = "", note: str = "", at: datetime | None = None, reading_photo=None,
+             gps_km: float | None = None, record_reading: bool = True) -> Trip:
     at = at or now()
     if trip.status != "actief":
         raise HTTPException(409, "Deze rit is niet actief")
@@ -211,7 +213,7 @@ def end_trip(db: Session, trip: Trip, km: int, address: str, actor: str, private
         raise HTTPException(422, "Aankomstadres is verplicht")
     if private_detour_km < 0 or (km is not None and private_detour_km > max(km - trip.start_km, 0)):
         raise HTTPException(422, "Privé-omrijkilometers kunnen niet meer zijn dan de ritafstand")
-    trip.gps_km = route_km(db, trip.id) if trip.gps_enabled else None
+    trip.gps_km = gps_km if gps_km is not None else (route_km(db, trip.id) if trip.gps_enabled else None)
     ws = check_end_km(db, trip, km, at, reading_photo.sha256 if reading_photo else "")
     if errors(ws):
         raise HTTPException(422, errors(ws)[0]["tekst"])
@@ -220,7 +222,8 @@ def end_trip(db: Session, trip: Trip, km: int, address: str, actor: str, private
     trip.note = (note or trip.note)[:2000]
     trip.status = "afgerond"
     trip.warnings = (trip.warnings or []) + ws
-    _reading(db, trip.vehicle, trip, "eind", km, reading_photo, actor, ws)
+    if record_reading:
+        _reading(db, trip.vehicle, trip, "eind", km, reading_photo, actor, ws)
     db.commit()
     hub.publish("rit", id=trip.id, actie="stop")
     return trip
@@ -284,7 +287,11 @@ def trip_row(db: Session, t: Trip, rate_cache: dict | None = None) -> dict:
             "doel": t.purpose or t.customer, "afwijkende_route": t.route_deviation, "omrij_km": detour,
             "km": km, "zakelijk_km": business, "prive_km": private, "gps_km": t.gps_km,
             "vergoeding": float(pay), "onbelast": float(free), "belast": float(pay - free),
-            "waarschuwingen": len(t.warnings or []), "status": t.status}
+            "waarschuwingen": len(t.warnings or []), "status": t.status,
+            "klant": t.customer, "plaats_id": t.end_place_id,
+            "reistijd_min": int((t.end_at - t.start_at).total_seconds() // 60) if t.end_at else 0,
+            "km_bron": "gemeten" if (t.start_km_source, t.end_km_source) == ("gemeten", "gemeten") else "berekend",
+            "automatisch": bool(t.auto), "opmerking": t.note or ""}
 
 
 def trips_in(db: Session, d_from: date, d_to: date, vehicle_id=None, driver_id=None, include_active=False):

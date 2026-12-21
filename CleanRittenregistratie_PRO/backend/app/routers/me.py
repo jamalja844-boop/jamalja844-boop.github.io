@@ -13,7 +13,7 @@ from ..core.db import TZ, get_db, now
 from ..core.files import file_response, save_bytes
 from ..core.models import StoredFile, User
 from ..core.security import require
-from ..models import ClientAction, Driver, Expense, Favorite, Notification, Trip, TripStop, Vehicle, VehicleDocument
+from ..models import ClientAction, Driver, Expense, Favorite, Notification, Place, Trip, TripStop, Vehicle, VehicleDocument
 from ..services import (active_trip, add_points, cfg, end_trip, get_or_404, gps_allowed, last_km, start_trip,
                         summary, trip_types)
 
@@ -37,7 +37,17 @@ def trip_view(db: Session, t: Trip | None) -> dict | None:
             "start": t.start_at.astimezone(TZ).isoformat(), "eind": t.end_at.astimezone(TZ).isoformat() if t.end_at else None,
             "beginstand": t.start_km, "eindstand": t.end_km, "van": t.start_address, "naar": t.end_address,
             "doel": t.purpose, "klant": t.customer, "gps": t.gps_enabled, "waarschuwingen": t.warnings or [],
-            "stops": [{"adres": s.address, "tijd": s.at.astimezone(TZ).isoformat()} for s in db.query(TripStop).filter_by(trip_id=t.id)]}
+            "stops": [{"adres": s.address, "tijd": s.at.astimezone(TZ).isoformat()} for s in db.query(TripStop).filter_by(trip_id=t.id)],
+            "automatisch": t.auto, "via": t.via, "km": t.km, "gps_km": t.gps_km,
+            "km_bron": {"begin": t.start_km_source, "eind": t.end_km_source},
+            "tijdelijke_stops": t.temp_stops, "stilstand_min": t.temp_stop_min, "open_vragen": t.confirm or [],
+            "van_plaats_id": t.start_place_id, "naar_plaats_id": t.end_place_id,
+            "van_plaats": _place_name(db, t.start_place_id), "naar_plaats": _place_name(db, t.end_place_id)}
+
+
+def _place_name(db: Session, pid: int | None) -> str | None:
+    p = db.get(Place, pid) if pid else None
+    return p.name if p else None
 
 
 def my_vehicles(db: Session, d: Driver) -> list[Vehicle]:

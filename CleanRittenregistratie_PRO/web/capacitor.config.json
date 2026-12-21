@@ -3,5 +3,5 @@
   "appName": "Clean Rittenregistratie",
   "webDir": "../backend/web",
   "server": { "androidScheme": "https" },
-  "android": { "allowMixedContent": true }
+  "android": { "allowMixedContent": true, "useLegacyBridge": true }
 }

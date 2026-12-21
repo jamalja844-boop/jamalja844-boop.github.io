@@ -1,6 +1,10 @@
 """Past de gegenereerde Capacitor-projecten (web/android, web/ios) aan na 'npx cap add':
 rechten met uitleg, geen cloud-back-up van persoonsgegevens, alleen locatie op de voorgrond (nooit op de achtergrond),
-app-pictogrammen in de huisstijl.   python CleanSuite_Common/mobile_setup.py CleanTijdregistratie_PRO"""
+app-pictogrammen in de huisstijl.   python CleanSuite_Common/mobile_setup.py CleanTijdregistratie_PRO
+Uitzondering: CLEAN RITTENREGISTRATIE PRO met automatische rittenregistratie (alleen na eigen toestemming van de
+bestuurder): locatie tijdens de registratietijden ook met vergrendeld scherm (Android: voorgrondservice met vaste
+melding, geen ACCESS_BACKGROUND_LOCATION; iOS: achtergrondmodus 'location' met blauwe indicator), auto-Bluetooth en
+bewegingsactiviteit via de eigen plugin CleanAuto (bron in CleanRittenregistratie_PRO/native)."""
 import re
 import sys
 from pathlib import Path
@@ -15,10 +19,33 @@ IOS_KEYS = {
                                            "(in-/uitklokken of een actieve rit), nooit op de achtergrond.",
     "NSFaceIDUsageDescription": "Face ID wordt gebruikt om snel en veilig in te loggen op dit toestel.",
 }
+# Extra's per app (alleen Rittenregistratie gebruikt achtergronddiensten voor automatische ritten).
+AUTO_APP = "CleanRittenregistratie_PRO"
+AUTO_PERMS = ['<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />',
+              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
+              '<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
+              '<uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />',
+              '<uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />']
+AUTO_IOS = {
+    "NSLocationWhenInUseUsageDescription": "Alleen als u automatische rittenregistratie zelf aanzet: uw locatie wordt gebruikt om "
+                                           "ritten te starten en te stoppen, binnen de registratietijden van uw werkgever. In "
+                                           "privé-modus worden geen adressen, route of positie bewaard. Anders alleen tijdens een "
+                                           "actieve rit waarvoor u GPS aanzet.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Met automatische rittenregistratie aan wordt een rit ook met vergrendeld "
+                                                    "scherm herkend en opgeslagen, alleen binnen de registratietijden. U kunt "
+                                                    "het altijd uitzetten in de app.",
+    "NSMotionUsageDescription": "Beweging (in de auto, lopen, fietsen) wordt gebruikt om autoritten te herkennen en lopen, fietsen "
+                                "of openbaar vervoer niet als autorit te registreren.",
+    "NSBluetoothAlwaysUsageDescription": "De verbinding met de Bluetooth van de auto wordt gebruikt om het voertuig te herkennen.",
+}
+GPLAY_LOCATION = 'implementation "com.google.android.gms:play-services-location:21.3.0"'
+
 SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 
 
-def android(web: Path, icon):
+def android(web: Path, icon, auto: bool = False):
     man = web / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
     s = man.read_text(encoding="utf-8")
     s = s.replace('android:allowBackup="true"', 'android:allowBackup="false"\n        android:usesCleartextTraffic="true"')
@@ -29,7 +56,14 @@ def android(web: Path, icon):
     if "android.hardware.camera" not in s:
         s = s.replace("</manifest>", '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n'
                                      '    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>')
-    assert "BACKGROUND_LOCATION" not in s
+    if auto:
+        for line in AUTO_PERMS:
+            name = line.split('"')[1]
+            if f'"{name}"' not in s:
+                s = s.replace("<!-- Permissions -->", f"<!-- Permissions -->\n    {line}", 1) if "<!-- Permissions -->" in s else \
+                    s.replace("</manifest>", f"    {line}\n</manifest>")
+        _android_plugin(web)
+    assert "ACCESS_BACKGROUND_LOCATION" not in s  # nooit: automatische ritten gebruiken een zichtbare voorgrondservice
     man.write_text(s, encoding="utf-8")
     res = web / "android" / "app" / "src" / "main" / "res"
     for d, px in SIZES.items():
@@ -49,11 +83,36 @@ def android(web: Path, icon):
         bg.write_text(re.sub(r"#[0-9A-Fa-f]{6}", "#0B2545", bg.read_text(encoding="utf-8")), encoding="utf-8")
 
 
-def ios(web: Path, icon):
+def _android_plugin(web: Path):
+    src = web.parent / "native" / "android" / "CleanAutoPlugin.java"
+    java = web / "android" / "app" / "src" / "main" / "java" / "nl" / "cleanschoonmaakbedrijf" / "rittenregistratie"
+    (java / "CleanAutoPlugin.java").write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    main = java / "MainActivity.java"
+    m = main.read_text(encoding="utf-8")
+    if "registerPlugin(CleanAutoPlugin.class)" not in m:
+        m = m.replace("        super.onCreate(savedInstanceState);", "        registerPlugin(CleanAutoPlugin.class);\n        super.onCreate(savedInstanceState);", 1)
+        main.write_text(m, encoding="utf-8")
+    gradle = web / "android" / "app" / "build.gradle"
+    g = gradle.read_text(encoding="utf-8")
+    if "play-services-location" not in g:
+        g = g.replace("    implementation project(':capacitor-android')", f"    implementation project(':capacitor-android')\n    {GPLAY_LOCATION}", 1)
+        gradle.write_text(g, encoding="utf-8")
+
+
+def ios(web: Path, icon, auto: bool = False):
     plist = web / "ios" / "App" / "App" / "Info.plist"
     s = plist.read_text(encoding="utf-8")
     add = ""
-    for k, v in IOS_KEYS.items():
+    keys = dict(IOS_KEYS)
+    if auto:
+        keys.update(AUTO_IOS)
+        # oudere tekst ("nooit op de achtergrond") vervangen: klopt niet meer als de bestuurder automatisch registreren aanzet
+        s = re.sub(r"\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>[^<]*</string>\n", "", s)
+        if "UIBackgroundModes" not in s:
+            add += "\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>location</string>\n\t</array>\n"
+        src = web.parent / "native" / "ios" / "CapacitorView.swift"
+        (web / "ios" / "App" / "App" / "CapacitorView.swift").write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    for k, v in keys.items():
         if k not in s:
             add += f"\t<key>{k}</key>\n\t<string>{v}</string>\n"
     if "NSAppTransportSecurity" not in s:
@@ -73,10 +132,10 @@ def main(name: str):
     web = REPO / name / "web"
     icon = make_icon(APPS[name]["LABEL"])
     if (web / "android").exists():
-        android(web, icon)
+        android(web, icon, name == AUTO_APP)
         print("android aangepast")
     if (web / "ios").exists():
-        ios(web, icon)
+        ios(web, icon, name == AUTO_APP)
         print("ios aangepast")
 
 

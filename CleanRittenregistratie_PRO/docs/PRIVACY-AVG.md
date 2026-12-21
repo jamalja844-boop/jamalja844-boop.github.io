@@ -33,8 +33,9 @@ Bron: Autoriteit Persoonsgegevens, *Volgsystemen in het vervoer* (bijgewerkt 13 
   - GPS-punten worden alleen opgeslagen tijdens een **actieve** rit met fiscaal **zakelijke** ritsoort waarvoor GPS is
     toegestaan, en (bij de telefoon) alleen als de chauffeur GPS bij de start zelf heeft aangezet. Alle andere punten
     worden door de server geweigerd — ook van een GPS-box.
-  - Bij privéritten en buiten ritten wordt nooit locatie opgeslagen. Er is geen achtergrondtracking en de app vraagt
-    geen locatie-op-de-achtergrond-toestemming (Android: geen `ACCESS_BACKGROUND_LOCATION`).
+  - Bij privéritten en buiten ritten wordt nooit locatie opgeslagen. Handmatige ritten gebruiken geen achtergrondlocatie.
+    De app vraagt op Android **geen** `ACCESS_BACKGROUND_LOCATION`: automatische ritten werken met een zichtbare
+    voorgrondservice (vaste melding *Rittenregistratie actief*).
   - De chauffeur ziet tijdens een GPS-rit steeds een 📍-melding. Op kantoor is per rit zichtbaar of GPS aan stond.
   - *Instellingen → GPS → Uit* zet locatieregistratie voor iedereen uit.
   - GPS-routes worden na 90 dagen automatisch verwijderd (instelbaar in *Bewaartermijnen*); de rit zelf (km-standen,
@@ -54,3 +55,28 @@ Bron: Autoriteit Persoonsgegevens, *Volgsystemen in het vervoer* (bijgewerkt 13 
 **Voordat u GPS gebruikt:** leg de reden vast (bv. kilometeradministratie Belastingdienst, veiligheid), voer zo nodig een
 DPIA uit, informeer de bestuurders schriftelijk (wat, wanneer, hoe lang) en vraag instemming van de OR als die er is.
 Zonder grondslag: zet GPS uit; de rittenregistratie werkt volledig zonder GPS.
+
+## Automatische rittenregistratie
+
+Automatisch registreren is een vorm van volgen en weegt zwaarder dan GPS tijdens een zelf gestarte rit. Daarom:
+
+- **Alleen na toestemming van de bestuurder in de app**, met een uitleg van wat, wanneer en hoe lang. De server bewaart
+  de versie van de tekst en het tijdstip, en weigert automatische ritten van een bestuurder zonder geldige toestemming.
+  Kantoor kan het voor iedereen uitzetten (*Instellingen → Automatische ritten → toegestaan*); de bestuurder kan het
+  altijd zelf uitzetten. Toestemming is in een arbeidsrelatie zelden vrij gegeven: leg daarnaast een **eigen grondslag**
+  vast (gerechtvaardigd belang: sluitende rittenregistratie, klantbezoeken), voer een DPIA uit en vraag instemming van de
+  OR als die er is. Zonder grondslag: laat het uit; handmatige ritten blijven volledig werken.
+- **Registratievenster**: alleen op de ingestelde dagen en tijden (standaard ma–vr 06:00–20:00). Daarbuiten meet de app
+  niets en weigert de server ook events en posities met een tijdstip buiten het venster (ook van een GPS-box).
+- **Privé-modus**: alleen datum, tijden en km-standen (wat de Belastingdienst voor privéritten vraagt). Geen adres, geen
+  coördinaten, geen route, geen live-positie — dit wordt op de server afgedwongen, niet alleen in de app.
+  Privé-adressen die een bestuurder zelf benoemt (bijv. thuis) zijn alleen voor die bestuurder zichtbaar.
+- **Geen verborgen tracking**: op Android een vaste melding zolang het aan staat, op iOS de blauwe locatie-indicator;
+  in de app staat steeds de status. Op het live-dashboard staan alleen bestuurders in een zakelijke rit of net gestopt;
+  de laatste positie wordt na **2 dagen** verwijderd (*Bewaartermijnen*), GPS-routes na 90 dagen.
+- **Minimale gegevens**: Bluetooth wordt alleen gebruikt om de verbinding met de eigen, door kantoor ingestelde auto te
+  herkennen; andere apparaten worden genegeerd en niet opgeslagen. Bewegingsherkenning wordt alleen als soort
+  (auto/lopen/fiets/stil) gebruikt en niet bewaard.
+- **Inklokken** in Tijdregistratie gebeurt nooit automatisch: de app vraagt het en de bestuurder beslist.
+- Adressen bij coördinaten worden opgezocht via de PDOK Locatieserver (Nederlandse overheid). Daarbij gaan alleen
+  coördinaten naar PDOK, geen naam of kenteken. Zet het uit onder *Instellingen → Adressen* als u dat niet wilt.

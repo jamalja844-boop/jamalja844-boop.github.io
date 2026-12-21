@@ -10,6 +10,7 @@ import { LANGS, Lang, setLang, t, useLang } from "../common/i18n";
 import { queueAdd, queueAll, queueRemove } from "../common/offline";
 import { PhotoButton } from "../common/qr";
 import { Badge, ErrorBox, Field, Link, Loading, Modal, StatusBadge, errMsg, navigate, useApi, usePath, useToast } from "../common/ui";
+import { AutoPanel, OpenQuestions, useAutoRuntime } from "./AutoTrips";
 
 const LOCAL_ACTIVE = "clean_ritten_offline_actief";
 
@@ -80,10 +81,11 @@ export function DriverApp() {
   const toast = useToast();
   const [pending, setPending] = useState(0);
   const sync = useCallback(async () => setPending(await syncQueue(toast)), [toast]);
+  const auto = useAutoRuntime();
   useEffect(() => { sync(); const i = setInterval(sync, 30000); addEventListener("online", sync); return () => { clearInterval(i); removeEventListener("online", sync); }; }, [sync]);
   const tabs: [string, string, string][] = [["/app", "🚗", "Rit"], ["/app/ritten", "📋", "Mijn ritten"], ["/app/kosten", "⛽", "Kosten"], ["/app/werk", "⏱", "Werk"], ["/app/meer", "☰", t("more")]];
   let page: React.ReactNode;
-  if (path === "/app" || path === "/") page = <Home onQueued={sync} pending={pending} />;
+  if (path === "/app" || path === "/") page = <Home onQueued={sync} pending={pending} auto={auto} />;
   else if (path === "/app/ritten") page = <MyTrips />;
   else if (path === "/app/kosten") page = <Costs />;
   else if (path === "/app/werk") page = <Work />;
@@ -107,7 +109,7 @@ function Warnings({ list }: { list: any[] }) {
   return <>{list.map((w, i) => <div key={i} className={`alert small ${w.niveau === "fout" ? "red" : "amber"}`}>⚠ {w.tekst}</div>)}</>;
 }
 
-function Home({ onQueued, pending }: { onQueued: () => void; pending: number }) {
+function Home({ onQueued, pending, auto }: { onQueued: () => void; pending: number; auto: ReturnType<typeof useAutoRuntime> }) {
   const s = useApi(() => api("/api/me/status"));
   const [mode, setMode] = useState<"" | "start" | "stop">("");
   const [after, setAfter] = useState<any>(null);
@@ -116,7 +118,8 @@ function Home({ onQueued, pending }: { onQueued: () => void; pending: number }) 
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); const f = () => s.reload(); addEventListener("clean-refresh", f); return () => { clearInterval(i); removeEventListener("clean-refresh", f); }; }, []);
   const local = JSON.parse(localStorage.getItem(LOCAL_ACTIVE) || "null");
   const a = s.data?.actief || (pending > 0 ? local : null);
-  const gps = useTripGps(!!(s.data?.actief?.gps && s.data?.actief?.fiscaal === "zakelijk"), s.data?.gps?.interval || 30);
+  // automatische ritten: de engine (src/auto) volgt en verstuurt de route zelf, ook op de achtergrond
+  const gps = useTripGps(!!(s.data?.actief?.gps && s.data?.actief?.fiscaal === "zakelijk" && !s.data?.actief?.automatisch), s.data?.gps?.interval || 30);
   if (s.loading && !s.data) return <Loading />;
   if (s.error && !s.data) return <ErrorBox error={s.error} />;
   const d = s.data;
@@ -135,14 +138,17 @@ function Home({ onQueued, pending }: { onQueued: () => void; pending: number }) 
         <div className="row small muted"><span>Deze maand: <b>{fmtNum(d.maand.km, 0)} km</b></span><span>zakelijk <b>{fmtNum(d.maand.zakelijk_km, 0)}</b></span><span>privé <b>{fmtNum(d.maand.prive_km, 0)}</b></span></div></div>
       {pending > 0 && <div className="alert amber small">{pending} actie(s) wachten op verbinding en worden daarna verzonden.</div>}
       {after && <AfterTrip trip={after} onClose={() => setAfter(null)} />}
+      <AutoPanel auto={auto} />
+      <OpenQuestions />
       {a ? (
         <>
           <div className="card stack">
             <div className="row between"><b>{a.voertuig?.kenteken} · {a.voertuig?.naam}</b><Badge color="green">onderweg</Badge></div>
             <div className="small">{a.ritnummer && <span className="muted">{a.ritnummer} · </span>}{(d.ritsoorten.find((x: any) => x.code === a.soort) || {}).naam || a.soort} · gestart {fmtTime(a.start)} ({Math.floor(mins / 60)}:{String(mins % 60).padStart(2, "0")})</div>
             <div className="small muted">Van: {a.van} · beginstand {fmtNum(a.beginstand, 0)} km</div>
+            {a.automatisch && <div className="alert small">🚗 Automatisch gestart{a.via ? ` (${a.via})` : ""}: deze rit stopt en wordt opgeslagen zodra de auto stilstaat. Handmatig stoppen kan ook.</div>}
             {a.stops?.map((x: any, i: number) => <div key={i} className="small">↳ {fmtTime(x.tijd)} {x.adres}</div>)}
-            {a.gps ? (
+            {a.automatisch ? null : a.gps ? (
               <div className={`alert small ${gps.on ? "" : "amber"}`} role="status">📍 GPS staat AAN voor deze zakelijke rit{gps.on ? ` · laatst ${fmtTime(new Date(gps.last!).toISOString())}` : ` · ${gps.error || "zoekt signaal…"}`}.
                 Na het stoppen van de rit wordt geen locatie meer gevolgd. Houd de app open; op de achtergrond kan de telefoon GPS pauzeren.</div>
             ) : <div className="small muted">📍 GPS uit — er wordt geen locatie geregistreerd.</div>}
@@ -487,7 +493,7 @@ function More({ onLogout }: { onLogout: () => void }) {
       <Link to="/app/favorieten" className="btn">⭐ Favoriete adressen</Link>
       <Link to="/app/meldingen" className="btn">🔔 {t("notifications")}</Link>
       <Link to="/app/account" className="btn">🔐 Account, pincode en 2FA</Link>
-      <div className="card small">Privacy: deze app volgt uw locatie <b>alleen</b> tijdens een zakelijke rit waarbij u GPS zelf aanzet, en nooit bij privéritten of buiten een rit. U kunt uw gegevens opvragen via Account.</div>
+      <div className="card small">Privacy: bij handmatige ritten volgt deze app uw locatie <b>alleen</b> tijdens een zakelijke rit waarbij u GPS zelf aanzet. Zet u <b>automatische rittenregistratie</b> aan, dan gebruikt de app locatie, beweging en auto-Bluetooth alleen binnen de registratietijden van uw werkgever, met een zichtbare melding; in privé-modus worden geen adressen, route of positie bewaard. Uitzetten kan altijd op het startscherm. U kunt uw gegevens opvragen via Account.</div>
       <button onClick={onLogout}>{t("logout")}</button>
       <p className="small muted">Clean Schoonmaakbedrijf B.V. · Laan van Vollenhove 2081, 3706 GS Zeist · 030-2378037</p>
     </div>

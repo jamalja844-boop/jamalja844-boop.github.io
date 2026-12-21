@@ -6,7 +6,7 @@ Kentekenbewijs: er is bewust geen veld voor de tenaamstellingscode; OCR-tekst wo
 import secrets
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, Numeric, String, Text, text
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .core.db import Base, now
@@ -22,6 +22,10 @@ class Driver(Base):
     personnel_number: Mapped[str] = mapped_column(String(30), default="")  # koppeling met Tijdregistratie
     license_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)  # rijbewijs geldig tot (herinnering)
     reimburse_own_car: Mapped[bool] = mapped_column(Boolean, default=False)  # km-vergoeding bij eigen auto
+    # automatische rittenregistratie: alleen na uitdrukkelijke keuze van de bestuurder in de app (zichtbaar, uit te zetten)
+    auto_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    auto_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    auto_consent_version: Mapped[str] = mapped_column(String(20), default="")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     note: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -111,6 +115,21 @@ class Trip(Base):
     approved: Mapped[bool] = mapped_column(Boolean, default=False)
     approved_by: Mapped[str] = mapped_column(String(200), default="")
     time_entry_ref: Mapped[str] = mapped_column(String(40), default="")  # verwijzing naar Tijdregistratie
+    # automatische registratie
+    auto: Mapped[bool] = mapped_column(Boolean, default=False)
+    via: Mapped[str] = mapped_column(String(20), default="")  # bluetooth|carplay|android_auto|activiteit|gps-box|gps
+    start_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    start_lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    end_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    end_lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    start_place_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    end_place_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    # 'gemeten' = afgelezen (foto, handmatig, OBD-teller); 'berekend' = vorige eindstand + GPS-afstand
+    start_km_source: Mapped[str] = mapped_column(String(10), default="gemeten")
+    end_km_source: Mapped[str] = mapped_column(String(10), default="gemeten")
+    temp_stops: Mapped[int] = mapped_column(Integer, default=0)
+    temp_stop_min: Mapped[int] = mapped_column(Integer, default=0)
+    confirm: Mapped[list] = mapped_column(JSON, default=list)  # open vragen aan de bestuurder (klant, vervoermiddel, adres)
     note: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     vehicle: Mapped[Vehicle] = relationship()
@@ -209,6 +228,10 @@ class HardwareDevice(Base):
     last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     accepted: Mapped[int] = mapped_column(Integer, default=0)
     discarded: Mapped[int] = mapped_column(Integer, default=0)  # buiten een actieve zakelijke rit: niet opgeslagen
+    auto_trips: Mapped[bool] = mapped_column(Boolean, default=False)  # ritten automatisch starten/stoppen
+    driver_id: Mapped[int | None] = mapped_column(ForeignKey("drivers.id", ondelete="SET NULL"), nullable=True)
+    auto_state: Mapped[dict] = mapped_column(JSON, default=dict)  # toestand van de detector (geen historie)
+    last_odometer_km: Mapped[float | None] = mapped_column(Float, nullable=True)  # OBD-teller, indien meegestuurd
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
     @staticmethod
@@ -236,3 +259,99 @@ class Notification(Base):
     link: Mapped[str] = mapped_column(String(200), default="")
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+PLACE_CATEGORIES = ["klant", "kantoor", "prive", "leverancier", "tankstation", "laadstation", "garage", "magazijn",
+                    "favoriet", "overig"]
+
+
+class Place(Base):
+    """Locatiedatabase voor herkenning van vertrek- en aankomstadressen (geofence).
+    Categorie 'prive' is altijd van één bestuurder en wordt nooit aan kantoor getoond."""
+    __tablename__ = "places"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(20), default="klant", index=True)
+    company: Mapped[str] = mapped_column(String(200), default="")
+    street: Mapped[str] = mapped_column(String(200), default="")
+    house_number: Mapped[str] = mapped_column(String(20), default="")
+    postcode: Mapped[str] = mapped_column(String(10), default="")
+    city: Mapped[str] = mapped_column(String(100), default="")
+    object_number: Mapped[str] = mapped_column(String(40), default="")
+    location_type: Mapped[str] = mapped_column(String(60), default="")  # bv. kantoorpand, school, woning
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    radius_m: Mapped[int | None] = mapped_column(Integer, nullable=True)  # leeg = standaardstraal uit de instellingen
+    driver_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)  # alleen voor deze bestuurder
+    source: Mapped[str] = mapped_column(String(20), default="handmatig")  # handmatig|import|business|tijd|app
+    external_ref: Mapped[str] = mapped_column(String(60), default="", index=True)
+    tijd_location_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    visit_days: Mapped[list] = mapped_column(JSON, default=list)  # vaste bezoekdagen 0=ma … 6=zo (planning)
+    visit_start: Mapped[str] = mapped_column(String(5), default="")  # HH:MM
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    visits: Mapped[int] = mapped_column(Integer, default=0)
+    last_visit: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+    @property
+    def address(self) -> str:
+        street = " ".join(x for x in (self.street, self.house_number) if x).strip()
+        city = " ".join(x for x in (self.postcode, self.city) if x).strip()
+        return ", ".join(x for x in (street, city) if x)
+
+    @property
+    def label(self) -> str:
+        return " – ".join(x for x in (self.name, self.address) if x)
+
+
+class PlannedVisit(Base):
+    """Werkplanning: helpt kiezen tussen meerdere klanten dicht bij elkaar (zelfde straat)."""
+    __tablename__ = "planned_visits"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("places.id", ondelete="CASCADE"), index=True)
+    driver_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)  # leeg = iedereen
+    visit_date: Mapped[date] = mapped_column(Date, index=True)
+    start_time: Mapped[str] = mapped_column(String(5), default="")  # HH:MM
+    end_time: Mapped[str] = mapped_column(String(5), default="")
+    note: Mapped[str] = mapped_column(String(300), default="")
+    source: Mapped[str] = mapped_column(String(20), default="handmatig")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class VehicleLink(Base):
+    """Herkenning van de auto: de Bluetooth van de auto (of CarPlay / Android Auto) of een GPS-box."""
+    __tablename__ = "vehicle_links"
+    __table_args__ = (UniqueConstraint("kind", "identifier", name="uq_vehicle_link"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20), default="bluetooth")  # bluetooth|carplay|android_auto
+    identifier: Mapped[str] = mapped_column(String(120))  # Bluetooth-adres of naam van het audiosysteem
+    label: Mapped[str] = mapped_column(String(120), default="")
+    created_by: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class VehicleDriver(Base):
+    """Welke bestuurders welke voertuigen mogen gebruiken (meerdere auto's per persoon, meerdere personen per auto)."""
+    __tablename__ = "vehicle_drivers"
+    vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id", ondelete="CASCADE"), primary_key=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("drivers.id", ondelete="CASCADE"), primary_key=True)
+
+
+class LiveState(Base):
+    """Actuele status voor het live-dashboard. Alleen tijdens zakelijke ritten (en direct erna) met positie;
+    bij privé-modus of buiten registratietijd wordt de positie gewist."""
+    __tablename__ = "live_states"
+    driver_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    vehicle_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    trip_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="wacht")
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lon: Mapped[float | None] = mapped_column(Float, nullable=True)
+    speed_kmh: Mapped[float | None] = mapped_column(Float, nullable=True)
+    place_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    problem: Mapped[str] = mapped_column(String(200), default="")
+    at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

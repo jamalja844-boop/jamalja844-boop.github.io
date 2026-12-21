@@ -23,7 +23,12 @@ TRIP_COLS = [R.Col("datum", "Datum", "date", width=17), R.Col("ritnummer", "Rit"
              R.Col("eindstand", "Eindstand", "int", width=17), R.Col("van", "Vertrekadres"), R.Col("naar", "Aankomstadres"),
              R.Col("soort", "Soort rit", width=20), R.Col("doel", "Doel/klant"), R.Col("afwijkende_route", "Afwijkende route"),
              R.Col("omrij_km", "Privé-omrij km", "int", True, 15), R.Col("zakelijk_km", "Zakelijk km", "int", True, 16),
-             R.Col("prive_km", "Privé km", "int", True, 13), R.Col("km", "Totaal km", "int", True, 14)]
+             R.Col("prive_km", "Privé km", "int", True, 13), R.Col("km", "Totaal km", "int", True, 14),
+             R.Col("reistijd_min", "Reistijd (min)", "int", True, 15), R.Col("bestuurder", "Bestuurder", width=22),
+             R.Col("km_bron", "Km-stand", width=14)]
+CUST_COLS = [R.Col("klant", "Klant / locatie"), R.Col("bezoeken", "Bezoeken", "int", True, 14),
+             R.Col("km", "Km (ritten naar klant)", "int", True, 20), R.Col("reistijd_min", "Reistijd (min)", "int", True, 16),
+             R.Col("laatste", "Laatste bezoek", "date", width=18)]
 ALLOW_COLS = [R.Col("bestuurder", "Bestuurder"), R.Col("ritten", "Ritten", "int", True, 13), R.Col("zakelijk_km", "Zakelijk km", "int", True, 16),
               R.Col("vergoeding", "Vergoeding", "money", True, 18), R.Col("onbelast", "Onbelast", "money", True, 18),
               R.Col("belast", "Belast", "money", True, 16)]
@@ -90,8 +95,53 @@ def trips_report(db: Session, s: date, e: date, label: str, vehicle_id=None, dri
         rep.sections.append(R.Chart("Kilometers per voertuig", [x["voertuig"] for x in data["per_voertuig"]],
                                     [("Zakelijk", [x["zakelijk_km"] for x in data["per_voertuig"]]),
                                      ("Privé", [x["prive_km"] for x in data["per_voertuig"]])], "km"))
+    rep.sections.append(R.Text("Km-stand 'gemeten' = afgelezen (foto, handmatig of OBD-teller). 'Berekend' = automatische rit: "
+                               "vorige eindstand plus de GPS-afstand. Laat berekende standen regelmatig controleren met een "
+                               "foto van de km-teller; verschillen verschijnen als ontbrekende kilometers."))
     rep.signatures = ["Bestuurder", "Akkoord administratie"]
     return rep
+
+
+def customer_rows(data: dict) -> list[dict]:
+    by: dict = {}
+    for r in data["ritten"]:
+        if r["fiscaal"] != "zakelijk" or not r["klant"]:
+            continue
+        c = by.setdefault(r["klant"], {"klant": r["klant"], "bezoeken": 0, "km": 0, "reistijd_min": 0, "laatste": r["datum"]})
+        c["bezoeken"] += 1
+        c["km"] += r["km"]
+        c["reistijd_min"] += r["reistijd_min"]
+        c["laatste"] = max(c["laatste"], r["datum"])
+    return sorted(by.values(), key=lambda x: (-x["bezoeken"], x["klant"]))
+
+
+@router.get("/customers")
+def report_customers(kind: str = "maand", ref: date | None = None, start: date | None = None, end: date | None = None,
+                     driver_id: int | None = None, vehicle_id: int | None = None, format: str = "pdf",
+                     user: User = Depends(require("rapporten")), db: Session = Depends(get_db)):
+    """Klantbezoeken: ritten die bij een klant eindigden (automatisch herkend of ingevuld), met km en reistijd."""
+    s, e, label = _period(kind, ref, start, end)
+    data = summary(db, s, e, vehicle_id, driver_id)
+    rows = customer_rows(data)
+    detail = [r for r in data["ritten"] if r["fiscaal"] == "zakelijk" and r["klant"]]
+    rep = R.Report("Klantbezoeken", label, subject=(db.get(Driver, driver_id).name if driver_id else
+                                                     db.get(Vehicle, vehicle_id).plate if vehicle_id else "Alle bestuurders"))
+    rep.sections.append(R.KeyValues("Totalen", [("Bezoeken", str(len(detail))), ("Klanten", str(len(rows))),
+                                                ("Km", R.fmt_num(sum(r["km"] for r in detail), 0)),
+                                                ("Reistijd", f"{sum(r['reistijd_min'] for r in detail) // 60} u "
+                                                             f"{sum(r['reistijd_min'] for r in detail) % 60} min")]))
+    if rows:
+        top = rows[:12]
+        rep.sections.append(R.Chart("Bezoeken per klant", [x["klant"][:18] for x in top], [("Bezoeken", [x["bezoeken"] for x in top])], ""))
+    rep.sections.append(R.Table("Per klant", CUST_COLS, rows, sheet="Per klant"))
+    rep.sections.append(R.Table("Ritten naar klanten", [c for c in TRIP_COLS if c.key in ("datum", "ritnummer", "start", "eind", "van", "naar",
+                                                                                          "bestuurder", "km", "reistijd_min")] +
+                                [R.Col("voertuig", "Kenteken", width=16)], detail, sheet="Ritten"))
+    rep.signatures = ["Akkoord administratie"]
+    log(db, user.email, "rapport_gemaakt", "report", "klanten", after={"periode": label})
+    if format == "json":
+        return {"periode": label, "per_klant": rep.sections[-2].totals(), "ritten": rep.sections[-1].totals(), "klanten": rows}
+    return _send(rep, format, f"klantbezoeken-{s}-{e}")
 
 
 @router.get("/trips")

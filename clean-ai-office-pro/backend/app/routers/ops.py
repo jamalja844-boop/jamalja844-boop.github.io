@@ -47,6 +47,27 @@ def customers(q: str | None = None, _: User = Depends(require("klanten")), db: S
     return out
 
 
+@router.get("/customers/locations-export.csv")
+def locations_export(u: User = Depends(require("klanten")), db: Session = Depends(get_db)):
+    """Klantlocaties als CSV voor CLEAN RITTENREGISTRATIE PRO (Locaties > Importeren). Alleen adresgegevens en
+    bezoekdagen; geen contactpersonen, tarieven of andere persoonsgegevens."""
+    import csv
+    import io
+    from fastapi.responses import Response
+    days = ["ma", "di", "wo", "do", "vr", "za", "zo"]
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["externe_id", "klant", "locatie", "adres", "postcode", "plaats", "lat", "lon", "type", "bezoekdagen", "starttijd"])
+    for l in db.query(Location).filter_by(active=True).order_by(Location.id):
+        w.writerow([f"business:{l.id}", l.customer.name if l.customer else "", l.name, l.address or "", l.postal_code or "",
+                    l.city or "", "" if l.lat is None else l.lat, "" if l.lng is None else l.lng, l.building_type or "",
+                    ",".join(days[i] for i in (l.visit_days or []) if 0 <= i < 7),
+                    l.preferred_start.strftime("%H:%M") if l.preferred_start else ""])
+    log(db, u.email, "locaties_geexporteerd", "location", None, {"doel": "rittenregistratie"})
+    return Response(buf.getvalue().encode("utf-8-sig"), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="klantlocaties.csv"'})
+
+
 @router.get("/customers/{cid}")
 def customer(cid: int, _: User = Depends(require("klanten")), db: Session = Depends(get_db)):
     c = db.get(Customer, cid)

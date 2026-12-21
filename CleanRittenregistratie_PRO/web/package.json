@@ -5,16 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node --test src/auto/*.test.ts && vite build",
     "typecheck": "tsc --noEmit",
+    "test": "node --test src/auto/*.test.ts",
     "cap:sync": "cap sync",
     "android": "cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^10.0.0",
+    "@capacitor-community/background-geolocation": "^2.0.1",
     "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.1",
     "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",
     "react": "^19.2.0",

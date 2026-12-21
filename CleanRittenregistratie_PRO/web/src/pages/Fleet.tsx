@@ -5,6 +5,7 @@ import { api, blobUrl } from "../common/api";
 import { useAuth } from "../common/auth";
 import { fmtDate, fmtDateTime, fmtNum } from "../common/format";
 import { PhotoButton } from "../common/qr";
+import { AutoDeviceFields, VehicleRecognition } from "./Locations";
 import { Badge, Confirm, DataTable, ErrorBox, Field, Loading, Modal, errMsg, navigate, useApi, usePath, useToast } from "../common/ui";
 
 const EMPTY = { plate: "", brand: "", model: "", vehicle_type: "Personenauto", fuel: "", color: "", vin: "", first_admission: "", apk_expiry: "",
@@ -81,6 +82,7 @@ function VehicleDetail({ id }: { id: number }) {
           { key: "note", label: "Opmerking" },
           { key: "file_id", label: "", render: (d) => <div className="row">{d.file_id && <button className="small" onClick={() => openFile(d)}>Openen</button>}{can("documenten") && <button className="small danger" onClick={() => setDel(d)}>Verwijderen</button>}</div> }]} />
       </div>
+      <VehicleRecognition vehicleId={id} />
       <div className="card stack"><h3>Laatste km-standen</h3>
         <DataTable search={false} rows={v.km_standen} cols={[{ key: "created_at", label: "Vastgelegd op", render: (k) => fmtDateTime(k.created_at) }, { key: "kind", label: "Soort" }, { key: "km", label: "Km", num: true },
           { key: "ocr_value", label: "OCR", num: true }, { key: "corrected", label: "Gecorrigeerd", render: (k) => (k.corrected ? "ja" : "") },
@@ -231,6 +233,7 @@ function DriverForm({ initial, onClose, onSaved }: { initial: any; onClose: () =
 export function Hardware() {
   const r = useApi(() => api<any[]>("/api/hardware"));
   const vs = useApi(() => api<any[]>("/api/vehicles"));
+  const ds = useApi(() => api<any[]>("/api/drivers"));
   const [f, setF] = useState({ name: "", kind: "gps-box", device_ident: "", vehicle_id: "" });
   const [created, setCreated] = useState<any>(null);
   const [del, setDel] = useState<any>(null);
@@ -239,13 +242,13 @@ export function Hardware() {
     e.preventDefault();
     try { setCreated(await api("/api/hardware", { body: { ...f, vehicle_id: f.vehicle_id ? Number(f.vehicle_id) : null } })); setF({ name: "", kind: "gps-box", device_ident: "", vehicle_id: "" }); r.reload(); } catch (err) { toast(errMsg(err), "error"); }
   };
-  const toggle = async (d: any) => { try { await api(`/api/hardware/${d.id}`, { method: "PUT", body: { name: d.name, kind: d.kind, device_ident: d.device_ident, vehicle_id: d.vehicle_id, active: !d.active } }); r.reload(); } catch (err) { toast(errMsg(err), "error"); } };
+  const toggle = async (d: any) => { try { await api(`/api/hardware/${d.id}`, { method: "PUT", body: { name: d.name, kind: d.kind, device_ident: d.device_ident, vehicle_id: d.vehicle_id, active: !d.active, auto_trips: d.auto_trips, driver_id: d.driver_id } }); r.reload(); } catch (err) { toast(errMsg(err), "error"); } };
   const remove = async () => { try { await api(`/api/hardware/${del.id}?bevestig=true`, { method: "DELETE" }); setDel(null); r.reload(); } catch (err) { toast(errMsg(err), "error"); } };
   const plate = (id: number) => vs.data?.find((v) => v.id === id)?.plate || "";
   return (
     <div className="stack">
       <h1>Hardwaremodules</h1>
-      <div className="alert small">Optionele aparte module voor een vaste GPS-box of OBD-II-tracker met het open <b>OsmAnd-protocol</b> (bijvoorbeeld via Traccar Client of een box die dit ondersteunt). Vereist eigen hardware en een server die vanaf internet bereikbaar is (HTTPS). Posities worden <b>alleen</b> opgeslagen tijdens een actieve zakelijke rit van het gekoppelde voertuig met een ritsoort waarvoor GPS is toegestaan; alle andere posities worden direct weggegooid (geteld als "genegeerd"). Informeer bestuurders en leg de grondslag vast (AVG).</div>
+      <div className="alert small">Optionele aparte module voor een vaste GPS-box of OBD-II-tracker met het open <b>OsmAnd-protocol</b> (bijvoorbeeld via Traccar Client of een box die dit ondersteunt). Vereist eigen hardware en een server die vanaf internet bereikbaar is (HTTPS). Posities worden <b>alleen</b> opgeslagen tijdens een actieve zakelijke rit van het gekoppelde voertuig met een ritsoort waarvoor GPS is toegestaan; alle andere posities worden direct weggegooid (geteld als "genegeerd"). Informeer bestuurders en leg de grondslag vast (AVG).<br />Met <b>Automatische ritten</b> start en stopt de server zelf ritten op basis van de posities van de box (dezelfde regels als de app: registratietijden, stilstand, klantherkenning). Stuurt de box <code>odometer</code> (meters) mee, dan zijn de km-standen <b>gemeten</b>; anders berekend. <code>ignition=true/false</code> telt als contact aan/uit.</div>
       <form className="card stack" onSubmit={add}><h3>Apparaat toevoegen</h3><div className="form">
         <Field label="Naam"><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Field>
         <Field label="Soort"><select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="gps-box">GPS-box</option><option value="obd-ii">OBD-II-tracker</option></select></Field>
@@ -256,6 +259,7 @@ export function Hardware() {
       {r.loading ? <Loading /> : r.error ? <ErrorBox error={r.error} /> : <div className="card"><DataTable rows={r.data || []} cols={[
         { key: "name", label: "Naam" }, { key: "kind", label: "Soort" }, { key: "device_ident", label: "Apparaat-id" }, { key: "vehicle_id", label: "Voertuig", render: (d) => plate(d.vehicle_id) },
         { key: "last_seen", label: "Laatst gezien", render: (d) => fmtDateTime(d.last_seen) }, { key: "accepted", label: "Opgeslagen", num: true }, { key: "discarded", label: "Genegeerd", num: true },
+        { key: "auto_trips", label: "Automatische ritten", render: (d) => <AutoDeviceFields dev={d} drivers={ds.data || []} onSaved={r.reload} /> },
         { key: "active", label: "", render: (d) => <div className="row"><button className="small" onClick={() => toggle(d)}>{d.active ? "Uitzetten" : "Aanzetten"}</button><button className="small danger" onClick={() => setDel(d)}>Verwijderen</button></div> }]} /></div>}
       {del && <Confirm danger text={`Apparaat "${del.name}" verwijderen? Het token werkt daarna niet meer.`} onYes={remove} onNo={() => setDel(null)} />}
     </div>

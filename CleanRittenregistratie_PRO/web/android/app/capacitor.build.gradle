@@ -9,6 +9,9 @@ android {
 
 dependencies {
     implementation project(':aparajita-capacitor-biometric-auth')
+    implementation project(':capacitor-community-background-geolocation')
+    implementation project(':capacitor-app')
+    implementation project(':capacitor-local-notifications')
 
 }
 

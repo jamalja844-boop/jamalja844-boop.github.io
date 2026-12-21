@@ -284,8 +284,8 @@ export function Reports() {
   const toast = useToast();
   const q = () => {
     let s = periodQuery(p);
-    if (vehicle && (tab === "trips" || tab === "costs")) s += `&vehicle_id=${vehicle}`;
-    if (driver && tab === "trips") s += `&driver_id=${driver}`;
+    if (vehicle && (tab === "trips" || tab === "costs" || tab === "customers")) s += `&vehicle_id=${vehicle}`;
+    if (driver && (tab === "trips" || tab === "customers")) s += `&driver_id=${driver}`;
     if (merge && tab === "trips") s += "&merge_private_trips=true";
     return s;
   };
@@ -297,16 +297,17 @@ export function Reports() {
     allowance: "Kilometervergoeding voor zakelijke ritten met een eigen auto, met het onbelaste maximum per kilometer per periode (instelbaar).",
     costs: "Alle voertuigkosten (niet-afgewezen), kosten per soort, kosten per km en verbruik.",
     fleet: "Vlootoverzicht: kilometers en kosten per voertuig en bestuurder.",
+    customers: "Klantbezoeken: zakelijke ritten die bij een klant eindigden (automatisch herkend of ingevuld), met bezoeken, km en reistijd per klant en de losse ritten. Totalen gelijk aan de rittenregistratie.",
   };
   return (
     <div className="stack">
       <h1>{t("reports")}</h1>
-      <Tabs tabs={[["trips", "Rittenregistratie"], ["allowance", "Kilometervergoeding"], ["costs", "Kosten"], ["fleet", "Vloot"]]} value={tab} onChange={setTab} />
+      <Tabs tabs={[["trips", "Rittenregistratie"], ["customers", "Klantbezoeken"], ["allowance", "Kilometervergoeding"], ["costs", "Kosten"], ["fleet", "Vloot"]]} value={tab} onChange={setTab} />
       <div className="card stack">
         <p className="small muted">{info[tab]}</p>
         <div className="row"><PeriodPicker value={p} onChange={setP} />
-          {(tab === "trips" || tab === "costs") && <select value={vehicle} onChange={(e) => setVehicle(e.target.value)} style={{ width: "auto" }}><option value="">Alle voertuigen</option>{vs.data?.map((v) => <option key={v.id} value={v.id}>{v.plate}</option>)}</select>}
-          {tab === "trips" && <select value={driver} onChange={(e) => setDriver(e.target.value)} style={{ width: "auto" }}><option value="">Alle bestuurders</option>{ds.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}
+          {(tab === "trips" || tab === "costs" || tab === "customers") && <select value={vehicle} onChange={(e) => setVehicle(e.target.value)} style={{ width: "auto" }}><option value="">Alle voertuigen</option>{vs.data?.map((v) => <option key={v.id} value={v.id}>{v.plate}</option>)}</select>}
+          {(tab === "trips" || tab === "customers") && <select value={driver} onChange={(e) => setDriver(e.target.value)} style={{ width: "auto" }}><option value="">Alle bestuurders</option>{ds.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>}
           {tab === "trips" && <label className="row small"><input type="checkbox" checked={merge} onChange={(e) => setMerge(e.target.checked)} style={{ width: "auto" }} />Privéritten samenvoegen</label>}</div>
         <div className="row"><button className="primary" onClick={() => get("pdf", true)}>📄 PDF openen</button><button onClick={() => get("pdf")}>PDF downloaden</button><button onClick={() => get("xlsx")}>📊 Excel (XLSX)</button></div>
       </div>

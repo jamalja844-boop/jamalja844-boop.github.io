@@ -26,13 +26,14 @@ APP = {
 }
 
 _ALL = {"dashboard", "ritten", "voertuigen", "bestuurders", "kosten", "rapporten", "documenten", "hardware", "goedkeuren",
-        "mail", "instellingen", "logboek", "gebruikers", "api_sleutels", "backups"}
+        "mail", "instellingen", "logboek", "gebruikers", "api_sleutels", "backups", "locaties", "live"}
 PERMS = {
     "administrator": _ALL,
-    "planner": {"dashboard", "ritten:lezen", "voertuigen:lezen", "bestuurders:lezen"},
+    "planner": {"dashboard", "ritten:lezen", "voertuigen:lezen", "bestuurders:lezen", "locaties", "live"},
     "leidinggevende": {"dashboard", "ritten", "goedkeuren", "voertuigen:lezen", "bestuurders:lezen", "kosten", "rapporten",
-                       "documenten:lezen"},
-    "administratie": {"dashboard", "ritten", "voertuigen", "bestuurders", "kosten", "rapporten", "documenten", "mail"},
+                       "documenten:lezen", "locaties", "live"},
+    "administratie": {"dashboard", "ritten", "voertuigen", "bestuurders", "kosten", "rapporten", "documenten", "mail",
+                      "locaties"},
     "boekhouder": {"dashboard", "ritten:lezen", "voertuigen:lezen", "kosten", "rapporten", "documenten:lezen"},
     "medewerker": {"eigen"},
     "chauffeur": {"eigen"},
@@ -62,4 +63,21 @@ SETTINGS_DEFAULTS = {
     "kaart": {"tegels": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
               "bron": "© OpenStreetMap-bijdragers"},
     "koppelingen": {"tijd_url": "", "tijd_key": None},
+    # Automatische rittenregistratie (app op de telefoon en GPS-boxen). Alle tijden, snelheden en stralen instelbaar.
+    "automatisch": {
+        "toegestaan": True,                 # mogen bestuurders het in de app aanzetten
+        "stilstand_minuten": 10, "klant_stilstand_minuten": 2, "klant_stilstand_bt_minuten": 4,
+        "stilstand_bt_minuten": 20, "geparkeerd_minuten": 1, "start_snelheid_kmh": 20, "start_afstand_m": 250,
+        "stop_snelheid_kmh": 5, "stop_straal_m": 60, "min_rit_km": 0.5, "geofence_straal_m": 100,
+        "max_nauwkeurigheid_m": 60, "gps_verlies_seconden": 90, "max_lopen_kmh": 7, "gps_start_kmh": 35,
+        "ov_max_kmh": 150, "sensor_vereist": True,
+        "registratie_dagen": [1, 2, 3, 4, 5], "registratie_van": "06:00", "registratie_tot": "20:00",
+        "standaard_ritsoort": "zakelijk",
+        "twijfel_marge_m": 25,              # klanten binnen deze afstand van elkaar: planning of bevestiging beslist
+        "live_dashboard": True,             # status en positie tijdens zakelijke ritten op het kantoor-dashboard
+        "inklok_vraag": True,               # bij aankomst bij een klant vragen om in te klokken (Tijdregistratie)
+    },
+    # Adres bij coördinaten opzoeken. 'pdok' = PDOK Locatieserver (gratis overheidsdienst, geen account);
+    # 'uit' = alleen bekende locaties, anders coördinaten die de bestuurder achteraf benoemt.
+    "adressen": {"opzoeken": "pdok", "pdok_url": "https://api.pdok.nl/bzk/locatieserver/search/v3_1"},
 }

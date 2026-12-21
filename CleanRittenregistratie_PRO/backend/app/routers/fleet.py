@@ -302,11 +302,14 @@ class DeviceIn(BaseModel):
     device_ident: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_.:-]+$")
     vehicle_id: int | None = None
     active: bool = True
+    auto_trips: bool = False  # ritten automatisch starten/stoppen op basis van de posities van de box
+    driver_id: int | None = None  # bestuurder voor automatische ritten (leeg = vaste bestuurder van het voertuig)
 
 
 @router.get("/hardware")
 def devices(user: User = Depends(require("hardware")), db: Session = Depends(get_db)):
-    return [{k: v for k, v in d.to_dict().items() if k != "token_hash"} for d in db.query(HardwareDevice).order_by(HardwareDevice.name)]
+    return [{k: v for k, v in d.to_dict().items() if k not in ("token_hash", "auto_state")}
+            | {"auto_status": (d.auto_state or {}).get("status")} for d in db.query(HardwareDevice).order_by(HardwareDevice.name)]
 
 
 @router.post("/hardware")
@@ -327,6 +330,10 @@ def add_device(body: DeviceIn, request: Request, user: User = Depends(require("h
 @router.put("/hardware/{hid}")
 def update_device(hid: int, body: DeviceIn, user: User = Depends(require("hardware")), db: Session = Depends(get_db)):
     d = get_or_404(db, HardwareDevice, hid, "Apparaat")
+    if body.auto_trips and not (body.vehicle_id and (body.driver_id or db.get(Vehicle, body.vehicle_id).driver_id)):
+        raise HTTPException(422, "Voor automatische ritten zijn een voertuig en een bestuurder nodig (of een vaste bestuurder bij het voertuig)")
+    if (d.vehicle_id, d.auto_trips) != (body.vehicle_id, body.auto_trips):
+        d.auto_state = {}
     for k, v in body.model_dump().items():
         setattr(d, k, v)
     db.commit()

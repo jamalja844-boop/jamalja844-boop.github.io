@@ -74,6 +74,20 @@ def test_customer_crud_and_contract_change_needs_approval(client, db):
     assert db.get(Location, loc["id"]).hourly_rate == 36.0
 
 
+def test_locations_export_csv_for_rittenregistratie(client):
+    c = client.post("/api/customers", json={"name": "Exportklant B.V.", "city": "Zeist"}).json()
+    client.post("/api/locations", json={"customer_id": c["id"], "name": "Exportpand", "address": "Proefweg 4", "postal_code": "3700AA",
+                                        "city": "Zeist", "lat": 52.1, "lng": 5.2, "visit_days": [0, 3]})
+    r = client.get("/api/customers/locations-export.csv")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    text = r.content.decode("utf-8-sig")
+    head, *rows = [l.split(";") for l in text.strip().splitlines()]
+    assert head == ["externe_id", "klant", "locatie", "adres", "postcode", "plaats", "lat", "lon", "type", "bezoekdagen", "starttijd"]
+    row = next(x for x in rows if x[2] == "Exportpand")
+    assert row[0].startswith("business:") and row[1] == "Exportklant B.V." and row[6] == "52.1" and row[7] == "5.2"
+    assert row[9] == "ma,do"
+
+
 # ------------------------------------------------------------------ planning
 def test_planning_has_no_double_bookings(client):
     s, e = week()

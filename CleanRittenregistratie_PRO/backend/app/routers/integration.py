@@ -80,6 +80,20 @@ async def osmand(token: str, request: Request, db: Session):
     except (KeyError, ValueError):
         db.commit()
         raise HTTPException(400, "lat/lon ontbreken of ongeldig")
+    if params.get("odometer"):  # Traccar-conventie: meters
+        try:
+            dev.last_odometer_km = float(params["odometer"]) / 1000
+        except ValueError:
+            pass
+    if dev.auto_trips:
+        from .. import hwauto
+        ign = str(params.get("ignition", "")).lower()
+        if ign in ("true", "false", "1", "0"):
+            hwauto.process(db, dev, {"type": "bt", "t": pt["at"].timestamp() * 1000, "connected": ign in ("true", "1"),
+                                     "vehicleId": dev.vehicle_id})
+        hwauto.process(db, dev, {"type": "loc", "t": pt["at"].timestamp() * 1000, "lat": pt["lat"], "lon": pt["lon"],
+                                 "acc": pt["accuracy"], "speed": pt["speed"]})
+        trip = db.query(Trip).filter_by(vehicle_id=dev.vehicle_id, status="actief").first()
     ok, skipped = add_points(db, trip, [pt], "hardware")
     dev.accepted += ok
     dev.discarded += skipped
