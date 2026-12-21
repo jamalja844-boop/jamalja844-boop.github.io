@@ -29,8 +29,8 @@ CREATE TABLE audit_log (
 	PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_audit_log_ts ON audit_log (ts);
 CREATE INDEX ix_audit_log_entity ON audit_log (entity);
+CREATE INDEX ix_audit_log_ts ON audit_log (ts);
 CREATE INDEX ix_audit_log_entity_id ON audit_log (entity_id);
 CREATE TABLE client_actions (
 	id VARCHAR(64) NOT NULL, 
@@ -50,6 +50,9 @@ CREATE TABLE drivers (
 	personnel_number VARCHAR(30) NOT NULL, 
 	license_expiry DATE, 
 	reimburse_own_car BOOLEAN NOT NULL, 
+	auto_enabled BOOLEAN NOT NULL, 
+	auto_consent_at TIMESTAMP WITH TIME ZONE, 
+	auto_consent_version VARCHAR(20) NOT NULL, 
 	active BOOLEAN NOT NULL, 
 	note TEXT NOT NULL, 
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
@@ -68,6 +71,21 @@ CREATE TABLE favorites (
 );
 
 CREATE INDEX ix_favorites_driver_id ON favorites (driver_id);
+CREATE TABLE live_states (
+	driver_id SERIAL NOT NULL, 
+	vehicle_id INTEGER, 
+	trip_id INTEGER, 
+	status VARCHAR(20) NOT NULL, 
+	lat FLOAT, 
+	lon FLOAT, 
+	speed_kmh FLOAT, 
+	place_id INTEGER, 
+	problem VARCHAR(200) NOT NULL, 
+	at TIMESTAMP WITH TIME ZONE, 
+	updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (driver_id)
+);
+
 CREATE TABLE notifications (
 	id SERIAL NOT NULL, 
 	user_id INTEGER, 
@@ -80,8 +98,8 @@ CREATE TABLE notifications (
 	PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_notifications_user_id ON notifications (user_id);
 CREATE INDEX ix_notifications_driver_id ON notifications (driver_id);
+CREATE INDEX ix_notifications_user_id ON notifications (user_id);
 CREATE TABLE outgoing_mail (
 	id SERIAL NOT NULL, 
 	"to" VARCHAR(300) NOT NULL, 
@@ -99,6 +117,38 @@ CREATE TABLE outgoing_mail (
 	PRIMARY KEY (id)
 );
 
+CREATE TABLE places (
+	id SERIAL NOT NULL, 
+	name VARCHAR(200) NOT NULL, 
+	category VARCHAR(20) NOT NULL, 
+	company VARCHAR(200) NOT NULL, 
+	street VARCHAR(200) NOT NULL, 
+	house_number VARCHAR(20) NOT NULL, 
+	postcode VARCHAR(10) NOT NULL, 
+	city VARCHAR(100) NOT NULL, 
+	object_number VARCHAR(40) NOT NULL, 
+	location_type VARCHAR(60) NOT NULL, 
+	lat FLOAT, 
+	lon FLOAT, 
+	radius_m INTEGER, 
+	driver_id INTEGER, 
+	source VARCHAR(20) NOT NULL, 
+	external_ref VARCHAR(60) NOT NULL, 
+	tijd_location_id INTEGER, 
+	visit_days JSON NOT NULL, 
+	visit_start VARCHAR(5) NOT NULL, 
+	active BOOLEAN NOT NULL, 
+	visits INTEGER NOT NULL, 
+	last_visit TIMESTAMP WITH TIME ZONE, 
+	note TEXT NOT NULL, 
+	created_by VARCHAR(200) NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_places_driver_id ON places (driver_id);
+CREATE INDEX ix_places_external_ref ON places (external_ref);
+CREATE INDEX ix_places_category ON places (category);
 CREATE TABLE settings (
 	key VARCHAR(80) NOT NULL, 
 	value JSON NOT NULL, 
@@ -121,8 +171,8 @@ CREATE TABLE stored_files (
 	PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_stored_files_owner_id ON stored_files (owner_id);
 CREATE INDEX ix_stored_files_owner_type ON stored_files (owner_type);
+CREATE INDEX ix_stored_files_owner_id ON stored_files (owner_id);
 CREATE TABLE users (
 	id SERIAL NOT NULL, 
 	email VARCHAR(200) NOT NULL, 
@@ -159,6 +209,23 @@ CREATE TABLE device_tokens (
 	UNIQUE (token_hash)
 );
 
+CREATE TABLE planned_visits (
+	id SERIAL NOT NULL, 
+	place_id INTEGER NOT NULL, 
+	driver_id INTEGER, 
+	visit_date DATE NOT NULL, 
+	start_time VARCHAR(5) NOT NULL, 
+	end_time VARCHAR(5) NOT NULL, 
+	note VARCHAR(300) NOT NULL, 
+	source VARCHAR(20) NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(place_id) REFERENCES places (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_planned_visits_visit_date ON planned_visits (visit_date);
+CREATE INDEX ix_planned_visits_place_id ON planned_visits (place_id);
+CREATE INDEX ix_planned_visits_driver_id ON planned_visits (driver_id);
 CREATE TABLE user_sessions (
 	id VARCHAR(40) NOT NULL, 
 	user_id INTEGER NOT NULL, 
@@ -225,10 +292,15 @@ CREATE TABLE hardware_devices (
 	last_seen TIMESTAMP WITH TIME ZONE, 
 	accepted INTEGER NOT NULL, 
 	discarded INTEGER NOT NULL, 
+	auto_trips BOOLEAN NOT NULL, 
+	driver_id INTEGER, 
+	auto_state JSON NOT NULL, 
+	last_odometer_km FLOAT, 
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
 	PRIMARY KEY (id), 
 	UNIQUE (device_ident), 
-	FOREIGN KEY(vehicle_id) REFERENCES vehicles (id) ON DELETE SET NULL
+	FOREIGN KEY(vehicle_id) REFERENCES vehicles (id) ON DELETE SET NULL, 
+	FOREIGN KEY(driver_id) REFERENCES drivers (id) ON DELETE SET NULL
 );
 
 CREATE TABLE trips (
@@ -257,6 +329,19 @@ CREATE TABLE trips (
 	approved BOOLEAN NOT NULL, 
 	approved_by VARCHAR(200) NOT NULL, 
 	time_entry_ref VARCHAR(40) NOT NULL, 
+	auto BOOLEAN NOT NULL, 
+	via VARCHAR(20) NOT NULL, 
+	start_lat FLOAT, 
+	start_lon FLOAT, 
+	end_lat FLOAT, 
+	end_lon FLOAT, 
+	start_place_id INTEGER, 
+	end_place_id INTEGER, 
+	start_km_source VARCHAR(10) NOT NULL, 
+	end_km_source VARCHAR(10) NOT NULL, 
+	temp_stops INTEGER NOT NULL, 
+	temp_stop_min INTEGER NOT NULL, 
+	confirm JSON NOT NULL, 
 	note TEXT NOT NULL, 
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
 	PRIMARY KEY (id), 
@@ -265,11 +350,13 @@ CREATE TABLE trips (
 	FOREIGN KEY(driver_id) REFERENCES drivers (id)
 );
 
-CREATE UNIQUE INDEX uq_active_trip_vehicle ON trips (vehicle_id) WHERE status = 'actief';
 CREATE INDEX ix_trips_driver_id ON trips (driver_id);
-CREATE INDEX ix_trips_trip_date ON trips (trip_date);
+CREATE INDEX ix_trips_start_place_id ON trips (start_place_id);
+CREATE INDEX ix_trips_end_place_id ON trips (end_place_id);
 CREATE UNIQUE INDEX uq_active_trip_driver ON trips (driver_id) WHERE status = 'actief';
 CREATE INDEX ix_trips_vehicle_id ON trips (vehicle_id);
+CREATE INDEX ix_trips_trip_date ON trips (trip_date);
+CREATE UNIQUE INDEX uq_active_trip_vehicle ON trips (vehicle_id) WHERE status = 'actief';
 CREATE TABLE vehicle_documents (
 	id SERIAL NOT NULL, 
 	vehicle_id INTEGER NOT NULL, 
@@ -285,6 +372,28 @@ CREATE TABLE vehicle_documents (
 );
 
 CREATE INDEX ix_vehicle_documents_vehicle_id ON vehicle_documents (vehicle_id);
+CREATE TABLE vehicle_drivers (
+	vehicle_id INTEGER NOT NULL, 
+	driver_id INTEGER NOT NULL, 
+	PRIMARY KEY (vehicle_id, driver_id), 
+	FOREIGN KEY(vehicle_id) REFERENCES vehicles (id) ON DELETE CASCADE, 
+	FOREIGN KEY(driver_id) REFERENCES drivers (id) ON DELETE CASCADE
+);
+
+CREATE TABLE vehicle_links (
+	id SERIAL NOT NULL, 
+	vehicle_id INTEGER NOT NULL, 
+	kind VARCHAR(20) NOT NULL, 
+	identifier VARCHAR(120) NOT NULL, 
+	label VARCHAR(120) NOT NULL, 
+	created_by VARCHAR(200) NOT NULL, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	CONSTRAINT uq_vehicle_link UNIQUE (kind, identifier), 
+	FOREIGN KEY(vehicle_id) REFERENCES vehicles (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_vehicle_links_vehicle_id ON vehicle_links (vehicle_id);
 CREATE TABLE expenses (
 	id SERIAL NOT NULL, 
 	vehicle_id INTEGER, 
@@ -333,9 +442,9 @@ CREATE TABLE odometer_readings (
 	FOREIGN KEY(trip_id) REFERENCES trips (id) ON DELETE SET NULL
 );
 
+CREATE INDEX ix_odometer_readings_vehicle_id ON odometer_readings (vehicle_id);
 CREATE INDEX ix_odometer_readings_trip_id ON odometer_readings (trip_id);
 CREATE INDEX ix_odometer_readings_photo_hash ON odometer_readings (photo_hash);
-CREATE INDEX ix_odometer_readings_vehicle_id ON odometer_readings (vehicle_id);
 CREATE TABLE trip_points (
 	id SERIAL NOT NULL, 
 	trip_id INTEGER NOT NULL, 
