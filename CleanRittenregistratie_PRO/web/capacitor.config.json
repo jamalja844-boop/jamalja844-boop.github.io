@@ -1,0 +1,7 @@
+{
+  "appId": "nl.cleanschoonmaakbedrijf.rittenregistratie",
+  "appName": "Clean Rittenregistratie",
+  "webDir": "../backend/web",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": true, "useLegacyBridge": true }
+}

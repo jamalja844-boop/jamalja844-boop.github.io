@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Clean Rittenregistratie</string>
+    <string name="title_activity_main">Clean Rittenregistratie</string>
+    <string name="package_name">nl.cleanschoonmaakbedrijf.rittenregistratie</string>
+    <string name="custom_url_scheme">nl.cleanschoonmaakbedrijf.rittenregistratie</string>
+</resources>

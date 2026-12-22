@@ -1,0 +1,23 @@
+# @@NAME@@ met eigen PostgreSQL-database.
+# Starten:  DB_PASSWORD=<sterk-wachtwoord> docker compose up -d   ->  http://localhost:@@PORT@@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: @@DB@@
+      POSTGRES_DB: @@DB@@
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Stel DB_PASSWORD in}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "@@DB@@"], interval: 5s, retries: 20}
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: {db: {condition: service_healthy}}
+    environment:
+      DATABASE_URL: postgresql+psycopg://@@DB@@:${DB_PASSWORD}@db:5432/@@DB@@
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:@@PORT@@}
+      CORS_ORIGINS: capacitor://localhost,https://localhost
+    volumes: [data:/data]
+    ports: ["${BIND:-127.0.0.1}:@@PORT@@:@@PORT@@"]
+volumes: {db: {}, data: {}}

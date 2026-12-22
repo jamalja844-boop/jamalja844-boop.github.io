@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Alleen als u automatische rittenregistratie zelf aanzet: uw locatie wordt gebruikt om ritten te starten en te stoppen, binnen de registratietijden van uw werkgever. In privé-modus worden geen adressen, route of positie bewaard. Anders alleen tijdens een actieve rit waarvoor u GPS aanzet.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Nodig om de server van uw bedrijf op het eigen (wifi-)netwerk te bereiken.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Met automatische rittenregistratie aan wordt een rit ook met vergrendeld scherm herkend en opgeslagen, alleen binnen de registratietijden. U kunt het altijd uitzetten in de app.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Beweging (in de auto, lopen, fietsen) wordt gebruikt om autoritten te herkennen en lopen, fietsen of openbaar vervoer niet als autorit te registreren.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>De verbinding met de Bluetooth van de auto wordt gebruikt om het voertuig te herkennen.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>De camera wordt alleen gebruikt als u zelf een QR-code scant of een foto maakt.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID wordt gebruikt om snel en veilig in te loggen op dit toestel.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+        <string>Clean Rittenregistratie</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>armv7</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
+</dict>
+</plist>

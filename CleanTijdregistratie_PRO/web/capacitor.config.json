@@ -1,0 +1,7 @@
+{
+  "appId": "nl.cleanschoonmaakbedrijf.tijdregistratie",
+  "appName": "Clean Tijdregistratie",
+  "webDir": "../backend/web",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": true }
+}

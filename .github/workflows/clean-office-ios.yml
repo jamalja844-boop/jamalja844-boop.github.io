@@ -1,0 +1,39 @@
+# Controleert dat de iOS-app van CLEAN AI OFFICE PRO bouwt (simulator, zonder ondertekening).
+# Uploaden naar App Store Connect / TestFlight vereist een Apple Developer-account; zie docs/MOBIEL.md.
+name: Clean Office – iOS-app
+
+on:
+  push:
+    branches: [main]
+    paths: ["clean-ai-office-pro/mobile/**", ".github/workflows/clean-office-ios.yml"]
+  pull_request:
+    paths: ["clean-ai-office-pro/mobile/**", ".github/workflows/clean-office-ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: clean-ai-office-pro/mobile
+    env:
+      APP_SERVER_URL: ${{ vars.APP_SERVER_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: clean-ai-office-pro/mobile/package-lock.json
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Bouwen voor simulator (zonder ondertekening)
+        working-directory: clean-ai-office-pro/mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+          test "${PIPESTATUS[0]}" -eq 0

@@ -1,0 +1,241 @@
+# CLEAN SOFTWARE SUITE PRO: test en bouw van CleanSMTP_PRO, CleanTijdregistratie_PRO en CleanRittenregistratie_PRO.
+# Artefacten (te downloaden onder 'Summary' van de run): ZIP's, Windows-installers (niet ondertekend), Android-debug-APK's.
+# Er worden geen e-mails verstuurd en geen externe diensten aangeroepen; tests gebruiken uitsluitend fictieve gegevens.
+name: Clean Suite – testen en bouwen
+
+on:
+  push:
+    branches: [main]
+    paths: ["CleanSuite_Common/**", "CleanSMTP_PRO/**", "CleanTijdregistratie_PRO/**", "CleanRittenregistratie_PRO/**",
+            "docs-suite/**", ".github/workflows/clean-suite.yml"]
+  pull_request:
+    paths: ["CleanSuite_Common/**", "CleanSMTP_PRO/**", "CleanTijdregistratie_PRO/**", "CleanRittenregistratie_PRO/**",
+            ".github/workflows/clean-suite.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clean-suite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.find.outputs.list }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: find
+        run: |
+          list=$(for a in CleanSMTP_PRO CleanTijdregistratie_PRO CleanRittenregistratie_PRO; do [ -d "$a" ] && echo "\"$a\""; done | paste -sd, -)
+          echo "list=[$list]" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: apps
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.list) }}
+    services:
+      postgres:
+        image: postgres:18
+        env: {POSTGRES_USER: clean, POSTGRES_PASSWORD: clean, POSTGRES_DB: clean}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - name: Systeempakketten (PostgreSQL-client, Tesseract OCR)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-client tesseract-ocr tesseract-ocr-nld
+      - name: Controle dat gedeelde code gesynchroniseerd is
+        run: |
+          pip install -q pillow
+          python CleanSuite_Common/sync.py
+          git diff --stat --exit-code -- '*/backend/app/core' '*/web/src/common' || { echo "Voer CleanSuite_Common/sync.py uit"; exit 1; }
+      - name: Python-tests
+        working-directory: ${{ matrix.app }}/backend
+        run: |
+          db=$(grep -oP '(?<=5432/)clean_\w+' app/config.py | head -1)_test
+          PGPASSWORD=clean psql -h localhost -U clean -c "CREATE DATABASE $db" clean
+          pip install -q -r requirements.txt -r tests/requirements-test.txt
+          DATABASE_URL="postgresql+psycopg://clean:clean@localhost:5432/$db" python -m pytest -q tests
+      - name: Webinterface typecheck en bouw
+        working-directory: ${{ matrix.app }}/web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+  release:
+    needs: [apps, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - name: Bouwen (ZIP's, Windows-installers met NSIS, schema.sql)
+        run: |
+          sudo apt-get install -y -q nsis
+          for a in $(echo '${{ needs.apps.outputs.list }}' | tr ',' ' ' | tr -d '[]"' ); do pip install -q -r $a/backend/requirements.txt; done
+          python CleanSuite_Common/build_release.py --version "1.0.${{ github.run_number }}"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CleanSuite-installers-en-zips
+          path: dist/*
+          if-no-files-found: error
+
+  windows-install:
+    needs: [apps, release]
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.list) }}
+    defaults:
+      run: {shell: pwsh}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: CleanSuite-installers-en-zips, path: dist}
+      - name: Setup.exe stil installeren en installatiescript onbeheerd uitvoeren
+        env: {CLEAN_UNATTENDED: "1", CLEAN_PG_SUPERPASS: root}
+        run: |
+          $svc = Get-Service postgresql* | Select-Object -First 1
+          Set-Service $svc.Name -StartupType Manual; Start-Service $svc.Name
+          $exe = Get-Item "dist\${{ matrix.app }}_Setup.exe"
+          Start-Process $exe.FullName -ArgumentList "/S" -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\${{ matrix.app }}"
+          Get-ChildItem $dir | Format-Table Name
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$dir\scripts\installeren.ps1"
+          if ($LASTEXITCODE -ne 0) { throw "installeren.ps1 mislukt" }
+          $port = (Select-String -Path "$dir\Start.bat" -Pattern "--port (\d+)").Matches[0].Groups[1].Value
+          $p = Start-Process "$dir\backend\.venv\Scripts\python.exe" -ArgumentList "-m uvicorn app.main:app --port $port" -WorkingDirectory "$dir\backend" -PassThru
+          Start-Sleep 8
+          Invoke-RestMethod "http://localhost:$port/api/health" | ConvertTo-Json
+          (Invoke-WebRequest "http://localhost:$port/").Content.Substring(0, 60)
+          Push-Location "$dir\backend"; .\.venv\Scripts\python.exe -m app.manage backup; Pop-Location
+          Stop-Process $p.Id
+
+  android:
+    needs: apps
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.list) }}
+    defaults:
+      run: {working-directory: "${{ matrix.app }}/web"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 21}
+      - run: npm ci --no-audit --no-fund && npm run build && npx cap sync android
+      - name: Debug-APK bouwen
+        run: |
+          [ -d android ] || { echo "geen Android-project"; exit 0; }
+          cd android && ./gradlew --no-daemon assembleDebug
+          # doelversie 37 zou de server op het lokale netwerk blokkeren (Android 17)
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk | grep "^targetSdkVersion:'36'"
+          mkdir -p "$GITHUB_WORKSPACE/apk" && cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk/${{ matrix.app }}-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-android-apk
+          path: apk/*.apk
+          if-no-files-found: ignore
+
+  ios:
+    needs: apps
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.apps.outputs.list) }}
+    defaults:
+      run: {working-directory: "${{ matrix.app }}/web"}
+    env:
+      # Optioneel ondertekenen (Apple Developer Program). Zonder deze secrets: niet-ondertekende builds.
+      IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+      IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+      IOS_PROFILE_BASE64: ${{ secrets[format('IOS_PROFILE_{0}', matrix.app)] }}
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      IOS_EXPORT_METHOD: ${{ vars.IOS_EXPORT_METHOD || 'ad-hoc' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - run: npm ci --no-audit --no-fund && npm run build && npx cap sync ios
+      - name: Bouwen voor simulator (Xcode op een Mac)
+        run: |
+          [ -d ios ] || { echo "geen iOS-project"; exit 0; }
+          mkdir -p "$GITHUB_WORKSPACE/ios-out"
+          cd ios/App
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | tail -30
+          (cd build/sim/Build/Products/Release-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/ios-out/${{ matrix.app }}-ios-simulator.zip" App.app)
+      - name: Bouwen voor iPhone (niet ondertekend .ipa)
+        run: |
+          [ -d ios ] || exit 0
+          cd ios/App
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dev \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -30
+          rm -rf Payload && mkdir Payload && cp -R build/dev/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/ios-out/${{ matrix.app }}-ios-niet-ondertekend.ipa" Payload
+          ls -la "$GITHUB_WORKSPACE/ios-out"
+      - name: Ondertekende .ipa (alleen als de Apple-secrets zijn ingesteld)
+        if: env.IOS_CERT_P12_BASE64 != '' && env.IOS_PROFILE_BASE64 != '' && env.IOS_TEAM_ID != ''
+        run: |
+          [ -d ios ] || exit 0
+          KC="$RUNNER_TEMP/clean.keychain-db"; KCPW="$(uuidgen)"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          echo "$IOS_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$IOS_CERT_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          echo "$IOS_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$RUNNER_TEMP/profile.plist")
+          PNAME=$(/usr/libexec/PlistBuddy -c "Print Name" "$RUNNER_TEMP/profile.plist")
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          APPID=$(node -p "require('./capacitor.config.json').appId")
+          cd ios/App
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="$IOS_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PNAME" PRODUCT_BUNDLE_IDENTIFIER="$APPID" archive | tail -30
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>$IOS_EXPORT_METHOD</string>
+            <key>teamID</key><string>$IOS_TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>$APPID</key><string>$PNAME</string></dict>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" | tail -20
+          cp "$RUNNER_TEMP/export/"*.ipa "$GITHUB_WORKSPACE/ios-out/${{ matrix.app }}-ios-ondertekend.ipa"
+          security delete-keychain "$KC" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-ios
+          path: ios-out/*
+          if-no-files-found: ignore

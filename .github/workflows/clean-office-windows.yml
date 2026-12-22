@@ -1,0 +1,67 @@
+# Bouwt CleanAIConnector.exe (PyInstaller) en CleanBusinessPRO_Setup.exe (NSIS) op Windows.
+# Resultaat: te downloaden als artefact van deze workflow. Niet ondertekend (zie docs/AI-KOPPELINGEN.md).
+name: Clean Office – Windows-installer
+
+on:
+  push:
+    branches: [main]
+    paths: ["clean-ai-office-pro/**", ".github/workflows/clean-office-windows.yml", "!clean-ai-office-pro/mobile/**"]
+  pull_request:
+    paths: ["clean-ai-office-pro/connector/**", "clean-ai-office-pro/installer/**", ".github/workflows/clean-office-windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Connector installeren en testen
+        working-directory: clean-ai-office-pro/connector
+        run: |
+          python -m pip install --upgrade pip
+          pip install . pytest pyinstaller
+          pytest -q tests
+      - name: CleanAIConnector.exe bouwen
+        working-directory: clean-ai-office-pro/connector
+        run: |
+          pyinstaller --noconfirm --onefile --console --name CleanAIConnector --collect-submodules keyring CleanAIConnector.py
+          .\dist\CleanAIConnector.exe --version
+          .\dist\CleanAIConnector.exe status
+          python tests\smoke_exe.py "$PWD\dist\CleanAIConnector.exe"
+      - name: Programmabestanden verzamelen (zonder .env, data, node_modules, mobiel)
+        run: |
+          $src = "clean-ai-office-pro"
+          $dst = "build\app"
+          robocopy $src $dst /E /XD .venv node_modules .next data __pycache__ mobile connector installer /XF .env *.pyc | Out-Null
+          if ($LASTEXITCODE -ge 8) { throw "robocopy mislukt ($LASTEXITCODE)" }
+          Copy-Item clean-ai-office-pro\connector\dist\CleanAIConnector.exe build\CleanAIConnector.exe
+          Get-ChildItem build | Format-Table Name, Length
+          exit 0
+      - name: NSIS beschikbaar maken
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            $nsis = "${env:ProgramFiles(x86)}\NSIS"
+            if (-not (Test-Path "$nsis\makensis.exe")) { choco install nsis -y --no-progress }
+            "${env:ProgramFiles(x86)}\NSIS" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          }
+      - name: CleanBusinessPRO_Setup.exe bouwen
+        run: |
+          $ver = "1.2.${{ github.run_number }}"
+          makensis /V2 "/DVERSION=$ver" "/DSRC=$PWD\build\app" "/DCONNECTOR=$PWD\build\CleanAIConnector.exe" "/DOUTFILE=$PWD\build\CleanBusinessPRO_Setup.exe" clean-ai-office-pro\installer\CleanBusinessPRO.nsi
+          Get-Item build\CleanBusinessPRO_Setup.exe | Format-List Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CleanBusinessPRO-windows
+          path: |
+            build/CleanBusinessPRO_Setup.exe
+            build/CleanAIConnector.exe
+          if-no-files-found: error

@@ -1,0 +1,11 @@
+{
+  "appId": "nl.cleanschoonmaakbedrijf.smtp",
+  "appName": "Clean SMTP",
+  "webDir": "../backend/web",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
