@@ -7,7 +7,7 @@ import { addDays, fmtDate, fmtHours, fmtTime, isoDate, isoWeek, mondayOf, today,
 import { LANGS, Lang, setLang, t, useLang } from "../common/i18n";
 import { queueAdd, queueAll, queueRemove } from "../common/offline";
 import { PhotoButton, QrScanner } from "../common/qr";
-import { Badge, DataTable, ErrorBox, Field, Link, Loading, Modal, SignaturePad, StatusBadge, errMsg, navigate, usePath, useApi, useToast } from "../common/ui";
+import { Badge, DataTable, ErrorBox, Field, Link, Loading, Modal, SignaturePad, StatusBadge, errMsg, navigate, usePath, useApi, useCachedApi, useToast } from "../common/ui";
 
 function useOnline() {
   const [on, setOn] = useState(navigator.onLine);
@@ -65,7 +65,7 @@ export function EmployeeApp() {
   else if (path === "/app/taken") page = <Tasks />;
   else if (path === "/app/meldingen") page = <Notifications />;
   else if (path === "/app/account") page = <AccountPage />;
-  else page = <More onLogout={logout} />;
+  else page = <More onLogout={() => { localStorage.removeItem("clean_status"); logout(); }} />;
   return (
     <>
       <div className="mobile-top"><img src="/logo-wit.png" alt="Clean" /><div style={{ flex: 1 }} />{!online && <Badge color="amber">offline</Badge>}{pending > 0 && <Badge color="amber">{pending} wachtend</Badge>}</div>
@@ -77,7 +77,7 @@ export function EmployeeApp() {
 }
 
 function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) {
-  const s = useApi(() => api("/api/me/status"));
+  const s = useCachedApi("clean_status", () => api("/api/me/status"));
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(false);
@@ -102,7 +102,7 @@ function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) 
     } finally { setBusy(false); }
   };
   if (s.loading && !s.data) return <Loading />;
-  if (s.error) return <ErrorBox error={s.error} />;
+  if (s.error && !s.data) return <ErrorBox error={s.error} />;
   const d = s.data;
   const a = d.actief;
   const mins = a ? Math.max(0, Math.floor((now - new Date(a.start).getTime()) / 60000)) : 0;

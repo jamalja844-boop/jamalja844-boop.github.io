@@ -71,8 +71,15 @@ cd backend && python -m venv .venv && .venv/bin/pip install -r requirements.txt
     in GitHub zijn ingesteld. Vereist het Apple Developer Program (betaald). Exportmethode via de variabele
     `IOS_EXPORT_METHOD` (standaard `ad-hoc`; `app-store` voor TestFlight/App Store).
   - Of zelf: open `web/ios/App/App.xcodeproj` in Xcode op een Mac, kies uw team en installeer op de iPhone.
-- Bij de eerste start vraagt de app het **serveradres** (bv. `https://ritten.uwdomein.nl` of `http://kantoor-pc:8130`
-  in het eigen wifi-netwerk). Gebruik buiten het eigen netwerk altijd HTTPS.
+- Bij de eerste start vraagt de app het **serveradres**: het adres dat in het zwarte startvenster op de pc staat (bv.
+  `http://192.168.1.20:8130`, telefoon op dezelfde wifi) of `https://ritten.uwdomein.nl`. Een computernaam zoals
+  `kantoor-pc` werkt op veel telefoons niet. Geef de pc in de router een vast IP-adres. Gebruik buiten het eigen netwerk
+  altijd HTTPS.
+- **Onderweg is de server niet nodig**: de app bewaart ritten en verzendt ze zodra de server weer bereikbaar is.
+- Een **nieuwe debug-APK** kan een oude niet altijd bijwerken (andere testsleutel per bouw): controleer dat er niets meer
+  *wachtend* staat, verwijder de oude app en installeer de nieuwe. Met een eigen sleutel (zie hieronder) speelt dit niet.
+- Een chauffeur die *Dit apparaat onthouden* aan laat staan, blijft 90 dagen ingelogd. Telefoon kwijt? Reset het
+  wachtwoord of zet het account op inactief onder *Instellingen → Accounts bestuurders*: alle sessies vervallen direct.
 
 **Automatische ritten** werken alleen in de Android- en iOS-app (niet in de browser). De app vraagt zelf de
 benodigde toestemmingen:

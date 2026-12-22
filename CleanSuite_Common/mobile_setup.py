@@ -17,6 +17,7 @@ IOS_KEYS = {
     "NSCameraUsageDescription": "De camera wordt alleen gebruikt als u zelf een QR-code scant of een foto maakt.",
     "NSLocationWhenInUseUsageDescription": "Uw locatie wordt alleen bepaald op het moment dat u zelf een actie uitvoert "
                                            "(in-/uitklokken of een actieve rit), nooit op de achtergrond.",
+    "NSLocalNetworkUsageDescription": "Nodig om de server van uw bedrijf op het eigen (wifi-)netwerk te bereiken.",
     "NSFaceIDUsageDescription": "Face ID wordt gebruikt om snel en veilig in te loggen op dit toestel.",
 }
 # Extra's per app (alleen Rittenregistratie gebruikt achtergronddiensten voor automatische ritten).
@@ -54,6 +55,10 @@ SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 
 
 def android(web: Path, icon, auto: bool = False):
+    # Gericht op Android 16 (API 36): apps die op 37 richten, mogen op Android 17 standaard niet meer bij het lokale
+    # netwerk (ACCESS_LOCAL_NETWORK) en zouden de server op kantoor dan niet vinden.
+    var = web / "android" / "variables.gradle"
+    var.write_text(re.sub(r"targetSdkVersion = \d+", "targetSdkVersion = 36", var.read_text(encoding="utf-8")), encoding="utf-8")
     man = web / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
     s = man.read_text(encoding="utf-8")
     s = s.replace('android:allowBackup="true"', 'android:allowBackup="false"\n        android:usesCleartextTraffic="true"')
@@ -64,6 +69,13 @@ def android(web: Path, icon, auto: bool = False):
     if "android.hardware.camera" not in s:
         s = s.replace("</manifest>", '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n'
                                      '    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>')
+    # zonder deze regel neemt Gradle stilletjes compileSdk als doelversie
+    app = web / "android" / "app" / "build.gradle"
+    g = app.read_text(encoding="utf-8")
+    if "targetSdkVersion" not in g:
+        g = g.replace("        minSdkVersion rootProject.ext.minSdkVersion\n",
+                      "        minSdkVersion rootProject.ext.minSdkVersion\n        targetSdkVersion rootProject.ext.targetSdkVersion\n", 1)
+        app.write_text(g, encoding="utf-8")
     if auto:
         for line in AUTO_PERMS:
             name = line.split('"')[1]

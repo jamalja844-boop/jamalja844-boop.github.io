@@ -3,7 +3,8 @@
 ## Voor de chauffeur (telefoon)
 
 **Inloggen.** Open de app (of het serveradres in de browser) en log in met het account van kantoor. Bij de eerste keer
-kiest u een eigen wachtwoord. Onder *Meer → Account* kunt u een pincode en tweestapsverificatie instellen.
+kiest u een eigen wachtwoord. Laat in de app *Dit apparaat onthouden* aan staan: dan blijft u 90 dagen ingelogd, ook
+zonder verbinding met kantoor. Onder *Meer → Account* kunt u een pincode en tweestapsverificatie instellen.
 
 **Rit starten.**
 1. Tik op de groene knop **START RIT**.

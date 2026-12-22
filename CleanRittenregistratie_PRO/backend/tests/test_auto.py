@@ -176,7 +176,8 @@ def test_customer_arrival_unknown_address_and_idempotency(client, owner, make_dr
     assert any(w["code"] == "km_berekend" for w in trip["warnings"])
     me = next(x for x in client.get("/api/live", headers=owner).json() if x["bestuurder_id"] == d["id"])
     assert me["status"] == "bij_klant" and me["kleur"] == "blauw" and me["plaats"] == "Klant Utrecht A"
-    assert me["bezocht"] and me["bezocht"][0]["naam"] == "Klant Utrecht A"
+    if arr.astimezone(TZ).date() == datetime.now(TZ).date():  # kort na middernacht was dit bezoek gisteren
+        assert me["bezocht"] and me["bezocht"][0]["naam"] == "Klant Utrecht A"
     # 3) nieuwe rit; aankomst op een onbekend adres (geen PDOK-resultaat): alleen coördinaten + vraag om te benoemen
     t2 = t0 + timedelta(minutes=90)
     assert ev(client, h, "start", t2, 52.41005, 5.30008, vehicle_id=v["id"], via="bluetooth").status_code == 200
@@ -244,8 +245,8 @@ def test_same_street_planning_and_doubt(client, owner, make_driver, make_vehicle
     assert client.post(f"/api/me/trips/{tid}/confirm", headers=h, json={"code": "klant", "place_id": 1}).status_code == 422
     r = client.post(f"/api/me/trips/{tid}/confirm", headers=h, json={"code": "klant", "place_id": b["id"]})
     assert r.json()["naar_plaats"] == "Straatklant 14" and r.json()["open_vragen"] == []
-    # met planning voor vandaag: geen vraag, de geplande klant wordt gekozen
-    today = datetime.now(TZ).date().isoformat()
+    # met planning voor de dag van aankomst: geen vraag, de geplande klant wordt gekozen
+    today = ago(150).astimezone(TZ).date().isoformat()
     pv = client.post("/api/planning", headers=owner, json={"place_id": a["id"], "driver_id": d["id"], "visit_date": today})
     assert pv.status_code == 200
     ev(client, h, "start", ago(170), 52.70006, 5.7000, vehicle_id=v["id"])

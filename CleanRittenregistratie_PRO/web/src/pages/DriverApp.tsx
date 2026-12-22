@@ -9,7 +9,8 @@ import { fmtDate, fmtDateTime, fmtMoney, fmtNum, fmtTime, today, uid } from "../
 import { LANGS, Lang, setLang, t, useLang } from "../common/i18n";
 import { queueAdd, queueAll, queueRemove } from "../common/offline";
 import { PhotoButton } from "../common/qr";
-import { Badge, ErrorBox, Field, Link, Loading, Modal, StatusBadge, errMsg, navigate, useApi, usePath, useToast } from "../common/ui";
+import { Badge, ErrorBox, Field, Link, Loading, Modal, StatusBadge, errMsg, navigate, useApi, useCachedApi, usePath, useToast } from "../common/ui";
+import { engine, stopRuntime } from "../auto/native";
 import { AutoPanel, OpenQuestions, useAutoRuntime } from "./AutoTrips";
 
 const LOCAL_ACTIVE = "clean_ritten_offline_actief";
@@ -34,7 +35,7 @@ async function syncQueue(toast: (m: string, k?: any) => void): Promise<number> {
       await queueRemove(a.id);
       if (a.kind === "stop") localStorage.removeItem(LOCAL_ACTIVE);
     } catch (e: any) {
-      if (e?.status === 0) break; // nog steeds geen verbinding
+      if (!e?.status || e.status === 401 || e.status >= 500) break; // geen verbinding of server/sessieprobleem: bewaren
       await queueRemove(a.id);
       if (a.kind === "start") localStorage.removeItem(LOCAL_ACTIVE);
       toast(`Offline ${a.kind === "start" ? "start" : "stop"} geweigerd: ${errMsg(e)}. Controleer de rit of vraag kantoor.`, "error");
@@ -83,6 +84,15 @@ export function DriverApp() {
   const sync = useCallback(async () => setPending(await syncQueue(toast)), [toast]);
   const auto = useAutoRuntime();
   useEffect(() => { sync(); const i = setInterval(sync, 30000); addEventListener("online", sync); return () => { clearInterval(i); removeEventListener("online", sync); }; }, [sync]);
+  const signOut = async () => {
+    // eerst de registratie stoppen en alles verzenden: na uitloggen wordt er niets meer gemeten
+    await stopRuntime();
+    const left = engine.s.outbox.length;
+    if (left && !confirm(`${left} gegeven(s) zijn nog niet verzonden en gaan verloren als u nu uitlogt. Toch uitloggen?`)) { auto.reload(); return; }
+    engine.discardQueue();
+    localStorage.removeItem("clean_status");
+    logout();
+  };
   const tabs: [string, string, string][] = [["/app", "🚗", "Rit"], ["/app/ritten", "📋", "Mijn ritten"], ["/app/kosten", "⛽", "Kosten"], ["/app/werk", "⏱", "Werk"], ["/app/meer", "☰", t("more")]];
   let page: React.ReactNode;
   if (path === "/app" || path === "/") page = <Home onQueued={sync} pending={pending} auto={auto} />;
@@ -93,7 +103,7 @@ export function DriverApp() {
   else if (path === "/app/favorieten") page = <Favorites />;
   else if (path === "/app/meldingen") page = <Notifications />;
   else if (path === "/app/account") page = <AccountPage />;
-  else page = <More onLogout={logout} />;
+  else page = <More onLogout={signOut} />;
   return (
     <>
       <div className="mobile-top"><img src="/logo-wit.png" alt="Clean" /><div style={{ flex: 1 }} />{!online && <Badge color="amber">offline</Badge>}{pending > 0 && <Badge color="amber">{pending} wachtend</Badge>}</div>
@@ -110,7 +120,7 @@ function Warnings({ list }: { list: any[] }) {
 }
 
 function Home({ onQueued, pending, auto }: { onQueued: () => void; pending: number; auto: ReturnType<typeof useAutoRuntime> }) {
-  const s = useApi(() => api("/api/me/status"));
+  const s = useCachedApi("clean_status", () => api("/api/me/status"));
   const [mode, setMode] = useState<"" | "start" | "stop">("");
   const [after, setAfter] = useState<any>(null);
   const [nowMs, setNow] = useState(Date.now());
@@ -121,7 +131,7 @@ function Home({ onQueued, pending, auto }: { onQueued: () => void; pending: numb
   // automatische ritten: de engine (src/auto) volgt en verstuurt de route zelf, ook op de achtergrond
   const gps = useTripGps(!!(s.data?.actief?.gps && s.data?.actief?.fiscaal === "zakelijk" && !s.data?.actief?.automatisch), s.data?.gps?.interval || 30);
   if (s.loading && !s.data) return <Loading />;
-  if (s.error && !s.data) return <ErrorBox error={s.error} />;
+  if (s.error && !s.data) return <div className="stack"><ErrorBox error={s.error} /><AutoPanel auto={auto} /></div>;
   const d = s.data;
   const mins = a ? Math.max(0, Math.floor((nowMs - new Date(a.start).getTime()) / 60000)) : 0;
   const cancel = async () => {
@@ -237,15 +247,16 @@ function StartTrip({ status, onClose, onDone }: { status: any; onClose: () => vo
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const body = { vehicle_id: vid, kind, km: Number(km), address: addr, purpose, customer, gps, photo_id: photo };
+    const id = uid(); // zelfde id bij opnieuw verzenden: de server herkent dubbele starts
     setBusy(true);
     try {
       if (!navigator.onLine) throw Object.assign(new Error("offline"), { status: 0 });
-      await api("/api/me/trips/start", { body });
+      await api("/api/me/trips/start", { body: { ...body, client_id: id } });
       toast("Rit gestart", "ok");
       onDone();
     } catch (err: any) {
       if (err?.status === 0) {
-        const id = uid(), at = new Date().toISOString();
+        const at = new Date().toISOString();
         await queueAdd({ id, kind: "start", at, body: { ...body, gps: false, photo_id: null } });
         localStorage.setItem(LOCAL_ACTIVE, JSON.stringify({ start: at, voertuig: { kenteken: v.kenteken, naam: v.naam }, soort: kind, van: addr, beginstand: Number(km), gps: false }));
         toast("Offline opgeslagen; de rit wordt verzonden zodra er verbinding is (zonder GPS)", "info");
@@ -288,16 +299,17 @@ function StopTrip({ status, trip, onClose, onDone }: { status: any; trip: any; o
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const body = { km: Number(km), address: addr, private_detour_km: Number(detour || 0), route_deviation: deviation, note, photo_id: photo };
+    const id = uid();
     setBusy(true);
     try {
       if (!navigator.onLine) throw Object.assign(new Error("offline"), { status: 0 });
-      const r = await api("/api/me/trips/stop", { body });
+      const r = await api("/api/me/trips/stop", { body: { ...body, client_id: id } });
       setWarn(r.waarschuwingen || []);
       toast(`Rit beëindigd: ${r.km} km`, "ok");
       onDone(r);
     } catch (err: any) {
       if (err?.status === 0) {
-        await queueAdd({ id: uid(), kind: "stop", at: new Date().toISOString(), body: { ...body, photo_id: null } });
+        await queueAdd({ id, kind: "stop", at: new Date().toISOString(), body: { ...body, photo_id: null } });
         toast("Offline opgeslagen; wordt verzonden zodra er verbinding is", "info");
         onDone(null);
       } else toast(errMsg(err), "error");

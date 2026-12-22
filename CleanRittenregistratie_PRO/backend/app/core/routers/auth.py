@@ -65,7 +65,7 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
             user.failed_logins += 1
             db.commit()
             raise HTTPException(401, "Onjuiste verificatiecode")
-    token = create_session(db, user, request, "wachtwoord")
+    token = create_session(db, user, request, "wachtwoord", trusted=body.trust_device)
     out = {"token": token, "user": _user_payload(db, user)}
     if body.trust_device:
         out["device_token"] = _issue_device(db, user, body.device_name)
@@ -105,7 +105,7 @@ def quick_login(body: PinIn, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(400, "Onbekende methode")
     dev.pin_failures = 0
     dev.last_used = now()
-    token = create_session(db, user, request, body.method)
+    token = create_session(db, user, request, body.method, trusted=True)
     return {"token": token, "user": _user_payload(db, user)}
 
 

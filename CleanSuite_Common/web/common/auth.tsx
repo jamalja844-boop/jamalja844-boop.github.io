@@ -15,6 +15,10 @@ export function can(user: User | null, perm: string) {
   return p.includes("*") || p.includes(perm) || (perm.endsWith(":lezen") && p.includes(perm.split(":")[0]));
 }
 
+const USER = "clean_user";
+const cacheUser = (u: User) => { if (!u.must_change_password) localStorage.setItem(USER, JSON.stringify(u)); };
+function cachedUser(): User | null { try { return JSON.parse(localStorage.getItem(USER) || "null"); } catch { return null; } }
+
 const DEVICE = "clean_device_token";
 const DEVICE_USER = "clean_device_user";
 
@@ -35,7 +39,11 @@ export function AuthProvider({ children, appName }: { children: React.ReactNode;
   useLang();
   useEffect(() => {
     if (!getToken()) { setReady(true); return; }
-    api<User>("/api/auth/me").then((u) => { setUser(u); if (u.language) setLang(u.language as Lang); }).catch(() => clearToken()).finally(() => setReady(true));
+    // Zonder verbinding verder met de laatst bekende gebruiker; alleen een echte weigering (401) logt uit.
+    const known = cachedUser();
+    if (known) { setUser(known); setReady(true); }
+    api<User>("/api/auth/me").then((u) => { setUser(u); cacheUser(u); if (u.language) setLang(u.language as Lang); })
+      .catch((e) => { if (e?.status === 401) { clearToken(); setUser(null); } }).finally(() => setReady(true));
     const f = () => setUser(null);
     window.addEventListener("clean-logout", f);
     return () => window.removeEventListener("clean-logout", f);
@@ -75,6 +83,7 @@ function Login({ appName, onLogin }: { appName: string; onLogin: (u: User) => vo
   const done = (r: any) => {
     setToken(r.token);
     if (r.device_token) { localStorage.setItem(DEVICE, r.device_token); localStorage.setItem(DEVICE_USER, r.user.name); }
+    cacheUser(r.user);
     if (r.user.language) setLang(r.user.language);
     onLogin(r.user);
   };
@@ -122,7 +131,7 @@ function Login({ appName, onLogin }: { appName: string; onLogin: (u: User) => vo
           </div>
         ) : (
           <form onSubmit={submit} className="stack">
-            {isNative && <Field label={t("server")}><input value={server} onChange={(e) => setServer(e.target.value)} placeholder="https://uren.cleanschoonmaakbedrijf.nl" required /></Field>}
+            {isNative && <Field label={t("server")}><input value={server} onChange={(e) => setServer(e.target.value)} placeholder="http://192.168.1.20:8130" autoCapitalize="none" autoCorrect="off" required /></Field>}
             <Field label={t("email")}><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
             <Field label={t("password")}><input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></Field>
             {need2fa && <Field label={t("code")}><input inputMode="numeric" autoComplete="one-time-code" value={totp} onChange={(e) => setTotp(e.target.value)} autoFocus required /></Field>}

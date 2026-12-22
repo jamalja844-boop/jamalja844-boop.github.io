@@ -41,7 +41,7 @@ APPS = {
 PACK = ROOT / "packaging"
 TARGETS = {
     "Installeren.bat": "Installeren.bat", "Start.bat": "Start.bat", "Stop.bat": "Stop.bat", "Backup maken.bat": "Backup maken.bat",
-    "scripts/installeren.ps1": "scripts/installeren.ps1", "scripts/install-linux.sh": "scripts/install-linux.sh",
+    "scripts/installeren.ps1": "scripts/installeren.ps1", "scripts/serveradres.ps1": "scripts/serveradres.ps1", "scripts/install-linux.sh": "scripts/install-linux.sh",
     "env.example": "backend/.env.example", "database/install_db.sql": "database/install_db.sql",
     "Dockerfile": "Dockerfile", "docker-compose.yml": "docker-compose.yml", "dockerignore": ".dockerignore",
     "gitignore": ".gitignore", "installer/Setup.nsi": "installer/{SETUP}.nsi",

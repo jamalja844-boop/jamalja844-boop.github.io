@@ -168,3 +168,15 @@ test("rijdt u? alleen GPS zonder sensor: pas na 'ja' wordt het een rit (met beve
   assert.equal(st.length, 1);
   assert.ok(st[0].warnings.includes("vervoermiddel_bevestigen"));
 });
+
+test("uitloggen zonder verbinding: gewiste wachtrij komt niet onder een ander account terecht", async () => {
+  const { srv, eng } = await drive("praktijkvoorbeeld", { reject: () => { const e: any = new Error("sessie"); throw Object.assign(e, { status: 401 }); } });
+  assert.ok(eng.s.outbox.length > 0); // verlopen sessie: ritten blijven bewaard
+  const n = eng.s.outbox.length;
+  eng.discardQueue();
+  assert.equal(eng.s.outbox.length, 0);
+  const before = srv.calls.length;
+  await eng.flush();
+  assert.equal(srv.calls.length, before);
+  assert.ok(n > 0);
+});

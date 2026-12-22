@@ -57,9 +57,17 @@ def client_ip(request: Request | None) -> str:
     return (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else ""))[:64]
 
 
-def create_session(db: Session, user: User, request: Request | None, method: str) -> str:
+def session_minutes(user: User, trusted: bool) -> int:
+    """Normaal jwt_minutes. Een app kan voor rollen met alleen eigen gegevens (APP['lange_sessie_rollen']) op een
+    vertrouwd toestel een lange sessie toestaan, zodat dagelijks opnieuw inloggen niet nodig is. Intrekken kan altijd."""
+    if trusted and user.role in APP.get("lange_sessie_rollen", ()):
+        return settings.device_token_days * 24 * 60
+    return settings.jwt_minutes
+
+
+def create_session(db: Session, user: User, request: Request | None, method: str, trusted: bool = False) -> str:
     sid = uuid.uuid4().hex
-    exp = now() + timedelta(minutes=settings.jwt_minutes)
+    exp = now() + timedelta(minutes=session_minutes(user, trusted))
     db.add(UserSession(id=sid, user_id=user.id, expires_at=exp, ip=client_ip(request), method=method,
                        user_agent=(request.headers.get("user-agent", "") if request else "")[:300]))
     user.last_login = now()

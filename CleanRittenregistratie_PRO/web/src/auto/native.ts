@@ -49,6 +49,11 @@ function notify(n: { id: number; title: string; body: string }) {
 
 export const engine = new AutoEngine(kv, (path, body) => api(path, body === undefined ? {} : { body }), notify);
 
+// Sessie verlopen of ingetrokken: ritten blijven bewaard, maar worden pas na opnieuw inloggen verzonden.
+addEventListener("clean-logout", () => {
+  if (engine.active) notify({ id: 9, title: "Log opnieuw in", body: "Uw ritten worden pas verzonden nadat u opnieuw bent ingelogd." });
+});
+
 export type RuntimeInfo = { running: boolean; gps: "always" | "granted" | "prompt" | "denied" | "unknown"; car: boolean; activity: boolean;
                             simulated: boolean; error: string };
 const info: RuntimeInfo = { running: false, gps: "unknown", car: false, activity: false, simulated: false, error: "" };

@@ -171,8 +171,8 @@ CREATE TABLE stored_files (
 	PRIMARY KEY (id)
 );
 
-CREATE INDEX ix_stored_files_owner_type ON stored_files (owner_type);
 CREATE INDEX ix_stored_files_owner_id ON stored_files (owner_id);
+CREATE INDEX ix_stored_files_owner_type ON stored_files (owner_type);
 CREATE TABLE users (
 	id SERIAL NOT NULL, 
 	email VARCHAR(200) NOT NULL, 
@@ -352,8 +352,8 @@ CREATE TABLE trips (
 
 CREATE INDEX ix_trips_driver_id ON trips (driver_id);
 CREATE INDEX ix_trips_start_place_id ON trips (start_place_id);
-CREATE INDEX ix_trips_end_place_id ON trips (end_place_id);
 CREATE UNIQUE INDEX uq_active_trip_driver ON trips (driver_id) WHERE status = 'actief';
+CREATE INDEX ix_trips_end_place_id ON trips (end_place_id);
 CREATE INDEX ix_trips_vehicle_id ON trips (vehicle_id);
 CREATE INDEX ix_trips_trip_date ON trips (trip_date);
 CREATE UNIQUE INDEX uq_active_trip_vehicle ON trips (vehicle_id) WHERE status = 'actief';

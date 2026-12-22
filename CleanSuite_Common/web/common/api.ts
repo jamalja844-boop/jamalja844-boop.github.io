@@ -7,7 +7,15 @@ export function serverUrl(): string {
   return isNative ? "" : "";
 }
 export function setServerUrl(u: string) {
-  localStorage.setItem("clean_server", u.replace(/\/$/, ""));
+  localStorage.setItem("clean_server", normalizeServer(u));
+}
+/** "192.168.1.20:8130" -> "http://192.168.1.20:8130"; een domeinnaam zonder http(s) krijgt https. */
+export function normalizeServer(u: string): string {
+  const s = u.trim().replace(/\/+$/, "");
+  if (!s || /^https?:\/\//i.test(s)) return s;
+  const host = s.split(/[/:]/)[0];
+  const local = /^\d+\.\d+\.\d+\.\d+$/.test(host) || !host.includes(".") || host.endsWith(".local");
+  return (local ? "http://" : "https://") + s;
 }
 
 const TOKEN = "clean_token";
@@ -20,6 +28,7 @@ export function setToken(t: string, remember = true) {
 export function clearToken() {
   sessionStorage.removeItem(TOKEN);
   localStorage.removeItem(TOKEN);
+  localStorage.removeItem("clean_user");
 }
 
 export class ApiError extends Error {
@@ -48,11 +57,15 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
     body = JSON.stringify(opts.body);
   }
   let r: Response;
+  // Onderweg is een server op het kantoornetwerk onbereikbaar zonder dat de telefoon 'offline' is; zonder limiet
+  // blijft zo'n verzoek minuten hangen. Uploads krijgen geen limiet.
+  const ctl = isNative && !opts.form ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 25000) : undefined;
   try {
-    r = await fetch(serverUrl() + path, { method: opts.method || (body ? "POST" : "GET"), headers, body });
+    r = await fetch(serverUrl() + path, { method: opts.method || (body ? "POST" : "GET"), headers, body, signal: ctl?.signal });
   } catch {
     throw new ApiError(0, "Geen verbinding met de server");
-  }
+  } finally { clearTimeout(timer); }
   if (r.status === 401 && !path.startsWith("/api/auth/")) {
     clearToken();
     window.dispatchEvent(new Event("clean-logout"));

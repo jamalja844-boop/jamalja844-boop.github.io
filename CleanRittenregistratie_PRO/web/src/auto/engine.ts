@@ -309,6 +309,9 @@ export class AutoEngine {
     this.save();
   }
 
+  /** Niet-verzonden gegevens wissen (uitloggen zonder verbinding, na bevestiging): mogen nooit onder een ander account belanden. */
+  discardQueue() { this.s.outbox = []; this.s.points = []; this.s.live = null; this.s.trip = null; this.save(); }
+
   /** Waarschuwingen voor het scherm (GPS uit, lang geen positie, wachtende gegevens). */
   health(opts: { gpsPermission: string; native: boolean; carMonitor: boolean }): { niveau: "rood" | "oranje" | "info"; tekst: string }[] {
     const out: { niveau: "rood" | "oranje" | "info"; tekst: string }[] = [];

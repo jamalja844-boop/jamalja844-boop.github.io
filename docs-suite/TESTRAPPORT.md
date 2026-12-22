@@ -74,7 +74,7 @@ Per app is getest dat de totalen in PDF, Excel en dashboard uit dezelfde bereken
 
 De Setup.exe-bestanden zijn echte NSIS-installers (PE32), maar **niet ondertekend**: Windows SmartScreen toont een
 waarschuwing tot er een (betaald) code-ondertekeningscertificaat wordt gebruikt. APK en iOS-build worden door GitHub
-Actions gebouwd (artefacten `<App>-android-apk`); de APK is een debug-build, de iOS-build is voor de simulator.
+Actions gebouwd (artefacten `<App>-android-apk`); de APK is een debug-build, de iPhone-build is een niet-ondertekende .ipa plus een simulatorversie.
 
 ## CI (GitHub Actions)
 
@@ -82,6 +82,23 @@ Workflow *Clean Suite – testen en bouwen*: Python-tests van alle apps op Postg
 gesynchroniseerd is, typecheck + build van de webinterfaces, ZIP's en Setup.exe, stille installatie van Setup.exe op
 Windows, debug-APK per app en per app een iPhone-build (.ipa) en simulatorbuild (artefact `<App>-ios`). Dit is de enige plek waar de native code (Java/Swift van de
 plugin *CleanAuto*) wordt gecompileerd. Resultaat van de laatste run: zie de pull request.
+
+## Schone installatie en eerste gebruik (22-12-2026)
+
+CLEAN RITTENREGISTRATIE PRO is uit de ZIP geïnstalleerd met een lege database (Linux) en via de schermen in gebruik
+genomen met fictieve gegevens: eerste wachtwoord wijzigen, bestuurder, voertuig en account aanmaken, inloggen op
+telefoonformaat, automatisch registreren aanzetten, app herstarten terwijl de server onbereikbaar is, handmatige rit
+zonder server starten, verzending na herstel, uitloggen. Alle stappen slagen. Gevonden en hersteld:
+
+| Fout | Gevolg | Oplossing |
+|---|---|---|
+| App gestart zonder verbinding logde uit | Onderweg geen automatische ritten | Alleen een echte weigering van de server logt uit |
+| Sessie verliep na 10 uur | Chauffeur moest dagelijks inloggen | Chauffeurs 90 dagen op een onthouden toestel; kantoor blijft 10 uur |
+| Offline ritten gewist bij verlopen sessie of serverfout | Verlies van een handmatige rit | Blijven in de wachtrij |
+| Doelversie Android 37 | Server op lokale wifi geblokkeerd op Android 17 | Doelversie 36; CI controleert dit in de APK |
+| Serveradres zonder `http://` | Geen verbinding | Wordt aangevuld; het startvenster toont het juiste adres |
+| Verzoek naar onbereikbare server zonder tijdslimiet | App kon lang blijven laden | Na 25 seconden *geen verbinding* (app) |
+| PostgreSQL werd stil geïnstalleerd | Onbekend beheerderswachtwoord | Installatievenster vraagt het wachtwoord (niet op Windows getest) |
 
 ## Niet getest – vereist toestel, hardware of account
 

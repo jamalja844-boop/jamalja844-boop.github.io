@@ -4,6 +4,8 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Alleen als u automatische rittenregistratie zelf aanzet: uw locatie wordt gebruikt om ritten te starten en te stoppen, binnen de registratietijden van uw werkgever. In privé-modus worden geen adressen, route of positie bewaard. Anders alleen tijdens een actieve rit waarvoor u GPS aanzet.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Nodig om de server van uw bedrijf op het eigen (wifi-)netwerk te bereiken.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

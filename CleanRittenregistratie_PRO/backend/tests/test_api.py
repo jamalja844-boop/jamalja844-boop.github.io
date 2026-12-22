@@ -419,3 +419,24 @@ def test_status_check_reports_ocr_and_gps(client, owner):
     s = client.get("/api/admin/status", headers=owner).json()
     txt = str(s)
     assert "GPS-registratie" in txt and "Tesseract" in txt
+
+
+def test_driver_stays_logged_in_on_trusted_phone_owner_does_not(client, owner, make_driver):
+    """Automatisch registreren mag niet elke 10 uur stoppen; kantooraccounts houden de korte sessie."""
+    import jwt
+    from conftest import H, login
+    d, _ = make_driver()
+    email = next(u["email"] for u in client.get("/api/admin/users", headers=owner).json() if u.get("person_id") == d["id"])
+
+    def hours(tok):
+        return (jwt.decode(tok, options={"verify_signature": False})["exp"] - datetime.now(timezone.utc).timestamp()) / 3600
+    r = login(client, email, "Chauffeur-Test-1", trust_device=True)
+    assert hours(r["token"]) > 24 * 80
+    assert hours(login(client, email, "Chauffeur-Test-1")["token"]) < 11
+    assert hours(login(client, "eigenaar@test.local", "Eigenaar-Test-123", trust_device=True)["token"]) < 11
+    # blokkeren door kantoor werkt direct, ook bij een lange sessie
+    uid = next(u["id"] for u in client.get("/api/admin/users", headers=owner).json() if u["email"] == email)
+    assert client.get("/api/me/status", headers=H(r["token"])).status_code == 200
+    x = client.patch(f"/api/admin/users/{uid}", headers=owner, json={"active": False})
+    assert x.status_code == 200, x.text
+    assert client.get("/api/me/status", headers=H(r["token"])).status_code == 401

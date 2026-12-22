@@ -28,7 +28,7 @@ en kunnen via API-sleutels aan elkaar en aan CLEAN BUSINESS PRO gekoppeld worden
 | Nodig | Waarvoor |
 |---|---|
 | Alleen de software + PostgreSQL (gratis) | Alle basisfuncties. Geen betaalde API's, geen abonnementen, geen externe AI-diensten |
-| Server bereikbaar via internet (HTTPS) | Telefoons buiten kantoor, GPS-boxen |
+| Server bereikbaar via internet (HTTPS) | Direct live meekijken onderweg en GPS-boxen. Zonder internetserver bewaart de telefoon ritten en verzendt ze op de kantoor-wifi |
 | Android-/iOS-app | Automatische ritten (browser kan niet op de achtergrond meten) |
 | Fysiek toestel + auto | Testen van automatische ritten in de praktijk (nog niet gedaan) |
 | Eigen Apple ID + sideload-programma (gratis, 7 dagen) of Apple Developer Program | iPhone-app (.ipa uit GitHub Actions) installeren |
@@ -37,4 +37,4 @@ en kunnen via API-sleutels aan elkaar en aan CLEAN BUSINESS PRO gekoppeld worden
 | Eigen domein met DNS (SPF, DKIM, DMARC) | E-mail versturen via SMTP PRO |
 | Tesseract OCR (gratis) | Voorstellen uit foto's (km-teller, bonnen); zonder Tesseract vult de gebruiker zelf in |
 
-Testresultaten: zie `TESTRAPPORT.md`.
+**Beginnen met testen:** volg `TESTPLAN_PROEFRIT.md`. Testresultaten: zie `TESTRAPPORT.md`.

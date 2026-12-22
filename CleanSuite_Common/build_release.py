@@ -104,7 +104,7 @@ def main():
         for name in apps:
             shutil.copytree(BUILD / name / "app", stage / name)
         copy_clean(ROOT, stage / "CleanSuite_Common")
-        for f in ("TESTRAPPORT.md", "LEESMIJ_SUITE.md"):
+        for f in ("TESTRAPPORT.md", "LEESMIJ_SUITE.md", "TESTPLAN_PROEFRIT.md"):
             if (REPO / "docs-suite" / f).exists():
                 shutil.copy(REPO / "docs-suite" / f, stage / f)
         zip_dir(stage, DIST / "CleanSoftwareSuite_PRO_compleet.zip", "CleanSoftwareSuite_PRO")

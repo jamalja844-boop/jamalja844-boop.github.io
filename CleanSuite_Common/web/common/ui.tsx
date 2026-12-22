@@ -72,6 +72,15 @@ export function useApi<T>(fn: () => Promise<T>, deps: any[] = []) {
   return { data, error, loading, reload: () => setN((x) => x + 1), setData };
 }
 
+/** Als useApi, maar toont zonder verbinding het laatst bekende antwoord (alleen bij 'geen verbinding', niet bij een weigering). */
+export function useCachedApi<T = any>(key: string, fn: () => Promise<T>) {
+  return useApi<T>(() => fn().then((d) => { localStorage.setItem(key, JSON.stringify(d)); return d; }).catch((e) => {
+    const old = e?.status === 0 ? localStorage.getItem(key) : null;
+    if (old) return JSON.parse(old) as T;
+    throw e;
+  }));
+}
+
 export function Loading() {
   return <div className="row muted"><div className="spinner" /> {t("loading")}</div>;
 }

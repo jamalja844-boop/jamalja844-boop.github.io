@@ -18,11 +18,12 @@ function Zoek-PgBin {
   foreach ($d in $k) { $b = Join-Path $d.FullName "bin"; if (Test-Path (Join-Path $b "psql.exe")) { return $b } }
   return $null
 }
-function Installeer-Met-Winget($id, $naam) {
+function Installeer-Met-Winget($id, $naam, [switch]$MetVenster) {
   if (-not (Heeft "winget")) { Fout "$naam ontbreekt en winget is niet beschikbaar. Installeer $naam handmatig (zie docs\INSTALLATIE.md)." }
   $ok = Read-Host "$naam is niet gevonden. Nu gratis installeren via winget? (j/n)"
   if ($ok -ne "j") { Fout "$naam is vereist." }
-  winget install --id $id -e --accept-package-agreements --accept-source-agreements
+  if ($MetVenster) { winget install --id $id -e --interactive --accept-package-agreements --accept-source-agreements }
+  else { winget install --id $id -e --accept-package-agreements --accept-source-agreements }
   Vernieuw-Path
 }
 
@@ -40,7 +41,8 @@ Stap "PostgreSQL controleren"
 $PgBin = Zoek-PgBin
 if (-not $PgBin) {
   Write-Host "Het PostgreSQL-installatieprogramma vraagt om een wachtwoord voor de beheerder 'postgres'. Onthoud dit wachtwoord." -ForegroundColor Yellow
-  Installeer-Met-Winget "PostgreSQL.PostgreSQL.16" "PostgreSQL 16"
+  # met venster: anders kiest de stille installatie zelf een wachtwoord dat de gebruiker niet kent
+  Installeer-Met-Winget "PostgreSQL.PostgreSQL.16" "PostgreSQL 16" -MetVenster
   $PgBin = Zoek-PgBin
   if (-not $PgBin) { Fout "PostgreSQL is geinstalleerd, maar psql.exe is niet gevonden. Start de computer opnieuw op en voer de installatie nogmaals uit." }
 }
@@ -92,5 +94,6 @@ Write-Host ""
 Write-Host "Installatie voltooid." -ForegroundColor Green
 Write-Host "Start het programma met 'Start @@NAME@@' (bureaublad of startmenu) en open http://localhost:$Port"
 if (Test-Path $Eerste) { Write-Host "Eerste aanmelding: zie $Eerste (verwijder dit bestand na de eerste aanmelding)." -ForegroundColor Yellow }
-Write-Host "Telefoons in hetzelfde netwerk gebruiken http://$($env:COMPUTERNAME.ToLower()):$Port (Windows vraagt eenmalig om de firewall toe te staan)."
+Write-Host "Serveradres voor de telefoon-app (zelfde netwerk; Windows vraagt bij de eerste start eenmalig om de firewall toe te staan):"
+& (Join-Path $PSScriptRoot "serveradres.ps1") -Port $Port
 if (-not $env:CLEAN_UNATTENDED) { Read-Host "Druk op Enter om af te sluiten" }

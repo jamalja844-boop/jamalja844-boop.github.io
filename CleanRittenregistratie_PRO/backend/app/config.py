@@ -18,6 +18,8 @@ APP = {
     "version": "1.0.0",
     # locatie alleen voor de eigen pagina (tijdens een actieve rit), camera voor km-stand/bonnen
     "permissions_policy": "geolocation=(self), camera=(self)",
+    # chauffeurs blijven op een vertrouwd toestel ingelogd: anders stopt automatisch registreren na elke verlopen sessie
+    "lange_sessie_rollen": {"chauffeur"},
     "api_scopes": {
         "ritten:lezen": "Ritten en kilometers lezen (bv. CLEAN BUSINESS PRO)",
         "voertuigen:lezen": "Voertuigen lezen",
