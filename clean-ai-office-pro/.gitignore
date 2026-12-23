@@ -14,3 +14,7 @@ mobile/node_modules/
 connector/.venv/
 connector/build/
 connector/*.spec
+backend/.venv-proef/
+backend/proefdata/
+frontend/.next-proef/
+build/

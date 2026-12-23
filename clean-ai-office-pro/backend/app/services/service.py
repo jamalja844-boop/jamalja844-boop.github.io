@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from .. import llm
 from ..core import log, notify, post_chat, screen_untrusted, today, wrap_untrusted
-from ..models import Complaint, Customer, Location, ServiceTicket
+from ..integrations import phone_digits
+from ..models import Complaint, Customer, Employee, Integration, Location, ServiceTicket
 
 LANG_WORDS = {
     "nl": ["de", "het", "een", "en", "niet", "wij", "graag", "goedemorgen", "beste", "groet", "schoonmaak", "bedankt"],
@@ -93,7 +94,10 @@ def complaint_category(text: str) -> str:
     return "algemeen"
 
 
-def find_customer(db: Session, email: str | None) -> Customer | None:
+def find_customer(db: Session, email: str | None, phone: str | None = None) -> Customer | None:
+    if phone:
+        num = phone_digits(phone)
+        return next((c for c in db.query(Customer).filter(Customer.phone.isnot(None)) if num and phone_digits(c.phone) == num), None)
     if not email:
         return None
     email = email.lower().strip()
@@ -137,16 +141,19 @@ def translate(db: Session, text: str, target: str) -> dict:
             "melding": "Vertalen vereist een taalmodel (OpenAI, Claude of Ollama). Stel dit in bij Koppelingen."}
 
 
-def ingest_email(db: Session, from_email: str, subject: str, body: str, from_name: str | None = None,
-                 source: str = "email", actor: str = "klantenservice") -> ServiceTicket:
+def ingest_email(db: Session, from_email: str | None, subject: str, body: str, from_name: str | None = None,
+                 source: str = "email", actor: str = "klantenservice", from_phone: str | None = None,
+                 external_id: str | None = None) -> ServiceTicket:
+    """Verwerkt een klantbericht. Bij WhatsApp is er een telefoonnummer in plaats van een e-mailadres."""
     from ..workflow import start_quote_workflow  # lokale import tegen kringverwijzing
 
-    customer = find_customer(db, from_email)
+    customer = find_customer(db, from_email, from_phone)
+    wie = from_email or from_name or from_phone
     flags = screen_untrusted(f"{subject}\n{body}")
     lang = detect_language(f"{subject} {body}")
     cat, prio = categorize(subject, body)
     t = ServiceTicket(customer_id=customer.id if customer else None, source=source, from_email=from_email,
-                      from_name=from_name, subject=subject[:300], body=body, language=lang, category=cat,
+                      from_name=from_name, from_phone=from_phone, external_id=external_id, subject=subject[:300], body=body, language=lang, category=cat,
                       priority=prio, security_flags=flags,
                       analysis={"taal": lang, "categorie": cat, "prioriteit": prio,
                                 "klant_herkend": bool(customer), "beveiligingssignalen": flags})
@@ -157,7 +164,7 @@ def ingest_email(db: Session, from_email: str, subject: str, body: str, from_nam
     db.commit()
     log(db, actor, "klantmelding_geregistreerd", "ticket", t.id, {"categorie": cat, "taal": lang, "flags": flags})
     if flags:
-        notify(db, f"Verdachte instructies in e-mail van {from_email}", "; ".join(flags), "waarschuwing",
+        notify(db, f"Verdachte instructies in bericht van {wie}", "; ".join(flags), "waarschuwing",
                f"/klantenservice?ticket={t.id}", actor)
     if cat == "klacht":
         loc = None
@@ -168,14 +175,41 @@ def ingest_email(db: Session, from_email: str, subject: str, body: str, from_nam
                       severity="hoog", recheck_date=today() + timedelta(days=3))
         db.add(c)
         db.commit()
-        notify(db, f"Klacht ontvangen: {customer.name if customer else from_email}", subject, "waarschuwing",
+        notify(db, f"Klacht ontvangen: {customer.name if customer else wie}", subject, "waarschuwing",
                "/kwaliteit", actor)
         post_chat(db, "groep", "klantenservice", f"Klacht geregistreerd (ticket #{t.id}) en doorgezet naar de "
                   f"kwaliteitsmanager. Hercontrole gepland op {c.recheck_date:%d-%m}.")
     elif cat == "spoed":
-        notify(db, f"SPOED: {subject}", f"Van {from_email}", "kritiek", f"/klantenservice?ticket={t.id}", actor)
+        notify(db, f"SPOED: {subject}", f"Van {wie}", "kritiek", f"/klantenservice?ticket={t.id}", actor)
         post_chat(db, "groep", "klantenservice", f"@planner spoedmelding #{t.id} van "
-                  f"{customer.name if customer else from_email}: graag direct beschikbaarheid controleren.")
-    elif cat == "offerteaanvraag":
+                  f"{customer.name if customer else wie}: graag direct beschikbaarheid controleren.")
+    elif cat == "offerteaanvraag" and (from_email or (customer and customer.email)):
         start_quote_workflow(db, t)
     return t
+
+
+def ingest_whatsapp(db: Session, data: dict) -> int:
+    """Berichten uit de Meta-webhook. Meta kan hetzelfde bericht vaker sturen; external_id voorkomt dubbel werk."""
+    cfg = db.get(Integration, "whatsapp")
+    eigen = str(((cfg and cfg.config) or {}).get("phone_number_id") or "")
+    n = 0
+    for v in (c.get("value") or {} for e in data.get("entry") or [] for c in e.get("changes") or []):
+        if eigen and str((v.get("metadata") or {}).get("phone_number_id")) != eigen:
+            continue
+        namen = {c.get("wa_id"): (c.get("profile") or {}).get("name") for c in v.get("contacts") or []}
+        for m in v.get("messages") or []:
+            if db.query(ServiceTicket).filter_by(external_id=m["id"]).first():
+                continue
+            nummer = "+" + phone_digits(m["from"])
+            tekst = (m.get("text") or {}).get("body") or f"[{m.get('type', 'onbekend')} ontvangen: bekijk dit in WhatsApp]"
+            wie = next((e for e in db.query(Employee).filter(Employee.phone.isnot(None)) if phone_digits(e.phone) == nummer[1:]), None)
+            if wie:  # medewerkers zijn geen klant: alleen melden, geen automatisch antwoord
+                notify(db, f"WhatsApp van {wie.name}", tekst[:300], "info", "/personeel", "hr")
+                continue
+            gratis = llm.ALLEEN_GRATIS.set(True)  # automatisch ontvangen berichten kosten nooit API-tegoed
+            try:
+                ingest_email(db, None, tekst[:80], tekst, namen.get(m["from"]), source="whatsapp", from_phone=nummer, external_id=m["id"])
+            finally:
+                llm.ALLEEN_GRATIS.reset(gratis)
+            n += 1
+    return n

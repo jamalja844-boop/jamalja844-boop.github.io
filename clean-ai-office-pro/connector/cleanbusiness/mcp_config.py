@@ -14,7 +14,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import MCP_NAME
+from . import MCP_NAME, TEST
 from .detect import claude_desktop_config, find_claude, find_codex, run
 
 TARGETS = ("codex", "claude-code", "claude-desktop")
@@ -22,9 +22,10 @@ TARGETS = ("codex", "claude-code", "claude-desktop")
 
 def server_command() -> list[str]:
     """Hoe Codex/Claude onze MCP-server starten."""
+    args = [*(["--test"] if TEST else []), "mcp", "serve"]
     if getattr(sys, "frozen", False):  # CleanAIConnector.exe (PyInstaller)
-        return [sys.executable, "mcp", "serve"]
-    return [sys.executable, "-m", "cleanbusiness", "mcp", "serve"]
+        return [sys.executable, *args]
+    return [sys.executable, "-m", "cleanbusiness", *args]
 
 
 def plan(target: str) -> dict:

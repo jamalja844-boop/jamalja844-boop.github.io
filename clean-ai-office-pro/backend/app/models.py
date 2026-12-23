@@ -5,11 +5,12 @@ facturatie. Er is bewust GEEN veld voor medische informatie of BSN.
 """
 from datetime import date, datetime, time, timezone
 
-from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer,
+from sqlalchemy import (JSON, Boolean, Date, Float, ForeignKey, Integer,
                         String, Text, Time, UniqueConstraint)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
+from .db import UtcDateTime as DateTime
 
 
 def now() -> datetime:
@@ -57,6 +58,10 @@ class Workflow(Base):
     entity_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     current_step: Mapped[int] = mapped_column(Integer, default=0)
     steps: Mapped[list] = mapped_column(JSON, default=list)
+    # AI-team (type "team", zie services/team.py)
+    goal: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
@@ -67,13 +72,23 @@ class AgentTask(Base):
     agent_key: Mapped[str] = mapped_column(String(40), index=True)
     title: Mapped[str] = mapped_column(String(300))
     description: Mapped[str] = mapped_column(Text, default="")
-    status: Mapped[str] = mapped_column(String(20), default="open")  # open|bezig|wachtend|gereed|mislukt
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open|bezig|wachtend|gereed|mislukt|afgewezen|geannuleerd
     priority: Mapped[str] = mapped_column(String(10), default="normaal")  # laag|normaal|hoog|spoed
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     progress: Mapped[int] = mapped_column(Integer, default=0)
     result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     workflow_id: Mapped[int | None] = mapped_column(ForeignKey("workflows.id"), nullable=True)
     assigned_by: Mapped[str] = mapped_column(String(40), default="directeur")
+    # AI-team: taken met een 'action' worden zelfstandig uitgevoerd door services/team.py
+    action: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    params: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    depends_on: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reviewer: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    review: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    approval_ids: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    run_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
@@ -350,6 +365,8 @@ class ServiceTicket(Base):
     source: Mapped[str] = mapped_column(String(20), default="email")
     from_email: Mapped[str | None] = mapped_column(String(200), nullable=True)
     from_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    from_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)  # WhatsApp
+    external_id: Mapped[str | None] = mapped_column(String(200), nullable=True, index=True)  # voorkomt dubbele verwerking
     subject: Mapped[str] = mapped_column(String(300), default="")
     body: Mapped[str] = mapped_column(Text, default="")
     language: Mapped[str] = mapped_column(String(5), default="nl")

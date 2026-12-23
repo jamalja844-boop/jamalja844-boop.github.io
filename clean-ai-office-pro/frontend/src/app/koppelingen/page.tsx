@@ -6,7 +6,8 @@ import { api, dt, useApi } from "@/lib/api";
 const SECRET_LABEL: Record<string, string> = {
   openai_api_key: "OpenAI API-sleutel", anthropic_api_key: "Claude (Anthropic) API-sleutel", google_client_id: "Google OAuth client-ID",
   google_client_secret: "Google OAuth client-secret", ms_client_id: "Microsoft (Entra) client-ID", ms_client_secret: "Microsoft client-secret",
-  whatsapp_token: "WhatsApp Cloud API-token (Meta)", wordpress_app_password: "WordPress applicatiewachtwoord", metricool_token: "Metricool API-token",
+  whatsapp_token: "WhatsApp Cloud API-token (Meta)", whatsapp_app_secret: "WhatsApp app-geheim (Meta, voor ontvangen)",
+  whatsapp_verify_token: "WhatsApp verificatietoken (zelf te kiezen)", wordpress_app_password: "WordPress applicatiewachtwoord", metricool_token: "Metricool API-token",
 };
 
 export default function Koppelingen() {

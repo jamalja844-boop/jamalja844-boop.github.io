@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     timezone: str = "Europe/Amsterdam"
     jwt_secret: str = ""  # wordt automatisch gegenereerd en bewaard als leeg
     jwt_expire_minutes: int = 60 * 12
+    app_env: str = "productie"  # "proef" = afgeschermde testomgeving (zie controle onderaan)
     admin_email: str = "directeur@cleanschoonmaakbedrijf.nl"
     admin_password: str = ""  # leeg = willekeurig wachtwoord, opgeslagen in data/EERSTE_WACHTWOORD.txt
     admin_name: str = "Jamal Aarab"
@@ -41,6 +42,12 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+if settings.app_env == "proef":
+    # De proefomgeving kan nooit iets echt versturen en nooit op de echte database draaien.
+    settings.dry_run = True
+    if not (settings.database_url.startswith("sqlite") or "proef" in settings.database_url.rsplit("/", 1)[-1]):
+        raise RuntimeError("Proefomgeving geweigerd: DATABASE_URL moet SQLite zijn of een database met 'proef' in de naam.")
 
 COMPANY = {
     "naam": "Clean Schoonmaakbedrijf B.V.",

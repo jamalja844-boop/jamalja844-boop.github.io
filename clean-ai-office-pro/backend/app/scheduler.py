@@ -16,7 +16,8 @@ def _job(name: str, fn):
         db = SessionLocal()
         try:
             fn(db)
-            log(db, "taakplanner", "taak_uitgevoerd", details={"taak": name})
+            if name != "ai_team":  # draait elke minuut; logt zelf wat er gebeurt
+                log(db, "taakplanner", "taak_uitgevoerd", details={"taak": name})
         except Exception as e:  # nooit de planner laten crashen
             db.rollback()
             log(db, "taakplanner", "taak_mislukt", details={"taak": name, "fout": str(e)[:300]}, level="fout")
@@ -63,6 +64,11 @@ def _week_planning(db):
     planning.request_finalize(db, start, start + timedelta(days=6), actor="taakplanner")
 
 
+def _team(db):
+    from .services.team import tick
+    tick(db)
+
+
 JOBS = [
     ("managementoverzicht", _briefing, CronTrigger(hour=settings.briefing_hour, minute=settings.briefing_minute)),
     ("backup", _backup, CronTrigger(hour=2, minute=15)),
@@ -71,6 +77,7 @@ JOBS = [
     ("hercontroles", _quality, CronTrigger(hour=7, minute=30)),
     ("inbox", _inbox, CronTrigger(minute="*/10")),
     ("weekplanning", _week_planning, CronTrigger(day_of_week="thu", hour=10, minute=0)),
+    ("ai_team", _team, CronTrigger(minute="*")),
 ]
 
 

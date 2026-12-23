@@ -3,7 +3,8 @@ import { Badge } from "./ui";
 
 const NAMES: Record<string, string> = {
   klantenservice: "Klantenservice", offerte: "Offerte", planner: "Planner", projectmanager: "Projectmanager",
-  administratie: "Administratie", directie: "Directieassistent", directeur: "U (directeur)",
+  administratie: "Administratie", directie: "Directieassistent", directeur: "U (directeur)", hr: "HR", kwaliteit: "Kwaliteit",
+  sales: "Sales", marketing: "Marketing", debiteuren: "Debiteuren", facturatie: "Facturatie", it: "IT",
 };
 
 export default function Workflow({ wf }: { wf: any }) {

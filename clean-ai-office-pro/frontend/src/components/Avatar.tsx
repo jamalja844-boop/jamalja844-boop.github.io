@@ -11,11 +11,12 @@ const LOOKS: Record<string, { skin: string; hair: string; style: number; glasses
   marketing: { skin: "#b9805b", hair: "#1d1410", style: 3, glasses: true },
   debiteuren: { skin: "#f5d6bf", hair: "#6b4a2e", style: 4 },
   projectmanager: { skin: "#8d5a3c", hair: "#0f0b09", style: 2 },
+  facturatie: { skin: "#e6b998", hair: "#4a2f1d", style: 2, glasses: true },
   it: { skin: "#e2ad87", hair: "#3a3a3a", style: 0, glasses: true },
 };
 const ICONS: Record<string, string> = {
   directie: "💼", planner: "📅", hr: "👥", offerte: "📄", klantenservice: "💬", administratie: "🧾",
-  kwaliteit: "✅", sales: "📈", marketing: "📣", debiteuren: "💶", projectmanager: "🗺️", it: "🖥️",
+  kwaliteit: "✅", sales: "📈", marketing: "📣", debiteuren: "💶", projectmanager: "🗺️", it: "🖥️", facturatie: "🧮",
 };
 
 export function Avatar({ k, color, size = 48, status }: { k: string; color: string; size?: number; status?: string }) {

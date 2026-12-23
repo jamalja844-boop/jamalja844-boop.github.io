@@ -58,6 +58,7 @@ API-sleutels niet meer te lezen.
 
 | Tijd | Taak |
 |---|---|
+| elke minuut | AI-team: lopende doelen; nieuwe berichten en dagtaken alleen als Zelfstandig werken aan staat |
 | dagelijks 08:00 | Managementoverzicht door de Directieassistent (dashboard + melding) |
 | dagelijks 02:15 | Back-up (pg_dump; de laatste 30 worden bewaard) |
 | elk uur | Systeemcontrole door de IT-beheerder |

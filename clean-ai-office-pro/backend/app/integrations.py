@@ -49,8 +49,8 @@ CATALOG = {
               "secrets": ["ms_client_id", "ms_client_secret"],
               "note": "Excel-exports werken altijd lokaal (.xlsx). Deze koppeling uploadt ze daarnaast naar OneDrive."},
     "whatsapp": {"name": "WhatsApp Business API", "auth": "token",
-                 "secrets": ["whatsapp_token"], "config": ["phone_number_id"],
-                 "note": "Berichten buiten het 24-uursvenster vereisen een door Meta goedgekeurde template."},
+                 "secrets": ["whatsapp_token", "whatsapp_app_secret", "whatsapp_verify_token"], "config": ["phone_number_id"],
+                 "note": "Ontvangen: stel bij Meta de webhook in op <uw https-adres>/api/whatsapp/webhook. Berichten buiten het 24-uursvenster vereisen een door Meta goedgekeurde template."},
     "wordpress": {"name": "WordPress", "auth": "token", "secrets": ["wordpress_app_password"],
                   "config": ["site_url", "username"]},
     "metricool": {"name": "Metricool", "auth": "token", "secrets": ["metricool_token"], "config": ["user_id", "blog_id"],
@@ -249,16 +249,19 @@ def send_email(db: Session, to: str, subject: str, body: str, attachments: list[
     return {"verzonden": True, "via": "outlook", "to": to}
 
 
+def phone_digits(phone: str | None) -> str:
+    """06-12345678, 0031 6 12345678 en +31612345678 worden allemaal 31612345678."""
+    num = "".join(ch for ch in phone or "" if ch.isdigit())
+    return num[2:] if num.startswith("00") else "31" + num[1:] if num.startswith("0") else num
+
+
 def send_whatsapp(db: Session, phone: str, text: str) -> dict:
     if not is_live(db, "whatsapp"):
         return _sim("whatsapp", {"phone": phone})
     i = db.get(Integration, "whatsapp")
-    num = "".join(ch for ch in phone if ch.isdigit())
-    if num.startswith("06"):
-        num = "31" + num[1:]
     r = httpx.post(f"https://graph.facebook.com/v21.0/{i.config['phone_number_id']}/messages", timeout=20,
                    headers={"Authorization": f"Bearer {get_secret(db, 'whatsapp_token')}"},
-                   json={"messaging_product": "whatsapp", "to": num, "type": "text", "text": {"body": text[:4000]}})
+                   json={"messaging_product": "whatsapp", "to": phone_digits(phone), "type": "text", "text": {"body": text[:4000]}})
     r.raise_for_status()
     return {"verzonden": True, "via": "whatsapp", "phone": phone, "id": r.json().get("messages", [{}])[0].get("id")}
 

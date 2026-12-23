@@ -32,10 +32,10 @@ export default function Tasks() {
         </div>
         <button className="btn primary">Taak toewijzen</button>
       </form>
-      <Tabs tabs={[["open,bezig,wachtend", "Open"], ["gereed", "Gereed"], ["open,bezig,wachtend,gereed,mislukt", "Alles"], ["workflows", "Workflows"]]} value={tab} onChange={setTab} />
+      <Tabs tabs={[["open,bezig,wachtend", "Open"], ["gereed", "Gereed"], ["open,bezig,wachtend,gereed,mislukt,afgewezen,geannuleerd", "Alles"], ["workflows", "Workflows"]]} value={tab} onChange={setTab} />
       {tab === "workflows" ? (
         <div className="card"><table><thead><tr><th>Workflow</th><th>Status</th><th>Stap</th><th>Gestart</th></tr></thead><tbody>
-          {(wfs || []).map((w) => <tr key={w.id}><td>{w.title}</td><td><Badge s={w.status} /></td><td>{w.current_step + 1}/7 · {w.steps[w.current_step]?.titel}</td><td className="small">{dt(w.created_at)}</td></tr>)}
+          {(wfs || []).map((w) => <tr key={w.id}><td>{w.title}</td><td><Badge s={w.status} /></td><td>{w.current_step + 1}/{w.steps.length} · {w.steps[w.current_step]?.titel}</td><td className="small">{dt(w.created_at)}</td></tr>)}
         </tbody></table></div>
       ) : !data ? <Loading /> : (
         <div className="card table-wrap"><table>
@@ -46,7 +46,7 @@ export default function Tasks() {
               <td>{t.title}{t.result?.tekst && <details className="small muted"><summary>Resultaat</summary><pre className="wrap">{t.result.tekst}</pre></details>}</td>
               <td><Badge s={t.status} /></td><td>{t.priority}</td><td className="small">{d(t.due_date)}</td>
               <td style={{ minWidth: 90 }}><Progress v={t.progress} /></td>
-              <td style={{ whiteSpace: "nowrap" }}>{t.status !== "gereed" && <><button className="btn sm" onClick={() => run(t.id)}>▶</button> <button className="btn sm" onClick={() => set(t.id, "gereed")}>✓</button></>}</td>
+              <td style={{ whiteSpace: "nowrap" }}>{t.action ? <a className="btn sm" href="/commandocentrum">AI-team</a> : t.status !== "gereed" && <><button className="btn sm" onClick={() => run(t.id)}>▶</button> <button className="btn sm" onClick={() => set(t.id, "gereed")}>✓</button></>}</td>
             </tr>
           ))}</tbody>
         </table></div>

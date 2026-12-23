@@ -3,6 +3,8 @@
 Zonder geconfigureerde sleutel/model werken alle agenten met regelgebaseerde logica.
 Iedere aanroep wordt per agent als kostenpost geregistreerd.
 """
+from contextvars import ContextVar
+
 import httpx
 from sqlalchemy.orm import Session
 
@@ -13,6 +15,10 @@ from .security import get_secret
 
 class LLMUnavailable(Exception):
     pass
+
+
+# Aan zolang het AI-team zelfstandig werkt: dan nooit een betaalde API, ook niet als er een sleutel is ingesteld.
+ALLEEN_GRATIS: ContextVar[bool] = ContextVar("alleen_gratis", default=False)
 
 
 def resolve_provider(db: Session, agent_key: str) -> tuple[str, str]:
@@ -32,6 +38,8 @@ def resolve_provider(db: Session, agent_key: str) -> tuple[str, str]:
 
 def available(db: Session, agent_key: str) -> bool:
     provider, _ = resolve_provider(db, agent_key)
+    if ALLEEN_GRATIS.get() and provider != "ollama":
+        return False
     if provider == "openai":
         return bool(get_secret(db, "openai_api_key"))
     if provider == "claude":
@@ -50,6 +58,8 @@ def complete(db: Session, agent_key: str, system: str, messages: list[dict], max
              purpose: str = "chat", timeout: float = 60) -> str:
     """messages: [{"role": "user"|"assistant", "content": str}]"""
     provider, model = resolve_provider(db, agent_key)
+    if ALLEEN_GRATIS.get() and provider != "ollama":
+        raise LLMUnavailable("Het AI-team gebruikt geen betaalde API")
     cfg = get_setting(db, "llm")
     tin = tout = 0
     try:

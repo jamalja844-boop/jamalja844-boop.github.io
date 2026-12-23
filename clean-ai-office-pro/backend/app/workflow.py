@@ -55,6 +55,8 @@ def start_quote_workflow(db: Session, ticket: ServiceTicket) -> Workflow:
         from .models import Customer
         c = db.get(Customer, ticket.customer_id)
         req.company, req.address, req.city = c.name, c.address, c.city
+    if ticket.customer_id:
+        req.sender_email = req.sender_email or c.email  # WhatsApp: offerte gaat naar het bekende e-mailadres
     db.add(req)
     db.commit()
     return run_quote_workflow(db, req, analysis=a)

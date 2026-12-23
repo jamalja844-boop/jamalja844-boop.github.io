@@ -15,7 +15,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from ..core import get_setting, log, today
-from ..models import Approval, Complaint, Customer, Employee, Invoice, Location, Payment, Quote, Shift
+from ..models import AgentTask, Approval, Complaint, Customer, Employee, Invoice, Location, Payment, Quote, Shift
 from . import finance, hr, invoicing, planning, quality, quotes
 
 
@@ -443,6 +443,51 @@ def get_daily_report(db, a, actor):
             Quote.status == "verzonden", Quote.follow_up_date <= t).all()],
         "uren_niet_ingeleverd_vorige_week": len(hr.missing_timesheets(db, ws, ws + timedelta(days=6))),
     }
+
+
+# ------------------------------------------------------------------ AI-team
+def _alleen_directe_koppeling(actor: str) -> None:
+    if not actor.startswith("mcp:"):  # een AI-medewerker mag het team niet zelf opnieuw aansturen (voorkomt lussen)
+        raise ToolError("Deze functie is alleen voor de directeur via Claude of Codex, niet binnen een opdracht")
+
+
+@tool("get_team_overview", "AI-team: lopende doelen, taken, controles, fouten, vragen aan de directeur en openstaande "
+      "goedkeuringen.", "taken", True)
+def get_team_overview(db, a, actor):
+    from . import team
+    _alleen_directe_koppeling(actor)
+    o = team.overzicht(db)
+    kort = lambda t: {"taak_id": t["id"], "titel": t["title"], "medewerker": t["agent"]["naam"], "status": t["status"],  # noqa: E731
+                      "wacht_op": t["wacht_op"], "resultaat": (t["result"] or {}).get("tekst"), "vraag_of_fout": t["error"]}
+    return {"tellers": o["tellers"], "zelfstandig": o["autonoom"], "aandacht": [kort(t) for t in o["aandacht"]],
+            "doelen": [{"id": d["id"], "doel": d["goal"], "status": d["status"], "taken": [kort(t) for t in d["taken"]]}
+                       for d in o["doelen"][:15]]}
+
+
+@tool("start_team_goal", "Geef het AI-team een doel in gewoon Nederlands, bijvoorbeeld 'maak het rooster voor volgende week' "
+      "of 'sluit de maand af'. Het team verdeelt het werk en zet resultaten klaar ter goedkeuring; er wordt niets verstuurd.",
+      "taken", False, {"goal": S}, ["goal"])
+def start_team_goal(db, a, actor):
+    from . import team
+    _alleen_directe_koppeling(actor)
+    wf = team.start_goal(db, str(a["goal"])[:2000], actor)
+    team.tick(db)
+    db.refresh(wf)
+    return {"doel_id": wf.id, "status": wf.status, "taken": wf.steps}
+
+
+@tool("submit_team_result", "Lever het resultaat in van een vrije teamtaak die op de directeur wacht (zie get_team_overview, "
+      "wacht_op 'u'). Voor taken met een vaste werkwijze kan dit niet.", "taken", False,
+      {"task_id": I, "result": S}, ["task_id", "result"])
+def submit_team_result(db, a, actor):
+    from . import team
+    _alleen_directe_koppeling(actor)
+    t = _get(db, AgentTask, a["task_id"], "Taak")
+    if t.action != "vrij" or t.status != "wachtend" or (t.params or {}).get("command_id"):
+        raise ToolError("Deze taak kan niet worden ingeleverd (geen vrije taak, of hij wacht niet op invoer)")
+    team.lever_op(db, t, str(a["result"])[:20000], [])
+    log(db, actor, "teamtaak_ingeleverd", "task", t.id)
+    return {"taak_id": t.id, "status": t.status}
 
 
 # ------------------------------------------------------------------ uitvoeren

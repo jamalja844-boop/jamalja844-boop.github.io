@@ -138,4 +138,5 @@ CleanAIConnector run                            # dienst (start ook automatisch 
 `generate_invoice_pdf`, `prepare_invoice_email`, `get_unpaid_invoices`, `get_invoices`, `get_revenue`,
 `get_employees` (zonder telefoon, e-mail of loon), `get_employee_hours`, `create_work_schedule`
 (concept + goedkeuringsverzoek), `check_employee_availability`, `get_customer_complaints`,
-`create_cleaning_checklist`, `get_daily_report` (alleen lezen).
+`create_cleaning_checklist`, `get_daily_report` (alleen lezen), `get_team_overview`, `start_team_goal`,
+`submit_team_result` (zie [AI-TEAM.md](AI-TEAM.md)).

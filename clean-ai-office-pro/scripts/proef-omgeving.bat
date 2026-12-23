@@ -1,0 +1,12 @@
+rem Instellingen van de TESTOMGEVING. Eigen database, gegevensmap, poorten en build: raakt de echte administratie nooit.
+set "APP_ENV=proef"
+set "DATABASE_URL=sqlite:///proefdata/proef.db"
+set "DATA_DIR=proefdata"
+set "DRY_RUN=true"
+set "SEED_DEMO_DATA=true"
+set "ENABLE_SCHEDULER=true"
+set "PUBLIC_URL=http://localhost:3100"
+set "CORS_ORIGINS=http://localhost:3100,http://127.0.0.1:3100"
+set "BACKEND_URL=http://127.0.0.1:8100"
+set "NEXT_DIST_DIR=.next-proef"
+set "PYTHONUTF8=1"

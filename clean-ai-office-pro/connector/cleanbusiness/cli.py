@@ -33,6 +33,7 @@ def _ask(question: str, yes: bool) -> bool:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="CleanAIConnector", description="Koppelt CLEAN BUSINESS PRO aan de AI op deze pc.")
     ap.add_argument("--version", action="version", version=VERSION)
+    ap.add_argument("--test", action="store_true", help="Koppeling met de testomgeving (los van de gewone koppeling)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("pair", help="Koppel deze pc met een koppelcode uit AI-instellingen")
     p.add_argument("--server", required=True)

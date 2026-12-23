@@ -54,6 +54,8 @@ de regels van Meta een **goedgekeurde berichttemplate**. Versie 1.0 verstuurt vr
 roosterberichten buiten het 24-uursvenster moet een template worden aangemaakt en aangesloten.
 Alleen medewerkers met vastgelegde WhatsApp-toestemming ontvangen berichten.
 
+Klantberichten ontvangen: zie [AI-TEAM.md](AI-TEAM.md#whatsapp-ontvangen).
+
 ## WordPress (website)
 
 1. WordPress-beheer → Gebruikers → Profiel → *Applicatiewachtwoorden* → nieuw wachtwoord.

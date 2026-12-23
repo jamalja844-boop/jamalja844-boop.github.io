@@ -10,7 +10,9 @@ import os
 import sys
 from pathlib import Path
 
-SERVICE = "CleanBusinessPRO"
+from . import TEST
+
+SERVICE = "CleanBusinessPRO-Test" if TEST else "CleanBusinessPRO"
 USERNAME = "connector"
 
 
@@ -18,11 +20,11 @@ def config_dir() -> Path:
     if os.environ.get("CLEAN_CONFIG_DIR"):
         p = Path(os.environ["CLEAN_CONFIG_DIR"])
     elif sys.platform == "win32":
-        p = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "CleanBusinessPRO"
+        p = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / SERVICE
     elif sys.platform == "darwin":
-        p = Path.home() / "Library" / "Application Support" / "CleanBusinessPRO"
+        p = Path.home() / "Library" / "Application Support" / SERVICE
     else:
-        p = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "cleanbusinesspro"
+        p = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / SERVICE.lower()
     p.mkdir(parents=True, exist_ok=True)
     return p
 

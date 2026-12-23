@@ -3,7 +3,7 @@ instellingen, koppelingen, documenten, agenda, kennisbank, kosten en systeem."""
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
@@ -120,6 +120,7 @@ def dashboard(u: User = Depends(current_user), db: Session = Depends(get_db)):
         "laatste_briefing": (lambda b: b.to_dict() if b else None)(db.query(Briefing).order_by(Briefing.created_at.desc()).first()),
         "activiteit": [l.to_dict() for l in db.query(ActivityLog).order_by(ActivityLog.ts.desc()).limit(12).all()],
         "dry_run": settings.dry_run,
+        "omgeving": settings.app_env,
     }
 
 
@@ -227,6 +228,8 @@ def patch_task(tid: int, body: TaskPatch, u: User = Depends(current_user), db: S
     t = db.get(AgentTask, tid)
     if not t:
         raise HTTPException(404)
+    if t.action and body.status:
+        raise HTTPException(409, "Deze taak hoort bij het AI-team; handel hem af in het AI-commandocentrum")
     for k, v in body.model_dump(exclude_none=True).items():
         setattr(t, k, v)
     if body.status == "gereed":
@@ -240,6 +243,8 @@ def run_task(tid: int, _: User = Depends(current_user), db: Session = Depends(ge
     t = db.get(AgentTask, tid)
     if not t:
         raise HTTPException(404)
+    if t.action:
+        raise HTTPException(409, "Deze taak hoort bij het AI-team; start hem in het AI-commandocentrum")
     return agents.run_task(db, t).to_dict()
 
 
@@ -263,9 +268,12 @@ class DecisionIn(BaseModel):
 
 
 @router.post("/approvals/{aid}/decide")
-def decide(aid: int, body: DecisionIn, u: User = Depends(require_director), db: Session = Depends(get_db)):
+def decide(aid: int, body: DecisionIn, bg: BackgroundTasks, u: User = Depends(require_director), db: Session = Depends(get_db)):
+    from .team import werkronde
     try:
-        return approvals.decide(db, aid, u.name, body.approve, body.note).to_dict()
+        a = approvals.decide(db, aid, u.name, body.approve, body.note).to_dict()
+        bg.add_task(werkronde)  # het AI-team gaat direct verder met wat hierop wachtte
+        return a
     except ValueError as e:
         raise HTTPException(400, str(e))
 
@@ -326,7 +334,7 @@ def put_settings(key: str, value: dict, u: User = Depends(require_director), db:
 
 
 SECRET_NAMES = ["openai_api_key", "anthropic_api_key", "google_client_id", "google_client_secret", "ms_client_id",
-                "ms_client_secret", "whatsapp_token", "wordpress_app_password", "metricool_token"]
+                "ms_client_secret", "whatsapp_token", "whatsapp_app_secret", "whatsapp_verify_token", "wordpress_app_password", "metricool_token"]
 
 
 @router.get("/integrations")

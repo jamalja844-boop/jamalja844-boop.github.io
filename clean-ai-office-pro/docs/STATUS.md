@@ -1,4 +1,17 @@
-# Eerlijk statusoverzicht (versie 1.2)
+# Eerlijk statusoverzicht (versie 1.3)
+
+## Nieuw in 1.3: AI-team en testomgeving (23-12-2026, fictieve gegevens)
+
+**Getest:** 88 backendtests op PostgreSQL en op SQLite, 7 connectortests, 15 klikstappen in een echte browser op het
+geïnstalleerde testpakket (desktop, tablet, mobiel, donker), een echte MCP-client die een doel start en resultaat inlevert.
+Het installatiescript is volledig uitgevoerd met PowerShell op Linux; de testinstaller is onder Wine geïnstalleerd, bijgewerkt en verwijderd,
+waarbij een nagebootste productiemap ongewijzigd bleef.
+
+**Niet getest:** een echte Windows-pc, een echt ChatGPT-, Claude- of Ollama-account met het AI-team, echte e-mail en echte WhatsApp-berichten van Meta.
+
+Zie [AI-TEAM.md](AI-TEAM.md) en [TESTOMGEVING.md](TESTOMGEVING.md).
+
+## Versie 1.2
 
 Getest op 20-12-2026 met fictieve gegevens: 54 geautomatiseerde backendtests op PostgreSQL en 6
 connectortests (alle geslaagd), een echte MCP-client tegen de Clean Business MCP Server, een volledige

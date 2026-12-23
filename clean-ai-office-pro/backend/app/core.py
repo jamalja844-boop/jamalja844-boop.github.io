@@ -91,6 +91,8 @@ DEFAULT_SETTINGS: dict[str, dict] = {
     },
     # AI-koppelingen: per AI-medewerker intern (regelgebaseerd), codex (ChatGPT-abonnement via pc) of ollama (lokaal)
     "ai_koppelingen": {"standaard_provider": "intern", "agent_providers": {}, "codex_model": "", "ollama_model": ""},
+    # AI-team: zelfstandig nieuwe berichten en dagtaken oppakken (alleen voorbereiden; versturen vraagt altijd goedkeuring)
+    "ai_team": {"autonoom": settings.app_env == "proef"},
     "website": {"url": "https://www.cleanschoonmaakbedrijf.nl"},
     # Verplichte factuurgegevens (art. 35a Wet OB): zelf invullen in Instellingen > Bedrijfsgegevens
     "bedrijf": {"kvk": "", "btw_nummer": "", "iban": "", "bic": "", "email_facturen": "", "telefoon": "",

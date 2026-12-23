@@ -46,7 +46,8 @@ CONNECTOR_ACTIONS = {
 }
 # Rechtencategorie van een functie -> benodigde gebruikersrol-scope (een AI-opdracht mag nooit meer dan de gebruiker zelf)
 USER_SCOPE = {"klanten": "klanten", "offertes": "klanten", "facturatie": "financieel", "financieel": "financieel",
-              "personeel": "personeel:basis", "planning": "planning", "kwaliteit": "kwaliteit", "algemeen": None}
+              "personeel": "personeel:basis", "planning": "planning", "kwaliteit": "kwaliteit", "algemeen": None,
+              "taken": "*"}  # AI-team: alleen de directeur
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 

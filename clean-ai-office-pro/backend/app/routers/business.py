@@ -1,8 +1,13 @@
 """Bedrijfs-API: offertes, klantenservice, administratie, kwaliteit, sales, marketing, debiteuren, projecten."""
+import hashlib
+import hmac
+import json
 from datetime import date, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -11,8 +16,9 @@ from ..core import log, screen_untrusted, today
 from ..db import get_db
 from ..models import (Approval, Checklist, Competitor, Complaint, ContentPost, Customer, Invoice, Location, Payment,
                       Prospect, QualityCheck, Quote, QuoteRequest, ServiceTicket, Tender, User, Workflow)
-from ..security import current_user, has_scope, require
-from ..services import admin, finance, invoicing, marketing, projects, quality, quotes, sales, service
+from ..security import current_user, get_secret, has_scope, require
+from .. import integrations
+from ..services import admin, finance, invoicing, marketing, projects, quality, quotes, sales, service, team_actions
 from ..workflow import run_quote_workflow
 
 router = APIRouter(prefix="/api")
@@ -145,9 +151,10 @@ def quote_request_send(qid: int, u: User = Depends(require("klanten")), db: Sess
 
 # ------------------------------------------------------------------ klantenservice
 class EmailIn(BaseModel):
-    from_email: str
+    from_email: str | None = None
+    from_phone: str | None = None
     from_name: str | None = None
-    subject: str
+    subject: str = ""
     body: str
 
 
@@ -159,7 +166,12 @@ def tickets(_: User = Depends(require("klanten")), db: Session = Depends(get_db)
 @router.post("/service/inbox")
 def inbox(body: EmailIn, u: User = Depends(require("klanten")), db: Session = Depends(get_db)):
     """Verwerkt een (handmatig ingevoerde of doorgestuurde) e-mail als onbetrouwbare externe inhoud."""
-    t = service.ingest_email(db, body.from_email, body.subject, body.body, body.from_name, source="handmatig", actor=u.email)
+    if bool(body.from_email) == bool(body.from_phone) or not body.body.strip():
+        raise HTTPException(400, "Vul een bericht in en een e-mailadres of een WhatsApp-nummer")
+    if body.from_phone and len(integrations.phone_digits(body.from_phone)) < 10:
+        raise HTTPException(400, "Ongeldig telefoonnummer")
+    t = service.ingest_email(db, body.from_email, body.subject or body.body[:80], body.body, body.from_name,
+                             source="whatsapp" if body.from_phone else "handmatig", actor=u.email, from_phone=body.from_phone)
     db.refresh(t)
     wf = db.query(Workflow).filter_by(entity="quote_request").order_by(Workflow.id.desc()).first() if t.category == "offerteaanvraag" else None
     return {"ticket": t.to_dict(), "workflow": wf.to_dict() if wf else None}
@@ -172,8 +184,11 @@ class ReplyIn(BaseModel):
 @router.post("/service/tickets/{tid}/reply")
 def ticket_reply(tid: int, body: ReplyIn, u: User = Depends(require("klanten")), db: Session = Depends(get_db)):
     t = db.get(ServiceTicket, tid)
-    if not t.from_email:
+    if not (t.from_email or t.from_phone):
         raise HTTPException(400, "Geen afzender bekend")
+    if t.source == "whatsapp":
+        t.draft_reply = body.text
+        return db.get(Approval, team_actions.antwoord_aanbieden(db, {"ticket_id": t.id, "tekst": body.text})[0]).to_dict()
     a = Approval(action_type="email_send", requested_by="klantenservice", title=f"Antwoord op '{t.subject[:80]}' aan {t.from_email}",
                  summary=body.text[:300], payload={"to": t.from_email, "subject": f"Re: {t.subject}", "body": body.text,
                                                    "ticket_id": t.id, "kind": "klantenservice"})
@@ -190,6 +205,26 @@ def ticket_close(tid: int, u: User = Depends(require("klanten")), db: Session = 
     db.commit()
     log(db, u.email, "melding_gesloten", "ticket", tid)
     return t.to_dict()
+
+
+@router.get("/whatsapp/webhook")
+def whatsapp_verify(request: Request, db: Session = Depends(get_db)):
+    """Eenmalige controle door Meta bij het instellen van de webhook."""
+    q, tok = request.query_params, get_secret(db, "whatsapp_verify_token")
+    if not tok or q.get("hub.mode") != "subscribe" or not hmac.compare_digest(q.get("hub.verify_token", "").encode(), tok.encode()):
+        raise HTTPException(403, "Verificatie mislukt")
+    return PlainTextResponse(q.get("hub.challenge", ""))
+
+
+@router.post("/whatsapp/webhook")
+async def whatsapp_receive(request: Request, db: Session = Depends(get_db)):
+    """Ontvangt klantberichten van Meta. Alleen berichten met een geldige handtekening worden verwerkt."""
+    raw, secret = await request.body(), get_secret(db, "whatsapp_app_secret")
+    sig = "sha256=" + hmac.new((secret or "").encode(), raw, hashlib.sha256).hexdigest()
+    if not secret or not hmac.compare_digest(request.headers.get("x-hub-signature-256", "").encode(), sig.encode()):
+        raise HTTPException(403, "Ongeldige handtekening")
+    n = await run_in_threadpool(service.ingest_whatsapp, db, json.loads(raw))
+    return {"verwerkt": n}
 
 
 class TranslateIn(BaseModel):

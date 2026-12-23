@@ -1,4 +1,6 @@
 import json
+import os
+import sys
 import tomllib
 
 import pytest
@@ -74,3 +76,14 @@ def test_https_required_for_remote_server():
     _check_url("https://office.example.nl")
     with pytest.raises(ValueError):
         _check_url("http://office.example.nl")
+
+
+def test_testprofiel_staat_los_van_gewone_koppeling(tmp_path):
+    import subprocess
+    code = ("import cleanbusiness as c; from cleanbusiness import storage, mcp_config;"
+            "print(c.MCP_NAME, storage.SERVICE, storage.config_dir().name, *mcp_config.server_command()[-3:])")
+    env = {k: v for k, v in os.environ.items() if k != "CLEAN_CONFIG_DIR"} | {"XDG_CONFIG_HOME": str(tmp_path), "APPDATA": str(tmp_path)}
+    uit = [subprocess.run([sys.executable, "-c", code, *a], capture_output=True, text=True, env=env).stdout.split() for a in ([], ["--test"])]
+    assert uit[0][0] == "clean_business" and uit[1][0] == "clean_business_test"
+    assert uit[0][1] != uit[1][1] and uit[0][2] != uit[1][2]
+    assert "--test" in uit[1] and "--test" not in uit[0]

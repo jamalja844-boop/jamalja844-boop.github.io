@@ -12,11 +12,11 @@ from sqlalchemy.orm import Session
 from . import integrations
 from .agents import seed_agents
 from .config import settings
-from .core import TZ, log, today
+from .core import TZ, get_setting, log, put_setting, today
 from .models import (Absence, Availability, CalendarEvent, Competitor, Customer, Employee, EmployeeNote, Invoice,
-                     KnowledgeItem, Location, Prospect, QualityCheck, Shift, Tender, TimeEntry, User)
+                     KnowledgeItem, Location, Prospect, QualityCheck, ServiceTicket, Shift, Tender, TimeEntry, User)
 from .security import hash_password
-from .services import planning, sales
+from .services import planning, sales, service
 
 
 def ensure_admin(db: Session) -> str | None:
@@ -197,9 +197,28 @@ def seed_demo(db: Session) -> None:
     log(db, "systeem", "demodata_geladen", details={"klanten": len(CUSTOMERS), "medewerkers": len(EMPLOYEES)})
 
 
+def seed_proef(db: Session) -> None:
+    """Alleen in de proefomgeving: fictieve bedrijfsgegevens en klantberichten, zodat het AI-team direct werk heeft."""
+    if db.query(ServiceTicket).count():
+        return
+    put_setting(db, "bedrijf", {**get_setting(db, "bedrijf"), "kvk": "00000000", "btw_nummer": "NL000000000B00",
+                                "iban": "NL00TEST0000000000"})
+    c = {x.name: x for x in db.query(Customer).all()}
+    a, b = list(c.values())[:2]
+    b.phone = "06-00009999"
+    db.commit()
+    service.ingest_email(db, a.email, "Klacht toiletten", "De toiletten waren gisteren niet schoon en de zeep was op.", a.contact_name)
+    service.ingest_email(db, "inkoop@demo-bedrijf.example.nl", "Offerte kantoorschoonmaak", "Wij zoeken een schoonmaakbedrijf voor "
+                         "ons kantoor in Zeist van 450 m2, 3 keer per week. Kunt u een offerte sturen?", "Demo Bedrijf")
+    service.ingest_email(db, None, "Vraag over factuur", "Hoi, klopt het dat onze laatste factuur nog openstaat?", b.contact_name,
+                         source="whatsapp", from_phone=b.phone)
+
+
 def init(db: Session) -> None:
     seed_agents(db)
     integrations.ensure_rows(db)
     ensure_admin(db)
     if settings.seed_demo_data:
         seed_demo(db)
+    if settings.app_env == "proef":
+        seed_proef(db)

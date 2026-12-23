@@ -9,7 +9,7 @@ from . import scheduler
 from .config import ensure_dirs, settings
 from .core import log
 from .db import Base, SessionLocal, engine
-from .routers import ai, business, core, ops
+from .routers import ai, business, core, ops, team
 from .seed import init
 
 
@@ -18,6 +18,11 @@ UPGRADE_COLUMNS = {
     "invoices": {"lines": "JSON", "vat_rate": "FLOAT", "notes": "TEXT", "reference": "VARCHAR(200)",
                  "email_to": "VARCHAR(200)", "pdf_path": "VARCHAR(300)",
                  "quote_id": "INTEGER REFERENCES quotes(id)", "sent_at": "TIMESTAMP WITH TIME ZONE"},
+    "workflows": {"goal": "TEXT", "summary": "TEXT", "created_by": "VARCHAR(200)"},
+    "agent_tasks": {"action": "VARCHAR(40)", "params": "JSON", "depends_on": "JSON",
+                    "attempts": "INTEGER NOT NULL DEFAULT 0", "reviewer": "VARCHAR(40)", "review": "JSON",
+                    "approval_ids": "JSON", "error": "TEXT", "run_after": "TIMESTAMP WITH TIME ZONE"},
+    "service_tickets": {"from_phone": "VARCHAR(30)", "external_id": "VARCHAR(200)"},
 }
 
 
@@ -87,3 +92,4 @@ app.include_router(core.router)
 app.include_router(ops.router)
 app.include_router(business.router)
 app.include_router(ai.router)
+app.include_router(team.router)

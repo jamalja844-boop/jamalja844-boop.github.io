@@ -67,12 +67,13 @@ def reminder_text(inv: Invoice, customer: Customer, level: int) -> tuple[str, st
     return subj, body
 
 
-def propose_reminders(db: Session, actor: str = "debiteuren") -> list[int]:
+def due_reminders(db: Session) -> list[tuple[Invoice, Customer, int, int]]:
+    """Facturen waarvoor nu een herinnering kan: (factuur, klant, niveau, dagen te laat)."""
     refresh_status(db)
     cfg = get_setting(db, "debiteuren")
     steps = cfg["herinnering_na_dagen"]
     t = today()
-    created = []
+    due = []
     pending = {a.payload.get("invoice_id") for a in db.query(Approval).filter_by(status="in_afwachting").all()}
     for inv in db.query(Invoice).filter_by(status="vervallen").all():
         days = (t - inv.due_date).days
@@ -82,6 +83,15 @@ def propose_reminders(db: Session, actor: str = "debiteuren") -> list[int]:
         level = min(inv.reminders_sent + 1, 3)
         cust = db.get(Customer, inv.customer_id)
         if not cust.email:
+            continue
+        due.append((inv, cust, level, days))
+    return due
+
+
+def propose_reminders(db: Session, actor: str = "debiteuren", only: list[int] | None = None) -> list[int]:
+    created = []
+    for inv, cust, level, days in due_reminders(db):
+        if only is not None and inv.id not in only:
             continue
         subj, body = reminder_text(inv, cust, level)
         a = Approval(action_type="email_send", requested_by="debiteuren", title=f"{subj} aan {cust.name}",

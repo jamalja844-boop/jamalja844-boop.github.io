@@ -66,6 +66,8 @@ De voortgang is live te volgen op het dashboard en onder Offertes → Samenwerki
 ## Documentatie
 
 - [docs/INSTALLATIE.md](docs/INSTALLATIE.md) – installatie, starten, back-ups, updaten
+- [docs/AI-TEAM.md](docs/AI-TEAM.md) – AI-commandocentrum: doelen geven, onderlinge controle, zelfstandig werken
+- [docs/TESTOMGEVING.md](docs/TESTOMGEVING.md) – aparte testomgeving met fictieve gegevens, naast het bestaande programma
 - [docs/KOPPELINGEN.md](docs/KOPPELINGEN.md) – Gmail, Outlook, Google Calendar, Drive, Excel/OneDrive, WhatsApp, WordPress, Metricool, OpenAI, Claude, Ollama
 - [docs/BEVEILIGING.md](docs/BEVEILIGING.md) – rollen, goedkeuringen, AVG, prompt-injectie
 - [docs/STATUS.md](docs/STATUS.md) – eerlijk overzicht: wat werkt direct en wat een koppeling of sleutel nodig heeft

@@ -7,6 +7,7 @@ import { ToastProvider } from "./ui";
 const NAV: [string, [string, string, string, string?][]][] = [
   ["Kantoor", [
     ["/", "🏢", "Digitaal kantoor"],
+    ["/commandocentrum", "🛰️", "AI-commandocentrum"],
     ["/ai", "🤖", "AI-chat"],
     ["/groepschat", "💬", "Groepschat"],
     ["/goedkeuringen", "✅", "Goedkeuringscentrum", "approvals"],
@@ -48,6 +49,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<any>(null);
   const [counts, setCounts] = useState<{ approvals: number; notifications: number }>({ approvals: 0, notifications: 0 });
   const [dry, setDry] = useState(true);
+  const [proef, setProef] = useState(false);
   const isLogin = path?.startsWith("/login");
 
   useEffect(() => {
@@ -69,6 +71,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       api("/dashboard").then((d) => {
         setCounts({ approvals: d.kpi.goedkeuringen, notifications: d.kpi.ongelezen_meldingen });
         setDry(d.dry_run);
+        setProef(d.omgeving === "proef");
       }).catch(() => {});
     load();
     const id = setInterval(load, 10000);
@@ -115,7 +118,8 @@ export default function Shell({ children }: { children: ReactNode }) {
           <header className="topbar">
             <button className="btn ghost sm hamburger" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
             <span className="title">CLEAN AI OFFICE PRO</span>
-            {dry && <span className="badge warn" title="Externe acties worden gesimuleerd (DRY_RUN=true)">Simulatiemodus</span>}
+            {proef && <span className="badge proef" title="Afgeschermde testomgeving met fictieve gegevens. Uw echte administratie staat hier los van.">TESTOMGEVING</span>}
+            {dry && !proef && <span className="badge warn" title="Externe acties worden gesimuleerd (DRY_RUN=true)">Simulatiemodus</span>}
             <span className="spacer" />
             <button className="btn ghost sm" onClick={toggleTheme} title="Donkere/lichte modus">{theme === "light" ? "🌙" : "☀️"}</button>
             <span className="small muted uname">{user?.name}</span>

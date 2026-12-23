@@ -53,7 +53,14 @@ def execute(db: Session, a: Approval) -> dict:
     if t == "whatsapp_send":
         results = [integrations.send_whatsapp(db, m["phone"], m["text"]) for m in p.get("messages", [])
                    if m.get("phone") and m.get("consent", True)]
+        if p.get("ticket_id"):
+            db.get(ServiceTicket, p["ticket_id"]).status = "beantwoord"
         return {"berichten": results, "overgeslagen_zonder_toestemming": sum(1 for m in p.get("messages", []) if not m.get("consent", True))}
+    if t == "hours_approve":
+        from datetime import date
+        from .services.admin import check_timesheets
+        r = check_timesheets(db, date.fromisoformat(p["start"]), date.fromisoformat(p["end"]), approve=True)
+        return {"goedgekeurde_regels": r["automatisch_goedgekeurd"], "afwijkingen_niet_goedgekeurd": len(r["afwijkingen"])}
     if t == "roster_change":
         res = planning.apply_roster_change(db, p)
         msgs = [m for m in p.get("whatsapp", []) if m.get("phone") and m.get("consent")]
@@ -125,6 +132,10 @@ def decide(db: Session, approval_id: int, user_name: str, approve: bool, note: s
                 s = db.get(Shift, c["shift_id"])
                 if s:
                     s.proposed_employee_id = None
+        if p.get("ticket_id"):
+            tk = db.get(ServiceTicket, p["ticket_id"])
+            if tk and tk.status == "wacht_op_goedkeuring":
+                tk.status = "concept_klaar"
         if a.action_type == "social_publish":
             post = db.get(ContentPost, p["post_id"])
             if post:

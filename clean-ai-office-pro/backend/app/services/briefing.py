@@ -10,12 +10,14 @@ from . import finance, hr, planning, projects, quality, quotes
 from .documents import eur
 
 
-def _dispatch(db: Session, agent: str, title: str, priority: str = "normaal", due=None, desc: str = "") -> bool:
+def _dispatch(db: Session, agent: str, title: str, priority: str = "normaal", due=None, desc: str = "",
+              action: str | None = None, params: dict | None = None) -> bool:
     exists = db.query(AgentTask).filter(AgentTask.agent_key == agent, AgentTask.title == title,
                                         AgentTask.status.in_(["open", "bezig", "wachtend"])).first()
     if exists:
         return False
-    db.add(AgentTask(agent_key=agent, title=title, priority=priority, due_date=due, description=desc, assigned_by="directie"))
+    db.add(AgentTask(agent_key=agent, title=title, priority=priority, due_date=due, description=desc,
+                     assigned_by="directie", action=action, params=params))
     return True
 
 
@@ -71,19 +73,23 @@ def run_briefing(db: Session, actor: str = "directie") -> Briefing:
 
     # Taken verdelen
     dispatched = 0
-    for u in unassigned[:20]:
-        dispatched += _dispatch(db, "planner", f"Vervanging zoeken: {u['tekst']}", "hoog", t)
+    if unassigned:
+        dispatched += _dispatch(db, "planner", f"Vervanging zoeken voor {len(unassigned)} dienst(en) zonder medewerker", "hoog", t,
+                                "\n".join(u["tekst"] for u in unassigned[:20]), action="vervanging")
     if data["planning"]["concept_diensten"]:
-        dispatched += _dispatch(db, "planner", "Conceptrooster komende week ter goedkeuring aanbieden", "normaal", t)
+        dispatched += _dispatch(db, "planner", "Conceptrooster komende week ter goedkeuring aanbieden", "normaal", t,
+                                action="weekplanning", params={"start": t.isoformat()})
     for c in data["hr"]["contracten_aflopend"]:
         dispatched += _dispatch(db, "hr", f"Contract {c['name']} loopt af op {c['contract_end']}: verlenging voorbereiden",
                                 "hoog" if c["dagen_resterend"] < 30 else "normaal")
     if data["hr"]["ontbrekende_uren"]:
-        dispatched += _dispatch(db, "hr", f"{data['hr']['ontbrekende_uren']} ontbrekende urenregistraties nabellen", "normaal", t)
+        dispatched += _dispatch(db, "hr", f"{data['hr']['ontbrekende_uren']} ontbrekende urenregistraties nabellen", "normaal", t,
+                                action="uren_opvragen")
     for n in data["offertes"]["opvolgen"]:
-        dispatched += _dispatch(db, "offerte", f"Offerte {n} opvolgen", "normaal", t)
+        dispatched += _dispatch(db, "offerte", f"Offerte {n} opvolgen", "normaal", t, action="offerte_opvolgen", params={"nummer": n})
     if data["financieel"]["vervallen"]:
-        dispatched += _dispatch(db, "debiteuren", f"{data['financieel']['vervallen']} vervallen facturen: herinneringen voorbereiden", "normaal", t)
+        dispatched += _dispatch(db, "debiteuren", f"{data['financieel']['vervallen']} vervallen facturen: herinneringen voorbereiden", "normaal", t,
+                                action="herinneringen")
     for r in data["kwaliteit"]["terugkerend"]:
         dispatched += _dispatch(db, "kwaliteit", f"Terugkerend probleem {r['categorie']} bij {r['location']} aanpakken", "hoog")
     for c in data["projecten"]["afwijkend"][:10]:
