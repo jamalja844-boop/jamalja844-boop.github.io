@@ -29,16 +29,23 @@ const NAV: [string, [string, string, string, string?][]][] = [
   ]],
   ["Financieel", [
     ["/financieel", "💶", "Financieel overzicht"],
+    ["/boekhouding", "📚", "Boekhouding"],
+    ["/boekhoudkoppeling", "🔗", "Boekhoudkoppeling"],
+    ["/boekhouder", "🧮", "Boekhoudersportaal"],
     ["/administratie", "🧾", "Administratie"],
     ["/documenten", "🗂️", "Documenten"],
   ]],
   ["Beheer", [
     ["/ai-instellingen", "🧠", "AI-koppelingen"],
     ["/koppelingen", "🔌", "Koppelingen"],
+    ["/windows", "🪟", "Windows-programma's"],
     ["/systeem", "🖥️", "Systeem & logboek"],
     ["/instellingen", "⚙️", "Instellingen"],
   ]],
 ];
+
+// Een externe boekhouder ziet alleen het portaal; de server weigert al het andere.
+const NAV_EXTERN: typeof NAV = [["Boekhouding", [["/boekhouder", "🧮", "Boekhoudersportaal"], ["/mijn-account", "🔐", "Mijn account"]]]];
 
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -62,11 +69,16 @@ export default function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isLogin) { setReady(true); return; }
     if (!getToken()) { router.replace("/login"); return; }
-    api("/auth/me").then((u) => { setUser(u); setReady(true); }).catch(() => {});
-  }, [isLogin, router]);
+    api("/auth/me").then((u) => {
+      setUser(u);
+      const alleen = u.tweestaps_instellen ? "/mijn-account" : u.role === "boekhouder" && path !== "/mijn-account" ? "/boekhouder" : null;
+      if (alleen && path !== alleen) router.replace(alleen);
+      else setReady(true);
+    }).catch(() => {});
+  }, [isLogin, router, path]);
 
   useEffect(() => {
-    if (isLogin || !ready) return;
+    if (isLogin || !ready || user?.role === "boekhouder" || user?.tweestaps_instellen) return;
     const load = () =>
       api("/dashboard").then((d) => {
         setCounts({ approvals: d.kpi.goedkeuringen, notifications: d.kpi.ongelezen_meldingen });
@@ -76,7 +88,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     load();
     const id = setInterval(load, 10000);
     return () => clearInterval(id);
-  }, [isLogin, ready, path]);
+  }, [isLogin, ready, path, user]);
 
   useEffect(() => setOpen(false), [path]);
 
@@ -95,7 +107,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <div className="shell">
         <nav className={`sidebar ${open ? "open" : ""}`}>
           <div className="logo"><img src="/clean-schoonmaakbedrijf-logo.png" alt="Clean Schoonmaakbedrijf" /></div>
-          {NAV.map(([group, items]) => (
+          {(user?.role === "boekhouder" ? NAV_EXTERN : NAV).map(([group, items]) => (
             <div key={group}>
               <div className="group">{group}</div>
               {items.map(([href, icon, label, count]) => {
@@ -119,10 +131,10 @@ export default function Shell({ children }: { children: ReactNode }) {
             <button className="btn ghost sm hamburger" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
             <span className="title">CLEAN AI OFFICE PRO</span>
             {proef && <span className="badge proef" title="Afgeschermde testomgeving met fictieve gegevens. Uw echte administratie staat hier los van.">TESTOMGEVING</span>}
-            {dry && !proef && <span className="badge warn" title="Externe acties worden gesimuleerd (DRY_RUN=true)">Simulatiemodus</span>}
+            {dry && !proef && user?.role !== "boekhouder" && <span className="badge warn" title="Externe acties worden gesimuleerd (DRY_RUN=true)">Simulatiemodus</span>}
             <span className="spacer" />
             <button className="btn ghost sm" onClick={toggleTheme} title="Donkere/lichte modus">{theme === "light" ? "🌙" : "☀️"}</button>
-            <span className="small muted uname">{user?.name}</span>
+            <a className="small muted uname" href="/mijn-account" title="Wachtwoord en tweestapsverificatie">{user?.name}</a>
             <button className="btn sm" onClick={() => { localStorage.removeItem(TOKEN_KEY); location.href = "/login"; }}>Uitloggen</button>
           </header>
           <main className="content">{children}</main>

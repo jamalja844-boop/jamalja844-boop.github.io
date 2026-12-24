@@ -5,6 +5,7 @@ const STATUS_CLASS: Record<string, string> = {
   beschikbaar: "ok", gereed: "ok", goedgekeurd: "ok", uitgevoerd: "ok", betaald: "ok", definitief: "ok", opgelost: "ok",
   verzonden: "info", gekoppeld: "ok", actief: "ok", geaccepteerd: "ok", gepubliceerd: "ok", beantwoord: "ok", gewonnen: "ok",
   bezig: "info", open: "info", concept: "warn", concept_klaar: "info", in_behandeling: "info", nieuw: "info",
+  geboekt: "info", ok: "ok", info: "info",
   wachtend: "warn", in_afwachting: "warn", wacht_op_goedkeuring: "warn", deels_betaald: "warn", gevraagd: "warn",
   vervallen: "bad", mislukt: "bad", afgewezen: "bad", fout: "bad", spoed: "bad", klacht: "warn", afgemeld: "bad",
   in_wachtrij: "warn", onderbroken: "bad", online: "ok", offline: "bad",
@@ -30,7 +31,8 @@ export function Tabs({ tabs, value, onChange }: { tabs: [string, string][]; valu
   return (
     <div className="tabs">
       {tabs.map(([k, l]) => (
-        <button key={k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>
+        // Op een telefoon het gekozen tabblad in beeld schuiven, zonder de pagina te verplaatsen
+        <button key={k} ref={value === k ? (el) => { if (el?.parentElement) el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.offsetLeft - 40; } : undefined} className={value === k ? "on" : ""} onClick={() => onChange(k)}>
           {l}
         </button>
       ))}
@@ -38,10 +40,10 @@ export function Tabs({ tabs, value, onChange }: { tabs: [string, string][]; valu
   );
 }
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div className={`modal ${wide ? "wide" : ""}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="row" style={{ marginBottom: 12 }}>
           <h2 style={{ margin: 0 }}>{title}</h2>
           <button className="btn ghost sm" style={{ marginLeft: "auto" }} onClick={onClose}>

@@ -18,3 +18,4 @@ backend/.venv-proef/
 backend/proefdata/
 frontend/.next-proef/
 build/
+frontend/.next-e2e/

@@ -24,6 +24,12 @@ Stoppen: `Stop CLEAN AI OFFICE PRO.bat`. Meer details: [docs/INSTALLATIE.md](doc
 > roosters, uren, facturen, klachten). Zet `SEED_DEMO_DATA=false` in `backend\.env` en gebruik
 > een lege database als u met echte gegevens begint.
 
+## Boekhouding en Windows-programma's (versie 1.4)
+
+- [Boekhouding en koppeling met uw boekhouder](docs/BOEKHOUDING.md)
+- [Windows-programma's op uw VPS](docs/WINDOWS-PROGRAMMAS.md)
+- [Testrapport](docs/TESTRAPPORT-1.4.md)
+
 ## De AI-medewerkers
 
 | # | Naam | Functie | Wat werkt er nu |

@@ -1,12 +1,12 @@
 ; CleanBusinessPRO_Test_Setup.exe - TESTOMGEVING voor Windows 10/11, naast de bestaande installatie.
-; Bouwen: makensis /DVERSION=1.3.0 /DSRC=<map met programmabestanden, inclusief connector> CleanBusinessPRO-Test.nsi
+; Bouwen: makensis /DVERSION=1.4.0 /DSRC=<map met programmabestanden, inclusief connector> CleanBusinessPRO-Test.nsi
 ; Eigen map, register, snelkoppelingen, database (SQLite), poorten (3100/8100) en AI-koppeling.
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.3.0"
+  !define VERSION "1.4.0"
 !endif
 !ifndef SRC
   !define SRC "..\build\proef"

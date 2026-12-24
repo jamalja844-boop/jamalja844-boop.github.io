@@ -19,12 +19,13 @@ export default function InvoiceModal({ invoice, onClose, onSaved }: { invoice?: 
     invoice_date: invoice?.invoice_date || iso(new Date()), reference: invoice?.reference || "", notes: invoice?.notes || "",
     email_to: invoice?.email_to || "",
   });
+  const [reverse, setReverse] = useState(!!invoice?.vat_reverse);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
   const setLine = (i: number, k: keyof Line, v: any) => setLines(lines.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const excl = lines.reduce((s, l) => s + Number(l.aantal || 0) * Number(l.prijs || 0), 0);
-  const vat = lines.reduce((s, l) => s + Number(l.aantal || 0) * Number(l.prijs || 0) * (Number(l.btw_pct) / 100), 0);
+  const vat = reverse ? 0 : lines.reduce((s, l) => s + Number(l.aantal || 0) * Number(l.prijs || 0) * (Number(l.btw_pct) / 100), 0);
   const valid = lines.some((l) => l.omschrijving.trim() && Number(l.aantal)) && (editing || (mode === "bestaand" ? !!customerId : !!nc.name.trim()));
 
   const save = async () => {
@@ -32,10 +33,10 @@ export default function InvoiceModal({ invoice, onClose, onSaved }: { invoice?: 
     const payloadLines = lines.filter((l) => l.omschrijving.trim()).map((l) => ({ ...l, aantal: Number(l.aantal), prijs: Number(l.prijs), btw_pct: Number(l.btw_pct) }));
     try {
       const inv = editing
-        ? await api(`/finance/invoices/${invoice.id}`, { method: "PATCH", json: { ...meta, lines: payloadLines } })
+        ? await api(`/finance/invoices/${invoice.id}`, { method: "PATCH", json: { ...meta, lines: payloadLines, vat_reverse: reverse } })
         : await api("/finance/invoices", {
             method: "POST",
-            json: { ...meta, email_to: meta.email_to || null, lines: payloadLines,
+            json: { ...meta, email_to: meta.email_to || null, lines: payloadLines, vat_reverse: reverse,
               ...(mode === "bestaand" ? { customer_id: Number(customerId) } : { new_customer: { ...nc, email: nc.email || null } }) },
           });
       toast(editing ? `Factuur ${inv.number} bijgewerkt` : `Conceptfactuur ${inv.number} aangemaakt`);
@@ -57,7 +58,7 @@ export default function InvoiceModal({ invoice, onClose, onSaved }: { invoice?: 
           </div>
           {mode === "bestaand" ? (
             <Field label="Klant">
-              <select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+              <select value={customerId} onChange={(e) => { setCustomerId(e.target.value); setReverse(!!customers?.find((c) => String(c.id) === e.target.value)?.vat_reverse); }}>
                 <option value="">Kies een klant…</option>
                 {(customers || []).filter((c) => c.status !== "inactief").map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
@@ -98,6 +99,7 @@ export default function InvoiceModal({ invoice, onClose, onSaved }: { invoice?: 
         ))}
       </div>
       <button className="btn sm" onClick={() => setLines([...lines, emptyLine()])}>+ Regel toevoegen</button>
+      <label className="row small" style={{ marginTop: 10 }}><input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} /> Btw verlegd (er komt geen btw op de factuur; het btw-nummer van de klant is verplicht)</label>
 
       <div className="form-grid" style={{ marginTop: 12 }}>
         <Field label="Factuurdatum"><input type="date" value={meta.invoice_date} onChange={(e) => setMeta({ ...meta, invoice_date: e.target.value })} /></Field>

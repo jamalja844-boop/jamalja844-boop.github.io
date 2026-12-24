@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Badge, Empty, Field, Loading, Modal, PageHead, Tabs, useToast } from "@/components/ui";
 import { api, d, DAGEN, download, eur, num, useApi } from "@/lib/api";
 
-const EMPTY_CUSTOMER = { name: "", type: "zakelijk", contact_name: "", email: "", phone: "", address: "", postal_code: "", city: "", language: "nl", agreements: "", notes: "", status: "actief" };
+const EMPTY_CUSTOMER = { name: "", type: "zakelijk", contact_name: "", email: "", phone: "", address: "", postal_code: "", city: "", language: "nl", agreements: "", notes: "", status: "actief", vat_number: "", kvk: "", vat_reverse: false };
 const EMPTY_LOC = { name: "", address: "", postal_code: "", city: "", building_type: "kantoor", surface_m2: 0, visit_days: [0, 1, 2, 3, 4], preferred_start: "18:00", contract_hours_per_week: 0, hourly_rate: 34.5, contract_start: "", contract_end: "", access_notes: "" };
 const TYPES = ["kantoor", "school", "zorg", "woning", "horeca", "bouw", "overig"];
 
@@ -123,7 +123,10 @@ export default function Klanten() {
             <Field label="Plaats"><input value={edit.city || ""} onChange={(e) => setEdit({ ...edit, city: e.target.value })} /></Field>
             <Field label="Taal"><select value={edit.language} onChange={(e) => setEdit({ ...edit, language: e.target.value })}><option value="nl">Nederlands</option><option value="en">Engels</option><option value="de">Duits</option></select></Field>
             <Field label="Status"><select value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}><option>actief</option><option>prospect</option><option>inactief</option></select></Field>
+            <Field label="KvK-nummer"><input value={edit.kvk || ""} onChange={(e) => setEdit({ ...edit, kvk: e.target.value })} /></Field>
+            <Field label="Btw-nummer"><input value={edit.vat_number || ""} onChange={(e) => setEdit({ ...edit, vat_number: e.target.value })} /></Field>
           </div>
+          <label className="row small" style={{ marginBottom: 10 }}><input type="checkbox" checked={!!edit.vat_reverse} onChange={(e) => setEdit({ ...edit, vat_reverse: e.target.checked })} /> Btw verleggen naar deze klant (onderaanneming; btw-nummer verplicht)</label>
           <Field label="Afspraken (worden door Klantenservice en Planner gebruikt)"><textarea rows={3} value={edit.agreements || ""} onChange={(e) => setEdit({ ...edit, agreements: e.target.value })} /></Field>
           <Field label="Notities"><textarea rows={2} value={edit.notes || ""} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></Field>
           <button className="btn primary" disabled={!edit.name} onClick={saveCustomer}>Opslaan</button>

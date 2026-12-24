@@ -29,6 +29,7 @@ services:
       ENABLE_SCHEDULER: "true"
       PUBLIC_URL: https://${DOMAIN}
       CORS_ORIGINS: https://${DOMAIN}
+    extra_hosts: ["host.docker.internal:host-gateway"]  # voor Windows-programma's via Wine op dezelfde server
     volumes:
       - appdata:/app/backend/data
 

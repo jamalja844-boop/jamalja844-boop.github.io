@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Field, Loading, PageHead, Tabs, useToast } from "@/components/ui";
+import TwoFactor from "@/components/TwoFactor";
+import { Badge, Field, Loading, Modal, PageHead, Tabs, useToast } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
 
 const LABELS: Record<string, string> = {
@@ -12,16 +13,15 @@ const LABELS: Record<string, string> = {
   standaard_provider: "Standaard AI-provider (none/openai/claude/ollama)", openai_model: "OpenAI-model", claude_model: "Claude-model", ollama_model: "Ollama-model", ollama_url: "Ollama-adres", url: "Website-URL", kvk: "KvK-nummer *", btw_nummer: "Btw-identificatienummer (NL…B01) *", iban: "IBAN *", bic: "BIC", email_facturen: "E-mail voor facturen",
   telefoon: "Telefoonnummer", factuur_voettekst: "Voettekst op factuur", tenant: "Microsoft Entra tenant (common of tenant-ID)",
 };
-const SECTIONS: [string, string][] = [["bedrijf", "Bedrijfsgegevens"], ["tarieven", "Tarieven"], ["productiviteit_m2_per_uur", "Productiviteit (m²/uur)"], ["btw", "Btw"], ["planning", "Planning"], ["debiteuren", "Debiteuren"], ["offertes", "Offertes"], ["llm", "AI"], ["website", "Website"], ["microsoft", "Microsoft"], ["gebruikers", "Gebruikers"], ["wachtwoord", "Wachtwoord"]];
+const SECTIONS: [string, string][] = [["bedrijf", "Bedrijfsgegevens"], ["tarieven", "Tarieven"], ["productiviteit_m2_per_uur", "Productiviteit (m²/uur)"], ["btw", "Btw"], ["planning", "Planning"], ["debiteuren", "Debiteuren"], ["offertes", "Offertes"], ["llm", "AI"], ["website", "Website"], ["microsoft", "Microsoft"], ["gebruikers", "Gebruikers"], ["beveiliging", "Beveiliging"], ["wachtwoord", "Wachtwoord"]];
 
 export default function Instellingen() {
   const [tab, setTab] = useState("tarieven");
-  const isSetting = !["gebruikers", "wachtwoord"].includes(tab);
+  const isSetting = !["gebruikers", "wachtwoord", "beveiliging"].includes(tab);
   const { data } = useApi<any>(isSetting ? `/settings/${tab}` : null);
   const [form, setForm] = useState<any>(null);
   const { data: users, reload: reloadU } = useApi<any[]>(tab === "gebruikers" ? "/users" : null);
   const { data: agents, reload: reloadA } = useApi<any[]>(tab === "llm" ? "/agents" : null);
-  const [nu, setNu] = useState({ email: "", name: "", role: "planner", password: "" });
   const [pw, setPw] = useState({ current: "", new: "" });
   const toast = useToast();
   useEffect(() => { setForm(data ? JSON.parse(JSON.stringify(data)) : null); }, [data]);
@@ -64,18 +64,8 @@ export default function Instellingen() {
             <td><input defaultValue={a.llm_model || ""} onBlur={async (e) => { await api(`/agents/${a.key}`, { method: "PATCH", json: { llm_model: e.target.value } }); }} /></td>
             <td><input type="number" defaultValue={a.monthly_budget_eur} style={{ width: 90 }} onBlur={async (e) => { await api(`/agents/${a.key}`, { method: "PATCH", json: { monthly_budget_eur: Number(e.target.value) } }); }} /></td></tr>)}</tbody></table></div>
       )}
-      {tab === "gebruikers" && (
-        <div className="grid g2">
-          <div className="card"><h3>Gebruikers</h3><table><tbody>{(users || []).map((u) => <tr key={u.id}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.active ? "actief" : "inactief"}</td></tr>)}</tbody></table>
-            <p className="small muted">Rollen: <b>directeur</b> (alles), <b>planner</b> (planning, klanten, kwaliteit), <b>hr</b> (personeelsdossiers, planning), <b>administratie</b> (financieel, uren, klanten), <b>kantoor</b> (klanten, klantenservice).</p></div>
-          <div className="card"><h3>Gebruiker toevoegen</h3>
-            <Field label="Naam"><input value={nu.name} onChange={(e) => setNu({ ...nu, name: e.target.value })} /></Field>
-            <Field label="E-mail"><input value={nu.email} onChange={(e) => setNu({ ...nu, email: e.target.value })} /></Field>
-            <Field label="Rol"><select value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value })}>{["planner", "hr", "administratie", "kantoor", "directeur"].map((r) => <option key={r}>{r}</option>)}</select></Field>
-            <Field label="Tijdelijk wachtwoord (min. 10 tekens)"><input type="password" value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} /></Field>
-            <button className="btn primary" disabled={!nu.email || nu.password.length < 10} onClick={async () => { try { await api("/users", { method: "POST", json: nu }); setNu({ email: "", name: "", role: "planner", password: "" }); reloadU(); toast("Gebruiker toegevoegd"); } catch (e: any) { toast(e.message); } }}>Toevoegen</button></div>
-        </div>
-      )}
+      {tab === "gebruikers" && <Gebruikers users={users || []} reload={reloadU} toast={toast} />}
+      {tab === "beveiliging" && <Beveiliging toast={toast} />}
       {tab === "wachtwoord" && (
         <div className="card" style={{ maxWidth: 420 }}>
           <Field label="Huidig wachtwoord"><input type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></Field>
@@ -84,5 +74,52 @@ export default function Instellingen() {
         </div>
       )}
     </>
+  );
+}
+
+const ROLLEN: Record<string, string> = { directeur: "alles", planner: "planning, klanten, kwaliteit", hr: "personeelsdossiers, planning", administratie: "financieel, uren, klanten", kantoor: "klanten, klantenservice", boekhouder: "extern: alleen het boekhoudersportaal, alleen lezen" };
+const PORTAAL: Record<string, string> = { verkoop: "Verkoopfacturen en debiteuren", inkoop: "Inkoopfacturen en crediteuren", bank: "Banktransacties", btw: "Btw-overzicht", rapportages: "Winst en verlies" };
+
+function Gebruikers({ users, reload, toast }: { users: any[]; reload: () => void; toast: (m: string) => void }) {
+  const [e, setE] = useState<any>(null);
+  const save = async () => {
+    const { id, email, name, role, active, permissions, password, reset_2fa } = e;
+    try {
+      if (id) await api(`/users/${id}`, { method: "PATCH", json: { name, role, active, permissions, ...(password ? { password } : {}), ...(reset_2fa ? { reset_2fa } : {}) } });
+      else await api("/users", { method: "POST", json: { email, name, role, password, permissions } });
+      setE(null); reload(); toast(id ? "Gebruiker gewijzigd" : "Gebruiker toegevoegd");
+    } catch (x: any) { toast(x.message); }
+  };
+  return (
+    <>
+      <div className="row" style={{ marginBottom: 12 }}><button className="btn primary" onClick={() => setE({ email: "", name: "", role: "planner", password: "", permissions: [], active: true })}>+ Gebruiker toevoegen</button></div>
+      <div className="card table-wrap"><table><thead><tr><th>Naam</th><th>E-mail</th><th>Rol</th><th>Tweestaps</th><th>Status</th><th /></tr></thead>
+        <tbody>{users.map((u) => <tr key={u.id}><td>{u.name}</td><td>{u.email}</td><td>{u.role}{u.role === "boekhouder" && <div className="small muted">{(u.permissions || []).map((p: string) => PORTAAL[p]).join(", ") || "nog niets vrijgegeven"}</div>}</td><td>{u.totp_enabled ? <Badge s="ok">aan</Badge> : <Badge>uit</Badge>}</td><td><Badge s={u.active ? "actief" : ""}>{u.active ? "actief" : "geblokkeerd"}</Badge></td>
+          <td className="r"><button className="btn sm" onClick={() => setE({ ...u, permissions: u.permissions || [], password: "" })}>Wijzigen</button></td></tr>)}</tbody></table>
+        <p className="small muted" style={{ marginTop: 10 }}>{Object.entries(ROLLEN).map(([r, t]) => <span key={r}><b>{r}</b>: {t}. </span>)}</p></div>
+      {e && <Modal title={e.id ? e.name : "Gebruiker toevoegen"} onClose={() => setE(null)}>
+        <Field label="Naam"><input value={e.name} onChange={(x) => setE({ ...e, name: x.target.value })} /></Field>
+        <Field label="E-mail"><input type="email" disabled={!!e.id} value={e.email} onChange={(x) => setE({ ...e, email: x.target.value })} /></Field>
+        <Field label="Rol"><select value={e.role} onChange={(x) => setE({ ...e, role: x.target.value })}>{Object.keys(ROLLEN).map((r) => <option key={r}>{r}</option>)}</select></Field>
+        {e.role === "boekhouder" && <><b className="small">Mag bekijken en downloaden</b>{Object.entries(PORTAAL).map(([k, l]) => <label key={k} className="row" style={{ padding: "4px 0" }}><input type="checkbox" checked={e.permissions.includes(k)} onChange={(x) => setE({ ...e, permissions: x.target.checked ? [...e.permissions, k] : e.permissions.filter((p: string) => p !== k) })} /> {l}</label>)}<p className="small muted">De boekhouder stelt bij de eerste keer inloggen verplicht tweestapsverificatie in.</p></>}
+        <Field label={e.id ? "Nieuw wachtwoord (leeg = ongewijzigd)" : "Tijdelijk wachtwoord (min. 10 tekens)"}><input type="password" autoComplete="new-password" value={e.password} onChange={(x) => setE({ ...e, password: x.target.value })} /></Field>
+        {e.id && <label className="row" style={{ marginBottom: 8 }}><input type="checkbox" checked={e.active} onChange={(x) => setE({ ...e, active: x.target.checked })} /> Mag inloggen</label>}
+        {e.id && e.totp_enabled && <label className="row" style={{ marginBottom: 8 }}><input type="checkbox" checked={!!e.reset_2fa} onChange={(x) => setE({ ...e, reset_2fa: x.target.checked })} /> Tweestapsverificatie wissen (telefoon kwijt)</label>}
+        <button className="btn primary" style={{ marginTop: 6 }} disabled={!e.name || !e.email || (e.password ? e.password.length < 10 : !e.id)} onClick={save}>Opslaan</button></Modal>}
+    </>
+  );
+}
+
+function Beveiliging({ toast }: { toast: (m: string) => void }) {
+  const { data: me, reload } = useApi<any>("/auth/me");
+  const { data: b, setData } = useApi<any>("/settings/beveiliging");
+  if (!me || !b) return <Loading />;
+  const set = async (r: string, on: boolean) => { const v = on ? [...b.tweestaps_rollen, r] : b.tweestaps_rollen.filter((x: string) => x !== r); try { await api("/settings/beveiliging", { method: "PUT", json: { tweestaps_rollen: v } }); setData({ ...b, tweestaps_rollen: v }); toast("Opgeslagen"); } catch (e: any) { toast(e.message); } };
+  return (
+    <div className="grid g2">
+      <TwoFactor user={me} onDone={reload} />
+      <div className="card"><h3>Verplicht voor deze rollen</h3><p className="small muted">Wie de rol heeft en nog geen code gebruikt, moet die bij de volgende keer inloggen instellen. Voor de boekhouder is het altijd verplicht.</p>
+        {Object.keys(ROLLEN).map((r) => <label key={r} className="row" style={{ padding: "5px 0" }}><input type="checkbox" disabled={r === "boekhouder"} checked={r === "boekhouder" || b.tweestaps_rollen.includes(r)} onChange={(e) => set(r, e.target.checked)} /> {r}</label>)}</div>
+    </div>
   );
 }

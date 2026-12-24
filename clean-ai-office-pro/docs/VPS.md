@@ -21,5 +21,7 @@ docker compose -f deploy/docker-compose.yml logs backend | grep -i wachtwoord   
 - Back-ups staan in het volume `appdata` (`data/backups`); kopieer ze naar externe opslag.
 - Op een VPS staat `SEED_DEMO_DATA` standaard op `false`.
 
+Windows-programma's op een VPS: zie [WINDOWS-PROGRAMMAS.md](WINDOWS-PROGRAMMAS.md).
+
 Let op: de Docker-configuratie is in deze versie gecontroleerd op geldigheid, maar nog niet
 op een echte server gebouwd en getest.

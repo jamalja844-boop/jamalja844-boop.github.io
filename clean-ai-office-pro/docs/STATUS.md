@@ -1,4 +1,12 @@
-# Eerlijk statusoverzicht (versie 1.3)
+# Eerlijk statusoverzicht (versie 1.4)
+
+## Nieuw in 1.4: boekhouding, boekhoudkoppeling en Windows-programma's (24-12-2026)
+
+Boekhoudmodule, koppelingen met acht boekhoudpakketten en een eigen API, boekhoudersportaal, tweestapsverificatie en beheer van
+Windows-programma's op een VPS. Wat wel en niet is getest: [TESTRAPPORT-1.4.md](TESTRAPPORT-1.4.md).
+Handleidingen: [BOEKHOUDING.md](BOEKHOUDING.md) en [WINDOWS-PROGRAMMAS.md](WINDOWS-PROGRAMMAS.md).
+
+**Bewust niet gebouwd:** betaalbestanden (SEPA), CSV-afschriften, inlezen van UBL-facturen, afsluiten van boekperiodes, grootboek en jaarrekening.
 
 ## Nieuw in 1.3: AI-team en testomgeving (23-12-2026, fictieve gegevens)
 
@@ -95,8 +103,7 @@ eerst met **Verbinding testen** en een proefbericht naar uzelf voordat u `DRY_RU
 - **Automatische campagnes of ongevraagde reclame:** nooit; elk voorstel vergt goedkeuring.
 - **Bankkoppeling (PSD2):** niet ingebouwd; gebruik CAMT.053-export van uw bank.
 - **Facturen:** het platform maakt en verstuurt facturen (zie hierboven), maar is geen volledig
-  boekhoudpakket: geen grootboek, btw-aangifte of koppeling met Exact/Moneybird/e-Boekhouden. Exporteer
-  facturen voor uw boekhouder via Documenten (PDF) of de Excel-export.
+  boekhoudpakket: geen grootboek en geen verzending van de btw-aangifte. Koppel daarvoor uw boekhoudpakket (versie 1.4).
 - **E-facturatie (UBL/Peppol):** nog niet ingebouwd; facturen gaan als PDF per e-mail.
 - **TenderNed:** geen officiële open API-koppeling; gebruik een RSS-feed of voer handmatig in.
 - **Databasemigraties:** tabellen worden automatisch aangemaakt; nieuwe kolommen (zoals voor facturen

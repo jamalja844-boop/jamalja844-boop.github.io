@@ -76,10 +76,11 @@ def safe(root: Path, name: str) -> Path:
 
 # ------------------------------------------------------------------ programma's starten en stoppen
 def env() -> dict:
-    e = dict(os.environ)
-    if not WINDOWS:
-        e.update(WINEPREFIX=str(PREFIX), DISPLAY=DISPLAY, WINEDEBUG="-all", WINEDLLOVERRIDES="winemenubuilder.exe=d")
-    return e
+    if WINDOWS:
+        return dict(os.environ)
+    # Kale omgeving: programma's zien geen geheimen van de server, en Wine loopt vast op een grote omgeving
+    return {"HOME": str(Path.home()), "PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LANG": "C.UTF-8", "DISPLAY": DISPLAY,
+            "WINEPREFIX": str(PREFIX), "WINEDEBUG": "-all", "WINEDLLOVERRIDES": "winemenubuilder.exe=d"}
 
 
 def launch(path: Path, args: str = "") -> subprocess.Popen:
@@ -106,10 +107,10 @@ def reap() -> None:
 
 
 def names(path: Path) -> set[str]:
-    """Hoe dit programma in de proceslijst staat (op Windows het pad, onder Wine het Windows-pad)."""
+    """Hoe dit programma in de proceslijst staat (op Windows het pad; Wine toont het Linux- of het Windows-pad)."""
     if WINDOWS:
         return {os.path.normcase(str(path))}
-    out = {("Z:" + str(path).replace("/", "\\")).lower()}
+    out = {str(path).lower(), ("Z:" + str(path).replace("/", "\\")).lower()}
     with contextlib.suppress(ValueError):
         out.add(("C:\\" + str(path.relative_to(PREFIX / "drive_c")).replace("/", "\\")).lower())
     return out
@@ -180,6 +181,9 @@ _desktop: dict[str, subprocess.Popen] = {}
 def ensure_desktop() -> None:
     if WINDOWS:
         return
+    if not (PREFIX / "system.reg").exists() and shutil.which("wineboot") and "wine" not in _desktop:
+        PREFIX.mkdir(parents=True, exist_ok=True)  # eerste keer: Windows-omgeving aanmaken
+        _desktop["wine"] = subprocess.Popen(["wineboot", "-i"], env=env(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     pw = DATA / "vnc.txt"
     parts = [("scherm", ["Xvfb", DISPLAY, "-screen", "0", f"{SIZE}x24", "-nolisten", "tcp"]),
              ("vensters", ["openbox"]),
@@ -255,7 +259,7 @@ def background(stop_flag: threading.Event) -> None:
 # ------------------------------------------------------------------ API
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI):
-    for d in (FILES, BACKUPS, PREFIX.parent):
+    for d in (FILES, BACKUPS):
         d.mkdir(parents=True, exist_ok=True)
     secret_file("token.txt", lambda: secrets.token_urlsafe(32))
     secret_file("vnc.txt", lambda: secrets.token_hex(4))  # VNC gebruikt maximaal 8 tekens
@@ -555,4 +559,6 @@ if __name__ == "__main__":
     if a.host in ("0.0.0.0", "::"):
         sys.exit("Luisteren op alle netwerken is niet toegestaan. Gebruik 127.0.0.1 met een https-proxy, zie docs/WINDOWS-PROGRAMMAS.md.")
     DATA.mkdir(parents=True, exist_ok=True)
+    if sys.stdout is None:  # pythonw heeft geen venster; zonder dit stopt uvicorn meteen
+        sys.stdout = sys.stderr = (DATA / "fouten.txt").open("a", encoding="utf-8", buffering=1)
     uvicorn.run(app, host=a.host, port=a.port, log_level="warning", ws_max_size=16 * 1024 * 1024)

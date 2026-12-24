@@ -27,6 +27,13 @@ Daarnaast staat `DRY_RUN=true` standaard aan: dan worden ook goedgekeurde acties
 | hr | Personeelsdossiers, verlof/verzuim, planning, taken |
 | administratie | Financieel, uren, administratie, klanten, taken |
 | kantoor | Klanten, klantenservice, taken |
+| boekhouder | Extern: alleen het boekhoudersportaal, alleen lezen, alleen vrijgegeven onderdelen |
+
+## Tweestapsverificatie
+
+Zet dit aan bij **Mijn account**. Bij Instellingen → Beveiliging maakt u het verplicht per rol. Voor de boekhouder en voor Windows-programma's is het altijd verplicht.
+Bewaar de acht herstelcodes. Is een medewerker de telefoon kwijt, dan wist een directeur de verificatie bij Instellingen → Gebruikers.
+API-sleutels van boekhoudpakketten en van de Windows-server worden versleuteld opgeslagen en nooit teruggetoond.
 
 De AI-medewerkers hebben eigen rechten (zichtbaar op hun pagina) en zien alleen kennisbankitems van
 hun eigen domein (bijv. het verzuimprotocol alleen HR).
