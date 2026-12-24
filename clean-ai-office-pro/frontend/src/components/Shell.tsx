@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
-import { api, getToken, TOKEN_KEY } from "@/lib/api";
+import { api, getToken, loginUrl, TOKEN_KEY } from "@/lib/api";
 import { ToastProvider } from "./ui";
 
 const NAV: [string, [string, string, string, string?][]][] = [
@@ -17,6 +17,7 @@ const NAV: [string, [string, string, string, string?][]][] = [
   ]],
   ["Operatie", [
     ["/planning", "🗓️", "Personeelsplanning"],
+    ["/uren", "⏱️", "Inklokken & uren"],
     ["/klanten", "🏬", "Klantenbeheer"],
     ["/personeel", "👥", "Personeel & HR"],
     ["/kwaliteit", "🧽", "Kwaliteit"],
@@ -68,17 +69,17 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (isLogin) { setReady(true); return; }
-    if (!getToken()) { router.replace("/login"); return; }
+    if (!getToken()) { router.replace(loginUrl()); return; }
     api("/auth/me").then((u) => {
       setUser(u);
-      const alleen = u.tweestaps_instellen ? "/mijn-account" : u.role === "boekhouder" && path !== "/mijn-account" ? "/boekhouder" : null;
+      const alleen = u.tweestaps_instellen ? "/mijn-account" : u.role === "medewerker" ? "/mijn-werk" : u.role === "boekhouder" && path !== "/mijn-account" ? "/boekhouder" : null;
       if (alleen && path !== alleen) router.replace(alleen);
       else setReady(true);
     }).catch(() => {});
   }, [isLogin, router, path]);
 
   useEffect(() => {
-    if (isLogin || !ready || user?.role === "boekhouder" || user?.tweestaps_instellen) return;
+    if (isLogin || !ready || ["boekhouder", "medewerker"].includes(user?.role) || user?.tweestaps_instellen) return;
     const load = () =>
       api("/dashboard").then((d) => {
         setCounts({ approvals: d.kpi.goedkeuringen, notifications: d.kpi.ongelezen_meldingen });
@@ -101,13 +102,14 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   if (isLogin) return <ToastProvider>{children}</ToastProvider>;
   if (!ready) return <div className="empty">Laden…</div>;
+  if (path === "/mijn-werk" && user?.role === "medewerker") return <ToastProvider>{children}</ToastProvider>;
 
   return (
     <ToastProvider>
       <div className="shell">
         <nav className={`sidebar ${open ? "open" : ""}`}>
           <div className="logo"><img src="/clean-schoonmaakbedrijf-logo.png" alt="Clean Schoonmaakbedrijf" /></div>
-          {(user?.role === "boekhouder" ? NAV_EXTERN : NAV).map(([group, items]) => (
+          {(user?.role === "boekhouder" ? NAV_EXTERN : user?.role === "medewerker" ? [] : NAV).map(([group, items]) => (
             <div key={group}>
               <div className="group">{group}</div>
               {items.map(([href, icon, label, count]) => {

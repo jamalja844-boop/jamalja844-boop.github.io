@@ -77,7 +77,7 @@ export default function Instellingen() {
   );
 }
 
-const ROLLEN: Record<string, string> = { directeur: "alles", planner: "planning, klanten, kwaliteit", hr: "personeelsdossiers, planning", administratie: "financieel, uren, klanten", kantoor: "klanten, klantenservice", boekhouder: "extern: alleen het boekhoudersportaal, alleen lezen" };
+const ROLLEN: Record<string, string> = { directeur: "alles", planner: "planning, klanten, kwaliteit", hr: "personeelsdossiers, planning", administratie: "financieel, uren, klanten", kantoor: "klanten, klantenservice", boekhouder: "extern: alleen het boekhoudersportaal, alleen lezen", medewerker: "alleen het eigen medewerkersportaal (account maken bij Inklokken & uren)" };
 const PORTAAL: Record<string, string> = { verkoop: "Verkoopfacturen en debiteuren", inkoop: "Inkoopfacturen en crediteuren", bank: "Banktransacties", btw: "Btw-overzicht", rapportages: "Winst en verlies" };
 
 function Gebruikers({ users, reload, toast }: { users: any[]; reload: () => void; toast: (m: string) => void }) {
@@ -100,7 +100,7 @@ function Gebruikers({ users, reload, toast }: { users: any[]; reload: () => void
       {e && <Modal title={e.id ? e.name : "Gebruiker toevoegen"} onClose={() => setE(null)}>
         <Field label="Naam"><input value={e.name} onChange={(x) => setE({ ...e, name: x.target.value })} /></Field>
         <Field label="E-mail"><input type="email" disabled={!!e.id} value={e.email} onChange={(x) => setE({ ...e, email: x.target.value })} /></Field>
-        <Field label="Rol"><select value={e.role} onChange={(x) => setE({ ...e, role: x.target.value })}>{Object.keys(ROLLEN).map((r) => <option key={r}>{r}</option>)}</select></Field>
+        <Field label="Rol"><select value={e.role} onChange={(x) => setE({ ...e, role: x.target.value })}>{Object.keys(ROLLEN).filter((r) => r !== "medewerker" || e.role === r).map((r) => <option key={r}>{r}</option>)}</select></Field>
         {e.role === "boekhouder" && <><b className="small">Mag bekijken en downloaden</b>{Object.entries(PORTAAL).map(([k, l]) => <label key={k} className="row" style={{ padding: "4px 0" }}><input type="checkbox" checked={e.permissions.includes(k)} onChange={(x) => setE({ ...e, permissions: x.target.checked ? [...e.permissions, k] : e.permissions.filter((p: string) => p !== k) })} /> {l}</label>)}<p className="small muted">De boekhouder stelt bij de eerste keer inloggen verplicht tweestapsverificatie in.</p></>}
         <Field label={e.id ? "Nieuw wachtwoord (leeg = ongewijzigd)" : "Tijdelijk wachtwoord (min. 10 tekens)"}><input type="password" autoComplete="new-password" value={e.password} onChange={(x) => setE({ ...e, password: x.target.value })} /></Field>
         {e.id && <label className="row" style={{ marginBottom: 8 }}><input type="checkbox" checked={e.active} onChange={(x) => setE({ ...e, active: x.target.checked })} /> Mag inloggen</label>}

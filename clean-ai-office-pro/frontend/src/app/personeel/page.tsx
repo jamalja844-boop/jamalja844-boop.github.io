@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Badge, Field, Kpi, Loading, Modal, PageHead, Tabs, useToast } from "@/components/ui";
 import { api, d, DAGEN, eur, iso, num, useApi } from "@/lib/api";
+import { TALEN } from "@/lib/portaal-i18n";
 
 const EMPTY_EMP = { name: "", phone: "", email: "", home_city: "", language: "nl", contract_hours_week: 20, hourly_wage: 15, contract_start: "", contract_end: "", has_car: false, whatsapp_consent: false, skills: [] as string[] };
 const LANGS: Record<string, string> = { nl: "Nederlands", en: "Engels", pl: "Pools", tr: "Turks", ar: "Arabisch" };
@@ -130,7 +131,7 @@ export default function Personeel() {
             <Field label="Telefoon"><input value={edit.phone || ""} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} /></Field>
             <Field label="E-mail"><input value={edit.email || ""} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></Field>
             <Field label="Woonplaats"><input value={edit.home_city || ""} onChange={(e) => setEdit({ ...edit, home_city: e.target.value })} /></Field>
-            <Field label="Taal"><select value={edit.language} onChange={(e) => setEdit({ ...edit, language: e.target.value })}>{Object.entries(LANGS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+            <Field label="Taal"><select value={edit.language} onChange={(e) => setEdit({ ...edit, language: e.target.value })}>{Object.entries(TALEN).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
             <Field label="Contracturen/week"><input type="number" value={edit.contract_hours_week} onChange={(e) => setEdit({ ...edit, contract_hours_week: e.target.value })} /></Field>
             <Field label="Uurloon (€)"><input type="number" step="0.01" value={edit.hourly_wage} onChange={(e) => setEdit({ ...edit, hourly_wage: e.target.value })} /></Field>
             <Field label="Contract start"><input type="date" value={edit.contract_start || ""} onChange={(e) => setEdit({ ...edit, contract_start: e.target.value })} /></Field>

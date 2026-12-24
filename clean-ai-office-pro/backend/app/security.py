@@ -29,9 +29,10 @@ ROLE_SCOPES = {
     "administratie": {"financieel", "administratie", "klanten", "taken", "personeel:basis"},
     "kantoor": {"klanten", "service", "taken"},
     "boekhouder": set(),  # extern: alleen het boekhoudersportaal, per onderdeel vrijgegeven
+    "medewerker": set(),  # alleen het eigen medewerkersportaal
 }
-# Een externe boekhouder kan uitsluitend deze paden aanroepen; al het andere is standaard dicht.
-BOEKHOUDER_PATHS = ("/api/auth/", "/api/accountant/")
+# Deze rollen kunnen uitsluitend deze paden aanroepen; al het andere is standaard dicht.
+ROLE_PATHS = {"boekhouder": ("/api/auth/", "/api/accountant/"), "medewerker": ("/api/auth/", "/api/mijn/")}
 
 
 def _secret_file(name: str) -> str:
@@ -135,7 +136,9 @@ def user_from_token(db: Session, token: str | None, path: str) -> User:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Log opnieuw in met uw beveiligingscode")
     if not user.totp_enabled and not path.startswith("/api/auth/") and mfa_required(db, user):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Stel eerst tweestapsverificatie in")
-    if user.role == "boekhouder" and not path.startswith(BOEKHOUDER_PATHS):
+    if user.must_change_password and not path.startswith("/api/auth/"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Kies eerst een eigen wachtwoord")
+    if user.role in ROLE_PATHS and not path.startswith(ROLE_PATHS[user.role]):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Geen toegang")
     return user
 

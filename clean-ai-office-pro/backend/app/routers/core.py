@@ -72,7 +72,9 @@ def change_password(body: PasswordIn, u: User = Depends(current_user), db: Sessi
         raise HTTPException(400, "Huidig wachtwoord klopt niet")
     if len(body.new) < 10:
         raise HTTPException(400, "Kies een wachtwoord van minimaal 10 tekens")
-    u.password_hash = hash_password(body.new)
+    if body.new == body.current:
+        raise HTTPException(400, "Kies een ander wachtwoord dan het huidige")
+    u.password_hash, u.must_change_password = hash_password(body.new), False
     db.commit()
     if u.role == "directeur":
         (settings.data_dir / "EERSTE_WACHTWOORD.txt").unlink(missing_ok=True)
@@ -181,6 +183,8 @@ def users(_: User = Depends(require_director), db: Session = Depends(get_db)):
 @router.post("/users")
 def add_user(body: UserIn, u: User = Depends(require_director), db: Session = Depends(get_db)):
     _check_user(body.role, body.permissions, body.password)
+    if body.role == "medewerker":
+        raise HTTPException(400, "Maak accounts voor medewerkers bij Inklokken & uren")
     email = body.email.lower().strip()
     if db.query(User).filter(func.lower(User.email) == email).first():
         raise HTTPException(409, "Er bestaat al een gebruiker met dit e-mailadres")
@@ -198,6 +202,8 @@ def patch_user(uid: int, body: UserPatch, u: User = Depends(require_director), d
     if not x:
         raise HTTPException(404, "Gebruiker niet gevonden")
     _check_user(body.role, body.permissions, body.password)
+    if body.role == "medewerker" and not x.employee_id:
+        raise HTTPException(400, "Maak accounts voor medewerkers bij Inklokken & uren")
     if x.id == u.id and (body.active is False or body.role not in (None, "directeur") or body.reset_2fa or body.password):
         raise HTTPException(400, "Uw eigen toegang wijzigt u bij Wachtwoord of Beveiliging")
     for k in ("name", "role", "active", "permissions"):

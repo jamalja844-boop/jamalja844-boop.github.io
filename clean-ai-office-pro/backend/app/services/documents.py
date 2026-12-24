@@ -10,6 +10,8 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import cm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from sqlalchemy.orm import Session
 
@@ -17,6 +19,9 @@ from ..config import COMPANY, LOGO_PATH, settings
 from ..models import Document
 
 BRAND = "13517C"
+# Zelfde maten als Helvetica, maar met Turkse, Poolse en andere Europese letters in namen
+for _naam, _bestand in (("Tekst", "Regular"), ("Tekst-Bold", "Bold")):
+    pdfmetrics.registerFont(TTFont(_naam, Path(__file__).parent.parent / "fonts" / f"LiberationSans-{_bestand}.ttf"))
 
 
 def eur(v: float) -> str:

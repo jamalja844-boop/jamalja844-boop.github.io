@@ -1,4 +1,16 @@
-# Eerlijk statusoverzicht (versie 1.4)
+# Eerlijk statusoverzicht (versie 1.5)
+
+## Nieuw in 1.5: medewerkersportaal, inklokken en uren (25-12-2026)
+
+Handleiding: [MEDEWERKERSPORTAAL.md](MEDEWERKERSPORTAAL.md).
+
+**Getest:** 144 backendtests op SQLite en PostgreSQL, waarvan 8 nieuw (afscherming, dubbel inklokken, pauze, vergeten uit te klokken, middernacht, QR, verlof,
+accounts); bijwerken vanaf 1.4.1 met 587 rijen gelijk; de hele route in een echte browser op telefoon- en computerformaat, inclusief het scannen van de geprinte
+poster via een nagebootste camera.
+
+**Niet getest:** een echte telefoon, echte gps en een server met https. De vertalingen zijn niet door een moedertaalspreker nagelezen.
+
+**Bewust niet gebouwd:** inklokken zonder internet en NFC (dat zit in de aparte app), automatische herinneringen.
 
 ## Nieuw in 1.4: boekhouding, boekhoudkoppeling en Windows-programma's (24-12-2026)
 

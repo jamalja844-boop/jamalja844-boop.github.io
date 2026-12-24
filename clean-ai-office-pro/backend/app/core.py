@@ -98,6 +98,8 @@ DEFAULT_SETTINGS: dict[str, dict] = {
     "bedrijf": {"kvk": "", "btw_nummer": "", "iban": "", "bic": "", "email_facturen": "", "telefoon": "",
                 "factuur_voettekst": "Wij verzoeken u vriendelijk het bedrag binnen de betalingstermijn over te maken "
                                      "onder vermelding van het factuurnummer."},
+    # Medewerkersportaal: QR verplichten, locatie vragen en vanaf welke afstand het kantoor een signaal krijgt
+    "inklokken": {"qr_verplicht": False, "locatie_vragen": True, "max_afstand_m": 300},
     # Rollen waarvoor tweestapsverificatie verplicht is (voor de externe boekhouder altijd)
     "beveiliging": {"tweestaps_rollen": []},
     # Koppeling met Clean Tijdregistratie: sleutel staat versleuteld in secrets (tijdregistratie_key)

@@ -358,7 +358,7 @@ def _pdf(db: Session, title: str, start: date, end: date, rows: list[list], mone
     out.parent.mkdir(parents=True, exist_ok=True)
     co, ss, brand = company_info(db), getSampleStyleSheet(), colors.HexColor("#" + BRAND)
     ss["Heading1"].textColor = brand
-    small = ss["Normal"].clone("small", fontSize=8, leading=10)
+    small = ss["Normal"].clone("small", fontName="Tekst", fontSize=8, leading=10)
     wide = len(rows[0]) > 4
     width = (25.7 if wide else 17) * cm
 

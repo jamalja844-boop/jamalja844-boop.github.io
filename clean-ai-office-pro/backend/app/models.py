@@ -23,7 +23,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(200), unique=True)
     name: Mapped[str] = mapped_column(String(200))
     password_hash: Mapped[str] = mapped_column(String(200))
-    # directeur | planner | hr | administratie | kantoor | boekhouder
+    # directeur | planner | hr | administratie | kantoor | boekhouder | medewerker
     role: Mapped[str] = mapped_column(String(30), default="directeur")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     # Tweestapsverificatie (TOTP). Het geheim is versleuteld; herstelcodes zijn gehasht.
@@ -33,6 +33,9 @@ class User(Base):
     recovery_codes: Mapped[list | None] = mapped_column(JSON, nullable=True)
     # Onderdelen die een externe boekhouder mag zien (zie services/bookkeeping.PORTAL_PARTS)
     permissions: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # Rol medewerker: hoort bij deze persoon en ziet alleen het eigen portaal
+    employee_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    must_change_password: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
     def public(self) -> dict:
@@ -238,6 +241,7 @@ class Location(Base):
     access_notes: Mapped[str] = mapped_column(Text, default="")
     work_program: Mapped[list] = mapped_column(JSON, default=list)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    clock_token: Mapped[str | None] = mapped_column(String(40), nullable=True)  # code in de QR-poster
     customer: Mapped[Customer] = relationship(back_populates="locations")
 
 
@@ -321,6 +325,30 @@ class TimeEntry(Base):
     note: Mapped[str] = mapped_column(Text, default="")
     external_id: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)  # id in Clean Tijdregistratie
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+
+class ClockSession(Base):
+    """Eén keer in- en uitklokken. Bij uitklokken ontstaat een TimeEntry ter goedkeuring.
+    Van de locatie wordt alleen de afstand tot het object bewaard, geen coördinaten (AVG)."""
+    __tablename__ = "clock_sessions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    location_id: Mapped[int] = mapped_column(ForeignKey("locations.id"))
+    shift_id: Mapped[int | None] = mapped_column(ForeignKey("shifts.id"), nullable=True)
+    # Gelijk aan employee_id zolang de sessie open is; uniek, dus nooit twee keer tegelijk ingeklokt
+    open_key: Mapped[int | None] = mapped_column(Integer, unique=True, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    break_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    break_minutes: Mapped[float] = mapped_column(Float, default=0)
+    method: Mapped[str] = mapped_column(String(20), default="rooster")  # rooster|qr|zelf_gekozen
+    ended_by: Mapped[str | None] = mapped_column(String(200), nullable=True)  # "medewerker" (eindtijd achteraf) of wie op kantoor uitklokte
+    start_distance_m: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    end_distance_m: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tasks: Mapped[list] = mapped_column(JSON, default=list)  # [{"ruimte","taak","klaar"}]
+    note: Mapped[str] = mapped_column(Text, default="")
+    time_entry_id: Mapped[int | None] = mapped_column(ForeignKey("time_entries.id"), nullable=True)
 
 
 # ---------------------------------------------------------------- offertes & service

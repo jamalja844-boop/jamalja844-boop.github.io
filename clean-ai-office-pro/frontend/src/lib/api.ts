@@ -8,6 +8,9 @@ export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
 
+/** Na het inloggen terug naar het medewerkersportaal, ook met de QR-code uit de poster. */
+export const loginUrl = () => (location.pathname === "/mijn-werk" ? `/login?next=${encodeURIComponent("/mijn-werk" + location.search)}` : "/login");
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -28,7 +31,7 @@ export async function api<T = any>(path: string, opts: RequestInit & { json?: un
   const res = await fetch(`/api${path}`, { ...opts, headers, body });
   if (res.status === 401) {
     localStorage.removeItem(TOKEN_KEY);
-    if (!location.pathname.startsWith("/login")) location.href = "/login";
+    if (!location.pathname.startsWith("/login")) location.href = loginUrl();
     throw new ApiError(401, "Niet ingelogd");
   }
   if (!res.ok) {

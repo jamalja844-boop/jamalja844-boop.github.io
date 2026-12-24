@@ -14,7 +14,7 @@ from . import scheduler
 from .config import ensure_dirs, settings
 from .core import log
 from .db import Base, SessionLocal, engine
-from .routers import accountant, ai, bookkeeping, business, core, ops, team, winapps
+from .routers import accountant, ai, bookkeeping, business, clock, core, ops, team, winapps
 from .seed import init
 
 
@@ -25,8 +25,10 @@ UPGRADE_COLUMNS = {
                  "quote_id": "INTEGER REFERENCES quotes(id)", "sent_at": "TIMESTAMP WITH TIME ZONE",
                  "vat_reverse": "BOOLEAN DEFAULT FALSE"},
     "users": {"totp_enabled": "BOOLEAN DEFAULT FALSE", "totp_secret": "TEXT", "totp_last_step": "INTEGER",
-              "recovery_codes": "JSON", "permissions": "JSON"},
+              "recovery_codes": "JSON", "permissions": "JSON", "employee_id": "INTEGER",
+              "must_change_password": "BOOLEAN DEFAULT FALSE"},
     "customers": {"vat_number": "VARCHAR(20)", "kvk": "VARCHAR(20)", "vat_reverse": "BOOLEAN DEFAULT FALSE"},
+    "locations": {"clock_token": "VARCHAR(40)"},
     "time_entries": {"external_id": "VARCHAR(80)"},
     "payments": {"bank_tx_id": "INTEGER"},
     "workflows": {"goal": "TEXT", "summary": "TEXT", "created_by": "VARCHAR(200)"},
@@ -138,3 +140,4 @@ app.include_router(team.router)
 app.include_router(bookkeeping.router)
 app.include_router(accountant.router)
 app.include_router(winapps.router)
+app.include_router(clock.router)

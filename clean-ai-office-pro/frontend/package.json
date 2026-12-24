@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@novnc/novnc": "^1.7.0",
+    "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",
     "next": "^15.5.31",
     "react": "^19.3.1",

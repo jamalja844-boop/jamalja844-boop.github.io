@@ -341,6 +341,19 @@ def end_absence(aid: int, end: date | None = None, u: User = Depends(require("pe
     return a.to_dict()
 
 
+@router.patch("/hr/absences/{aid}")
+def review_absence(aid: int, status: str, u: User = Depends(require("personeel:basis")), db: Session = Depends(get_db)):
+    a = db.get(Absence, aid)
+    if not a:
+        raise HTTPException(404, "Aanvraag niet gevonden")
+    if status not in ("goedgekeurd", "afgewezen") or a.status != "aangevraagd":
+        raise HTTPException(400, "Deze aanvraag is al beoordeeld")
+    a.status = status
+    db.commit()
+    log(db, u.email, f"verlof_{status}", "employee", a.employee_id)
+    return a.to_dict()
+
+
 @router.get("/hr/overview")
 def hr_overview(_: User = Depends(require("hr")), db: Session = Depends(get_db)):
     t = today()
@@ -540,6 +553,8 @@ def add_timesheet(body: TimeEntryIn, u: User = Depends(require("personeel:basis"
 @router.patch("/timesheets/{tid}")
 def review_timesheet(tid: int, status: str, u: User = Depends(require("administratie")), db: Session = Depends(get_db)):
     t = db.get(TimeEntry, tid)
+    if not t:
+        raise HTTPException(404, "Urenregel niet gevonden")
     if status not in ("goedgekeurd", "afgekeurd", "ingediend"):
         raise HTTPException(400)
     t.status = status
