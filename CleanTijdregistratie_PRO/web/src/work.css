@@ -1,5 +1,13 @@
 /* Medewerker-app en werklijst. Gebruikt de kleuren uit common/style.css (licht en donker). */
-.hero { background: linear-gradient(145deg, #0b2545, #17457f); color: #fff; border-radius: 22px; padding: 20px; box-shadow: 0 10px 30px rgba(11, 37, 69, .22); }
+:root { --navy: #0b1d2e; --navy-2: #0a2540; --blue: #1b6ca8; --blue-soft: #eaf5fd; --bg: #f4f8fc; --surface-2: #eaf1f7; --border: #d6dee5; --text: #0a1a2a; --text-2: #526070; --series-1: #1b6ca8; --sky: linear-gradient(135deg, #a6d6f5, #4fa8e0); }
+:root[data-theme="dark"] { --navy: #061a2c; --navy-2: #0a2540; --blue: #7fb2da; --blue-soft: #12304a; --bg: #06101a; --surface: #0b1d2e; --surface-2: #143049; --border: #24405a; --text: #f4f8fc; --text-2: #aebbc7; --series-1: #4fa8e0; }
+:root[data-theme="dark"] button.primary, :root[data-theme="dark"] .btn.primary, :root[data-theme="dark"] .side nav a.active { background: #1b6ca8; border-color: #1b6ca8; }
+/* lichtblauw verloop met donkere tekst: de knopstijl van de website */
+.qr-btn { background: var(--sky); color: #0b1d2e; box-shadow: 0 10px 26px rgba(79, 168, 224, .32); }
+.qr-btn:hover { box-shadow: 0 14px 32px rgba(79, 168, 224, .42); }
+.qr-btn small { color: #14324c; }
+.qr-btn-icon { background: #0b1d2e; color: #a6d6f5; }
+.hero { background: radial-gradient(90% 140% at 100% 0%, #1e5a86 0%, rgba(30, 90, 134, 0) 55%), #0a2540; color: #fff; border-radius: 22px; padding: 20px; box-shadow: 0 10px 30px rgba(11, 29, 46, .22); }
 .hero h1 { font-size: 1.45rem; letter-spacing: -.01em; }
 .hero .sub { color: #c3d3ea; font-size: .88rem; }
 .hero .timer { font-size: 2.9rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; margin: 12px 0 2px; }
@@ -33,9 +41,6 @@
 .ring .fill { stroke: var(--green); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset .35s ease; }
 .ring text { font-size: 12px; font-weight: 700; fill: var(--text); }
 .tabbar a .icon { width: 23px; height: 23px; }
-.nfc-box { display: flex; align-items: center; gap: 14px; border-radius: 16px; background: var(--blue-soft); padding: 14px 16px; }
-.nfc-box svg { width: 30px; height: 30px; color: var(--blue); }
-.nfc-box div { flex: 1; }
 body:has(.tabbar) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .clock-btn, .work-item, .ring .fill { transition: none; } }
 .done-bg { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; display: flex; padding: calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); }
@@ -62,3 +67,4 @@ body:has(.tabbar) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 .nfc-wait { display: flex; align-items: center; gap: 12px; }
 @keyframes done-in { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .done-box { animation: none; } }
+button, .btn { justify-content: center; }

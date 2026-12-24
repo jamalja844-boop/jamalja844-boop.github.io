@@ -6,7 +6,7 @@ import { useAuth } from "../common/auth";
 import { addDays, fmtDate, fmtHours, fmtTime, isoDate, isoWeek, mondayOf, today } from "../common/format";
 import { LANGS, Lang, setLang, t, useLang } from "../common/i18n";
 import { queueAll, queueRemove } from "../common/offline";
-import { PhotoButton, QrScanner } from "../common/qr";
+import { PhotoButton, QrButton, QrScanner } from "../common/qr";
 import { parseCode, useNfcButton } from "../nfc";
 import { announce, Done, DoneCard, enqueue, isEcho, myId, offlineGuess, remember } from "../register";
 import { WorkBadge, WorkList, WorkRing } from "../work";
@@ -132,6 +132,7 @@ export function EmployeeApp() {
 function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) {
   const s = useCachedApi("clean_status", () => api("/api/me/status"));
   const toast = useToast();
+  const nfc = useNfcButton();
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(false);
   const [out, setOut] = useState(false);
@@ -175,6 +176,7 @@ function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) 
         <>
           {a.instructies && <div className="alert">{a.instructies}</div>}
           <button className="clock-btn out" disabled={busy} onClick={() => setOut(true)}><Icon n="stop" />{t("clock_out")}</button>
+          <QrButton disabled={busy} onClick={() => navigate("/app/scan")} />
           <div className="tiles">
             <button disabled={busy} onClick={() => act(a.op_pauze ? "/api/me/break/end" : "/api/me/break/start", {}, a.op_pauze ? "break_end" : "break_start")}><Icon n={a.op_pauze ? "play" : "pause"} />{a.op_pauze ? t("break_end") : t("break_start")}</button>
             <PhotoButton icon={<Icon n="photo" />} label={t("photo")} onFile={async (f) => { const fd = new FormData(); fd.append("file", f); try { await api(`/api/me/entries/${a.id}/photo`, { form: fd }); toast("Foto opgeslagen", "ok"); } catch (e) { toast(errMsg(e), "error"); } }} />
@@ -184,8 +186,9 @@ function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) 
         </>
       ) : (
         <>
-          <button className="clock-btn in" disabled={busy} onClick={() => navigate("/app/scan")}><Icon n="qr" />{t("clock_in")}</button>
-          <div className="tiles"><button onClick={() => navigate("/app/scan")}><Icon n="nfc" />QR / NFC</button>
+          <button className="clock-btn in" disabled={busy} onClick={() => navigate("/app/scan")}><Icon n="play" />{t("clock_in")}</button>
+          <QrButton disabled={busy} onClick={() => navigate("/app/scan")} />
+          <div className="tiles">{nfc.state !== "geen" && <button onClick={() => (nfc.state === "aan" ? toast(t("nfc_ready"), "info") : nfc.start())}><Icon n="nfc" />NFC</button>}
             <button onClick={() => setPick(true)}><Icon n="pin" />{t("choose_location")}</button></div>
         </>
       )}
@@ -289,11 +292,9 @@ function Scan() {
     navigate("/app", true);
   };
   if (!tok) return (
-    <div className="stack" style={{ gap: 14 }}>
-      <div><h1>{t("scan_qr")}</h1><div className="muted">{t(nfc.state === "geen" ? "scan_help_qr" : "scan_help")}</div></div>
-      {nfc.state !== "geen" && <div className="nfc-box"><Icon n="nfc" /><div>{t(nfc.state === "aan" ? "nfc_ready" : nfc.state === "uit" ? "nfc_off" : "scan_help")}</div>{(nfc.state === "start" || nfc.state === "uit") && <button className="primary" onClick={nfc.start}>{t(nfc.state === "uit" ? "nfc_enable" : "nfc_scan")}</button>}</div>}
-      <QrScanner onResult={(txt) => { const x = parseCode(txt); if (!x) { toast(t("unknown_code"), "error"); return false; } navigator.vibrate?.(60); navigate(`/app/scan/${x}`); }} onCancel={() => navigate("/app")} />
-    </div>
+    <QrScanner accept={parseCode} onResult={(x) => navigate(`/app/scan/${x}`, true)} onCancel={() => navigate("/app", true)}>
+      {nfc.state === "aan" ? <span className="small">{t("nfc_ready")}</span> : nfc.state !== "geen" && <button onClick={nfc.start}><Icon n="nfc" />{t(nfc.state === "uit" ? "nfc_enable" : "nfc_scan")}</button>}
+    </QrScanner>
   );
   if (!info) return <Loading />;
   if (info.offline) {

@@ -4,7 +4,7 @@ import { api, download } from "../common/api";
 import { useAuth } from "../common/auth";
 import { addDays, fmtDate, fmtHours, fmtMoney, isoDate, isoWeek, mondayOf, today } from "../common/format";
 import { Badge, Confirm, DataTable, ErrorBox, Field, Link, Loading, Modal, PeriodPicker, PeriodValue, StatusBadge, Tabs, errMsg, periodQuery, sum, useApi, useToast } from "../common/ui";
-import { QrScanner } from "../common/qr";
+import { QrButton, QrScanner } from "../common/qr";
 import { parseCode, useNfc } from "../nfc";
 import { STANDARD_WORK } from "../work";
 
@@ -229,12 +229,13 @@ function Stickers({ id }: { id: number }) {
 }
 
 function LinkSticker({ onClose, onCode }: { onClose: () => void; onCode: (code: string, kind: "qr" | "nfc") => void }) {
-  const toast = useToast();
+  const [cam, setCam] = useState(false);
   const nfc = useNfc((tag) => { if (tag.code) onCode(tag.code, "nfc"); });
   return <Modal title="Sticker koppelen" onClose={onClose}><div className="stack">
     {nfc.state === "aan" && <div className="alert">Houd uw telefoon tegen de NFC-sticker, of scan de QR-code.</div>}
     {(nfc.state === "start" || nfc.state === "uit") && <button onClick={nfc.start}>NFC-sticker scannen</button>}
-    <QrScanner onCancel={onClose} onResult={(txt) => { const c = parseCode(txt); if (!c) { toast("Deze QR-code wordt niet herkend", "error"); return false; } onCode(c, "qr"); }} /></div></Modal>;
+    <QrButton onClick={() => setCam(true)} />
+    {cam && <QrScanner accept={parseCode} onCancel={() => setCam(false)} onResult={(c) => { setCam(false); onCode(c, "qr"); }} />}</div></Modal>;
 }
 
 export function Payroll() {

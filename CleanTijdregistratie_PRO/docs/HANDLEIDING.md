@@ -18,7 +18,7 @@ Tweestapsverificatie (authenticator-app) is verplicht voor Eigenaar en Administr
 
 1. **Inloggen** met e-mail en wachtwoord. Daarna kunt u op uw eigen toestel een **pincode** instellen of (app)
    **vingerafdruk/Face ID** gebruiken. Na 5 foute pincodes moet u opnieuw met wachtwoord inloggen.
-2. **Inklokken**: groene knop. Scan de **QR-code**, of tik op **Locatie kiezen**. Met een **NFC-tag** gaat het vanzelf: zie hieronder.
+2. **Inklokken**: groene knop of **QR-code scannen**. De camera opent over het hele scherm; richt hem op de QR-code. Of tik op **Locatie kiezen**. Met een **NFC-tag** gaat het vanzelf: zie hieronder.
    Staat locatiecontrole aan, dan wordt op dat moment éénmalig uw positie bepaald en alleen de afstand tot de locatie
    opgeslagen (geen coördinaten). U kunt niet twee keer tegelijk ingeklokt zijn.
 3. **Pauze**: *Pauze starten* / *Pauze beëindigen*.
