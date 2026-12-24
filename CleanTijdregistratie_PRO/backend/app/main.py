@@ -7,7 +7,7 @@ from .core.db import TZ, SessionLocal, now
 from .core.factory import create_app
 from .core.models import StoredFile
 from .models import ClientAction, Employee, LeaveRequest, Notification, TimeEntry, WeekSheet
-from .routers import integration, master, me, office, reports, weeks
+from .routers import integration, master, me, nfc, office, reports, weeks
 from .services import notify, reg_settings
 
 
@@ -89,4 +89,4 @@ def _jobs(scheduler):
 
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-app = create_app([master.router, me.router, office.router, weeks.router, reports.router, integration.router], WEB, [_jobs])
+app = create_app([master.router, me.router, nfc.router, nfc.wellknown, office.router, weeks.router, reports.router, integration.router], WEB, [_jobs])

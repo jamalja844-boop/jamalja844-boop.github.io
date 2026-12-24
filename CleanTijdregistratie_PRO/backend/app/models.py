@@ -73,12 +73,20 @@ class Location(Base):
 
 
 class LocationCode(Base):
-    """Bestaande QR- of NFC-sticker (bv. van het medewerkersportaal) die ook bij deze locatie hoort."""
+    """QR- of NFC-sticker bij een locatie: een zelf geprogrammeerde NFC-tag of een bestaande sticker. Codes die met 'nfc-'
+    beginnen zijn het chipnummer van een sticker zonder eigen adres; die werkt alleen terwijl de app open is."""
     __tablename__ = "location_codes"
     id: Mapped[int] = mapped_column(primary_key=True)
     location_id: Mapped[int] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE"), index=True)
     code: Mapped[str] = mapped_column(String(100), unique=True)
     kind: Mapped[str] = mapped_column(String(10), default="qr")  # qr|nfc
+    label: Mapped[str] = mapped_column(String(100), default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    serial: Mapped[str] = mapped_column(String(40), default="")  # chipnummer, om een kopie op een andere chip te herkennen
+    programmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    tested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_scan_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    replaced_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     location = relationship(Location)
 

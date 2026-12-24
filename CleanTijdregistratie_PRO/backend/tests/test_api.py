@@ -112,6 +112,119 @@ def test_existing_sticker_nfc_and_worklist(client, owner, make_employee, locatio
     assert client.get(f"/api/me/scan/{code}", headers=h).status_code == 404
 
 
+def _tap(client, h, code, ago=0.0, **kw):
+    body = {"id": str(uuid.uuid4()), "kind": "nfc_tap", "at": datetime.now(TZ).isoformat(), "age_s": ago, "qr_token": code, **kw}
+    r = client.post("/api/me/sync", headers=h, json=[body])
+    assert r.status_code == 200, r.text
+    return r.json()[0], body
+
+
+def _tag(client, owner, loc, **kw):
+    t = client.post("/api/nfc-tags", headers=owner, json={"location_id": loc["id"], "label": "Voordeur", **kw}).json()
+    return t["id"], client.post(f"/api/nfc-tags/{t['id']}/program", headers=owner).json()["url"].split("/nfc/")[1]
+
+
+def test_nfc_tap_toggles_and_blocks_double_scans(client, owner, make_employee, location):
+    emp, h, _ = make_employee()
+    loc = location("NFC object", checklist=["Vloer: Dweilen"])
+    _, code = _tag(client, owner, loc)
+    r, body = _tap(client, h, code, ago=9000)
+    assert r["ok"] and r["actie"] == "ingeklokt" and r["registratie"]["klant"] == "Testklant NFC object"
+    again = client.post("/api/me/sync", headers=h, json=[body]).json()[0]  # zelfde scan opnieuw verstuurd
+    assert again["dubbel"] and again["actie"] == "ingeklokt" and again["registratie"]["eind"] is None
+    r, _ = _tap(client, h, code, ago=8970)
+    assert r["actie"] == "dubbel" and r["registratie"]["eind"] is None
+    r, _ = _tap(client, h, code, checklist={"Vloer: Dweilen": True})
+    assert r["actie"] == "uitgeklokt" and r["registratie"]["gewerkt_min"] in (149, 150, 151)
+    assert r["registratie"]["checklist"] == {"Vloer: Dweilen": True}
+    r2, _ = _tap(client, h, code)
+    assert r2["actie"] == "dubbel" and r2["registratie"]["id"] == r["registratie"]["id"]
+    rows = client.get(f"/api/entries/{r['registratie']['id']}", headers=owner).json()
+    assert rows["source"] == "offline"  # scan van 2,5 uur geleden: zichtbaar als offline
+    # lijst nog kort aanvullen, maar alleen de eigen registratie
+    eid = r["registratie"]["id"]
+    assert client.put("/api/me/checklist", headers=h, json={"entry_id": eid, "checklist": {}}).json() == {"Vloer: Dweilen": False}
+    _, h2, _ = make_employee()
+    assert client.put("/api/me/checklist", headers=h2, json={"entry_id": eid, "checklist": {}}).status_code == 409
+
+
+def test_nfc_tap_wrong_phone_clock_other_location_and_forgotten(client, owner, make_employee, location):
+    emp, h, _ = make_employee()
+    a, b = location("NFC A"), location("NFC B")
+    (_, ca), (_, cb) = _tag(client, owner, a), _tag(client, owner, b)
+    r, _ = _tap(client, h, ca, ago=20 * 3600, at="2020-01-01T00:00:00+01:00")  # telefoonklok staat verkeerd
+    start = datetime.fromisoformat(r["registratie"]["start"])
+    assert abs((datetime.now(TZ) - start).total_seconds() - 20 * 3600) < 60
+    r, _ = _tap(client, h, cb)
+    assert not r["ok"] and "NFC A" in r["fout"]
+    r, _ = _tap(client, h, ca)
+    assert not r["ok"] and "nog ingeklokt sinds" in r["fout"]
+    client.post("/api/me/clock-out", headers=h, json={})
+    r, _ = _tap(client, h, cb)
+    assert r["actie"] == "ingeklokt"
+    live = client.get("/api/dashboard/live", headers=owner).json()["personen"]
+    assert next(x for x in live if x["employee_id"] == emp["id"])["locatie"] == "NFC B"
+    assert client.get(f"/api/entries/{r['registratie']['id']}", headers=owner).json()["source"] == "nfc"
+
+
+def test_simultaneous_nfc_taps_register_once(client, owner, make_employee, location):
+    _, h, _ = make_employee()
+    _, code = _tag(client, owner, location("NFC tegelijk"))
+    out = []
+    ts = [threading.Thread(target=lambda: out.append(_tap(client, h, code)[0]["actie"])) for _ in range(6)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert sorted(out) == ["dubbel"] * 5 + ["ingeklokt"]
+
+
+def test_nfc_tag_management_and_security(client, owner, make_employee, location):
+    emp, h, _ = make_employee()
+    a, b = location("Tag A"), location("Tag B")
+    assert client.get("/api/nfc-tags", headers=h).status_code == 403
+    assert client.post("/api/nfc-tags", headers=h, json={"location_id": a["id"]}).status_code == 403
+    tid, code = _tag(client, owner, a)
+    assert len(code) >= 32 and code not in client.get("/api/nfc-tags", headers=owner).text
+    s1, s2 = "04a1b2c3d4e580", "04ffffffffff80"
+    assert client.post(f"/api/nfc-tags/{tid}/programmed", headers=owner, json={"serial": s1}).json()["programmed_at"]
+    look = lambda c, s="", t=False: client.post("/api/nfc-tags/lookup", headers=owner, json={"code": c, "serial": s, "test": t}).json()  # noqa: E731
+    assert look(code, s1, True)["ok"] and look(code, s1)["tag"]["tested_at"]
+    assert "kopie" in look(code, s2)["probleem"]
+    assert "kopie" in _tap(client, h, code, serial=s2)[0]["fout"]
+    assert not _tap(client, h, "nfc-" + s1)[0]["ok"]  # na programmeren telt alleen het geheime token
+    # wijzigen naar andere locatie
+    assert client.put(f"/api/nfc-tags/{tid}", headers=owner, json={"label": "Achterdeur", "location_id": b["id"]}).json()["locatie"] == "Tag B"
+    # vervangen: oud token direct dood
+    new = client.post(f"/api/nfc-tags/{tid}/replace", headers=owner).json()
+    assert new["label"] == "Achterdeur" and not _tap(client, h, code)[0]["ok"]
+    assert client.post(f"/api/nfc-tags/{tid}/active", headers=owner, json={"active": True}).status_code == 409
+    ncode = client.post(f"/api/nfc-tags/{new['id']}/program", headers=owner).json()["url"].split("/nfc/")[1]
+    # uitschakelen en weer inschakelen
+    client.post(f"/api/nfc-tags/{new['id']}/active", headers=owner, json={"active": False})
+    assert "uitgeschakeld" in _tap(client, h, ncode)[0]["fout"]
+    client.post(f"/api/nfc-tags/{new['id']}/active", headers=owner, json={"active": True})
+    assert _tap(client, h, ncode)[0]["actie"] == "ingeklokt"
+    # sticker zonder adres: koppelen op chipnummer, daarna programmeren; dezelfde sticker overschrijven zet de oude uit
+    t3 = client.post("/api/nfc-tags", headers=owner, json={"location_id": a["id"], "code": "nfc-" + s2, "serial": s2}).json()
+    assert t3["eigen_adres"] is False
+    c3 = client.post(f"/api/nfc-tags/{t3['id']}/program", headers=owner).json()["url"].split("/nfc/")[1]
+    assert look("nfc-" + s2)["ok"] and look(c3)["ok"]  # werkt nog zolang het schrijven niet is gelukt
+    client.post(f"/api/nfc-tags/{t3['id']}/programmed", headers=owner, json={"serial": s2})
+    client.post(f"/api/nfc-tags/{new['id']}/programmed", headers=owner, json={"serial": s2})
+    assert "uitgeschakeld" in look(c3)["probleem"]
+    assert look("onbekende-code-123")["tag"] is None
+
+
+def test_app_link_files(client, owner):
+    for f in ("apple-app-site-association", "assetlinks.json"):
+        assert client.get(f"/.well-known/{f}").status_code == 404
+    fp = ":".join(["AB"] * 32)
+    client.put("/api/admin/settings/app_koppeling", headers=owner, json={"apple_team_id": "abcde12345", "android_sha256": fp + ", onzin"})
+    a = client.get("/.well-known/apple-app-site-association")
+    assert a.headers["content-type"].startswith("application/json")
+    assert a.json()["applinks"]["details"][0]["appIDs"] == ["ABCDE12345.nl.cleanschoonmaakbedrijf.tijdregistratie"]
+    assert client.get("/.well-known/assetlinks.json").json()[0]["target"]["sha256_cert_fingerprints"] == [fp]
+
+
 def test_simultaneous_clock_in_is_blocked_by_database(client, make_employee, location):
     emp, h, _ = make_employee()
     locs = [location(f"Gelijktijdig {i}") for i in range(6)]

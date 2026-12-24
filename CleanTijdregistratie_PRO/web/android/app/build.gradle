@@ -14,8 +14,10 @@ android {
         applicationId "nl.cleanschoonmaakbedrijf.tijdregistratie"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
+        // eigen https-adres van de server; anders bouwen met -PcleanHost=uw.adres.nl
+        manifestPlaceholders = [cleanHost: project.findProperty("cleanHost") ?: "uren.cleanschoonmaakbedrijf.nl"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -23,8 +25,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // uploadsleutel voor Google Play: alleen via omgevingsvariabelen, nooit in het project
+        release {
+            if (System.getenv("CLEAN_KEYSTORE")) {
+                storeFile file(System.getenv("CLEAN_KEYSTORE"))
+                storePassword System.getenv("CLEAN_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CLEAN_KEY_ALIAS")
+                keyPassword System.getenv("CLEAN_KEY_PASSWORD") ?: System.getenv("CLEAN_KEYSTORE_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("CLEAN_KEYSTORE")) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

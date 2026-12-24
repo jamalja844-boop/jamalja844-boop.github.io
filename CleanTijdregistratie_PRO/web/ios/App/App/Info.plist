@@ -4,6 +4,8 @@
 <dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Nodig om de server van uw bedrijf op het eigen (wifi-)netwerk te bereiken.</string>
+	<key>NFCReaderUsageDescription</key>
+	<string>NFC wordt gebruikt om in en uit te klokken met de tag op de werklocatie en om tags te programmeren.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>De camera wordt alleen gebruikt als u zelf een QR-code scant of een foto maakt.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

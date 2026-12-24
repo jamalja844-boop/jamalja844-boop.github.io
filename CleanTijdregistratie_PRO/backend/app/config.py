@@ -14,7 +14,7 @@ APP = {
     "key": "tijd",
     "name": "CLEAN TIJDREGISTRATIE PRO",
     "short": "Tijdregistratie",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "permissions_policy": "geolocation=(self), camera=(self)",
     "api_scopes": {
         "registraties:lezen": "Uren en registraties lezen (bv. CLEAN BUSINESS PRO)",
@@ -45,6 +45,8 @@ SETTINGS_DEFAULTS = {
                      "handtekening_leidinggevende_verplicht": True},
     "registratie": {"locatiecontrole": "uit", "straal_meter": 250, "te_laat_na_minuten": 5,
                     "vergeten_uitklokken_na_uren": 14, "offline_max_uren": 72, "pauze_waarschuwing_na_uren": 5.5,
-                    "pauze_minimaal_minuten": 30, "handmatig_max_dagen_terug": 14},
+                    "pauze_minimaal_minuten": 30, "handmatig_max_dagen_terug": 14,
+                    "nfc_dubbele_scan_seconden": 60},
+    "app_koppeling": {"apple_team_id": "", "android_sha256": ""},
     "koppelingen": {"ritten_url": "", "business_url": ""},
 }

@@ -200,7 +200,7 @@ export function Shell({ appName, nav, children }: { appName: string; nav: NavIte
             {Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <button className="ghost" onClick={toggle} title={theme === "dark" ? t("light") : t("dark")} aria-label="thema">{theme === "dark" ? "☀" : "☾"}</button>
-          <Link to="/account" className="btn">👤 {user?.name}</Link>
+          <Link to="/account" className="btn" aria-label={user?.name}>👤 <span className="top-name">{user?.name}</span></Link>
           <button onClick={logout}>{t("logout")}</button>
         </header>
         {user?.moet_2fa_instellen && path !== "/account" && <div className="alert amber" style={{ margin: "12px 22px 0" }}>Voor uw rol is tweestapsverificatie verplicht. <Link to="/account">Stel deze nu in</Link>.</div>}

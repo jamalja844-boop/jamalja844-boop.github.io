@@ -3,6 +3,7 @@ import math
 from datetime import date, datetime, timedelta
 
 from fastapi import HTTPException
+from sqlalchemy import and_, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -70,8 +71,54 @@ def loc_by_code(db: Session, code: str) -> Location | None:
     loc = db.query(Location).filter_by(qr_token=code).first()
     if loc:
         return loc
+    c = tag_by_code(db, code)
+    return c.location if c and c.active else None
+
+
+def tag_by_code(db: Session, code: str) -> LocationCode | None:
     c = db.query(LocationCode).filter_by(code=code).first()
-    return c.location if c else None
+    if not c and code.startswith("nfc-"):  # nog niet geprogrammeerde tag: herkenbaar aan het chipnummer
+        c = db.query(LocationCode).filter_by(serial=code[4:], programmed_at=None, active=True).first()
+    return c
+
+
+def nfc_tap(db: Session, emp: Employee, code: str, serial: str, age_s: float, lat=None, lon=None, accuracy=None,
+            checklist: dict | None = None) -> tuple[TimeEntry, str]:
+    """Telefoon tegen een NFC-tag: eerste scan klokt in, de volgende geldige scan klokt uit. age_s is hoe lang geleden het
+    toestel scande; daarmee rekent de server met de eigen klok en telt een verkeerd ingestelde telefoonklok niet mee."""
+    # vergrendel de medewerker: twee gelijktijdige scans worden na elkaar beoordeeld
+    db.query(Employee).filter_by(id=emp.id).with_for_update().one()
+    tag = tag_by_code(db, code)
+    loc = loc_by_code(db, code)
+    if tag and not tag.active:
+        raise HTTPException(403, "Deze NFC-tag is uitgeschakeld. Neem contact op met kantoor.")
+    if not loc or not loc.active:
+        raise HTTPException(404, "Deze QR- of NFC-sticker is niet (meer) aan een locatie gekoppeld. Neem contact op met kantoor.")
+    if tag and tag.serial and serial and tag.serial != serial:
+        raise HTTPException(403, "Deze NFC-tag is een kopie en wordt niet geaccepteerd. Neem contact op met kantoor.")
+    cfg = reg_settings(db)
+    offline = age_s > 120
+    t = now() - timedelta(seconds=max(0.0, age_s))
+    win = timedelta(seconds=float(cfg.get("nfc_dubbele_scan_seconden", 60)))
+    if tag:
+        tag.last_scan_at = t
+    recent = (db.query(TimeEntry).filter(TimeEntry.employee_id == emp.id, TimeEntry.location_id == loc.id,
+                                         or_(and_(TimeEntry.start_at > t - win, TimeEntry.start_at < t + win),
+                                             and_(TimeEntry.end_at > t - win, TimeEntry.end_at < t + win)))
+              .order_by(TimeEntry.start_at.desc()).first())
+    if recent:
+        db.commit()
+        return recent, "dubbel"
+    cur = active_entry(db, emp.id)
+    if not cur:
+        return clock_in(db, emp, loc, "offline" if offline else "nfc", t, lat, lon, accuracy), "ingeklokt"
+    since = f"{cur.start_at.astimezone(TZ):%d-%m %H:%M}"
+    if cur.location_id != loc.id:
+        raise HTTPException(409, f"U bent nog ingeklokt bij {cur.location.name} sinds {since}. Klok daar eerst uit.")
+    if t - cur.start_at > timedelta(hours=float(cfg.get("vergeten_uitklokken_na_uren", 14))):
+        # nooit ongemerkt een hele nacht als gewerkte tijd boeken
+        raise HTTPException(409, f"U bent nog ingeklokt sinds {since}. Klok uit met de knop in de app en geef de juiste eindtijd door aan kantoor.")
+    return clock_out(db, emp, t, offline, lat, lon, accuracy, "", checklist), "uitgeklokt"
 
 
 def full_checklist(e: TimeEntry, given: dict | None) -> dict:

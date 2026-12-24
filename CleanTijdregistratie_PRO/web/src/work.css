@@ -38,3 +38,27 @@
 .nfc-box div { flex: 1; }
 body:has(.tabbar) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .clock-btn, .work-item, .ring .fill { transition: none; } }
+.done-bg { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; display: flex; padding: calc(24px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); }
+.done-box { margin: auto; width: min(440px, 100%); text-align: center; display: flex; flex-direction: column; gap: 16px; animation: done-in .25s ease-out; }
+.done-box h1 { font-size: 1.6rem; letter-spacing: -.01em; margin: 0; }
+.done-box p { margin: 0; }
+.done-box .work, .done-box .stack { text-align: start; }
+.done-mark { width: 92px; height: 92px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); }
+.done-mark.ok { background: #15803d; color: #fff; box-shadow: 0 10px 28px rgba(21, 128, 61, .3); }
+.done-mark.fout { background: var(--red-soft); color: var(--red); }
+.done-mark.dubbel, .done-mark.wacht { background: var(--amber-soft); color: var(--amber); }
+.done-mark svg { width: 46px; height: 46px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.done-box dl { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 4px 18px; text-align: start; }
+.done-box dl:empty { display: none; }
+.done-box dl div, .nfc-tag dl div { display: flex; justify-content: space-between; gap: 14px; }
+.done-box dl div { padding: 13px 0; }
+.done-box dl div + div { border-top: 1px solid var(--grid); }
+.done-box dt, .nfc-tag dt { color: var(--text-2); }
+.done-box dd { margin: 0; font-weight: 700; text-align: end; font-variant-numeric: tabular-nums; }
+.done-close { min-height: 54px; border-radius: 16px; justify-content: center; font-size: 1.05rem; }
+.nfc-tag dl { margin: 0; }
+.nfc-tag dd { margin: 0; }
+.nfc-tag[data-off] h2 { color: var(--text-2); }
+.nfc-wait { display: flex; align-items: center; gap: 12px; }
+@keyframes done-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .done-box { animation: none; } }

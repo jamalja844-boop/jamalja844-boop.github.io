@@ -14,7 +14,7 @@ from ..core.models import StoredFile, User
 from ..core.security import require
 from ..models import (ClientAction, Employee, LeaveRequest, Location, Notification, Shift, Task, TimeEntry, WeekSheet)
 from ..services import (active_entry, clock_in, clock_out, compute, end_break, full_checklist, is_locked, loc_by_code,
-                        notify, reg_settings, start_break)
+                        nfc_tap, notify, reg_settings, start_break)
 from .weeks import sheet_payload
 
 router = APIRouter(prefix="/api/me", tags=["medewerker"])
@@ -34,7 +34,9 @@ def entry_view(db: Session, e: TimeEntry | None) -> dict | None:
         return None
     br = [{"start": b.start_at.astimezone(TZ).isoformat(), "eind": b.end_at.astimezone(TZ).isoformat() if b.end_at else None}
           for b in e.breaks]
-    return {"id": e.id, "locatie": e.location.name, "klant": e.location.customer.name, "adres": e.location.address,
+    # zelfde minutentelling als weekbriefje en loon
+    done = next((r for r in compute(db, e.work_date, e.work_date, employee_id=e.employee_id) if r["id"] == e.id), None) if e.end_at else None
+    return {"id": e.id, "gewerkt_min": round(done["uren"] * 60) if done else None, "locatie": e.location.name, "klant": e.location.customer.name, "adres": e.location.address,
             "start": e.start_at.astimezone(TZ).isoformat(), "eind": e.end_at.astimezone(TZ).isoformat() if e.end_at else None,
             "pauzes": br, "op_pauze": any(b.end_at is None for b in e.breaks), "status": e.status,
             "checklist_items": e.location.checklist or [], "checklist": e.checklist or {}, "instructies": e.location.instructions,
@@ -56,6 +58,7 @@ def status(emp: Employee = Depends(me_emp), db: Session = Depends(get_db)):
                                   "locatie": s.location.name, "klant": s.location.customer.name, "adres": s.location.address,
                                   "taak": s.task} for s in shifts],
             "locatiecontrole": cfg.get("locatiecontrole", "uit"),
+            "nfc_dubbel_seconden": cfg.get("nfc_dubbele_scan_seconden", 60),
             "ongelezen_meldingen": db.query(Notification).filter(Notification.employee_id == emp.id, Notification.read_at.is_(None)).count()}
 
 
@@ -131,10 +134,12 @@ def break_end(emp: Employee = Depends(me_emp), db: Session = Depends(get_db)):
 
 class OfflineAction(BaseModel):
     id: str = Field(min_length=8, max_length=64)
-    kind: str = Field(pattern="^(clock_in|clock_out|break_start|break_end)$")
+    kind: str = Field(pattern="^(clock_in|clock_out|break_start|break_end|nfc_tap)$")
     at: datetime
+    age_s: float | None = Field(None, ge=-1e6, le=1e8, allow_inf_nan=False)  # leeftijd van de scan volgens het toestel zelf
     location_id: int | None = None
     qr_token: str | None = None
+    serial: str = Field("", max_length=40)
     lat: float | None = None
     lon: float | None = None
     accuracy: float | None = None
@@ -151,8 +156,11 @@ def sync(actions: list[OfflineAction], emp: Employee = Depends(me_emp), user: Us
     for a in sorted(actions, key=lambda x: x.at):
         done = db.get(ClientAction, a.id)
         if done:
-            results.append({"id": a.id, "ok": True, "dubbel": True, **(done.result or {})})
+            mine = db.get(TimeEntry, (done.result or {}).get("entry_id") or 0) if done.employee_id == emp.id else None
+            results.append({"id": a.id, "ok": True, "dubbel": True, **(done.result or {}),
+                            **({"registratie": entry_view(db, mine)} if a.kind == "nfc_tap" and mine else {})})
             continue
+        actie = None
         try:
             if a.kind == "clock_in":
                 loc = (loc_by_code(db, a.qr_token) if a.qr_token else db.get(Location, a.location_id or 0))
@@ -161,18 +169,26 @@ def sync(actions: list[OfflineAction], emp: Employee = Depends(me_emp), user: Us
                 e = clock_in(db, emp, loc, "offline", a.at, a.lat, a.lon, a.accuracy, a.remarks)
             elif a.kind == "clock_out":
                 e = clock_out(db, emp, a.at, True, a.lat, a.lon, a.accuracy, a.remarks, a.checklist)
+            elif a.kind == "nfc_tap":
+                at = a.at if a.at.tzinfo else a.at.replace(tzinfo=TZ)
+                age = a.age_s if a.age_s is not None else (now() - at).total_seconds()
+                e, actie = nfc_tap(db, emp, a.qr_token or "", a.serial, age, a.lat, a.lon, a.accuracy, a.checklist)
+                if actie != "dubbel":
+                    log(db, user.email, actie, "time_entry", e.id, after={"locatie": e.location.name, "bron": "nfc"})
             elif a.kind == "break_start":
                 e = start_break(db, emp, a.at, True)
             else:
                 e = end_break(db, emp, a.at, True)
-            res = {"entry_id": e.id}
+            res = {"entry_id": e.id, **({"actie": actie} if actie else {})}
             db.add(ClientAction(id=a.id, employee_id=emp.id, kind=a.kind, result=res))
             db.commit()
-            results.append({"id": a.id, "ok": True, **res})
+            results.append({"id": a.id, "ok": True, **res, **({"registratie": entry_view(db, e)} if actie else {})})
         except HTTPException as ex:
             db.rollback()
             results.append({"id": a.id, "ok": False, "fout": ex.detail})
-    if results:
+            if a.kind == "nfc_tap":
+                log(db, user.email, "nfc_scan_geweigerd", "employee", emp.id, after={"reden": ex.detail}, level="waarschuwing")
+    if any(a.kind != "nfc_tap" for a in actions):
         log(db, user.email, "offline_gesynchroniseerd", "employee", emp.id, after={"acties": len(results),
                                                                                     "fouten": sum(1 for r in results if not r["ok"])})
     return results
@@ -323,13 +339,17 @@ def task_done(tid: int, body: TaskDone, emp: Employee = Depends(me_emp), user: U
 
 class CheckIn(BaseModel):
     checklist: dict
+    entry_id: int | None = None
 
 
 @router.put("/checklist")
 def save_checklist(body: CheckIn, emp: Employee = Depends(me_emp), db: Session = Depends(get_db)):
-    cur = active_entry(db, emp.id)
-    if not cur:
+    cur = db.get(TimeEntry, body.entry_id) if body.entry_id else active_entry(db, emp.id)
+    if not cur or cur.employee_id != emp.id:
         raise HTTPException(409, "U bent niet ingeklokt")
+    # na automatisch uitklokken via NFC mag de lijst nog kort worden aangevuld, zolang kantoor niet heeft goedgekeurd
+    if cur.end_at and (cur.status != "afgerond" or cur.end_at < now() - timedelta(hours=2)):
+        raise HTTPException(409, "Deze werklijst kan niet meer worden gewijzigd")
     cur.checklist = full_checklist(cur, body.checklist)
     db.commit()
     return cur.checklist

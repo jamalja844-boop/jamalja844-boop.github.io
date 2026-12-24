@@ -49,11 +49,14 @@ h3 { font-size: 1rem; margin: 0 0 .5rem; }
   [dir="rtl"] .side.open { right: 0; }
   .menu-btn { display: inline-flex; }
   .content { padding: 14px; }
+  .top { padding: 10px 12px; gap: 6px; }
+  .top-name { display: none; }
+  .top select { min-width: 0; flex-shrink: 1; }
 }
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
 .grid { display: grid; gap: 14px; }
-.g2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 .g3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 14px; }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }

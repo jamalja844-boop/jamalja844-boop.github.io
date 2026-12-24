@@ -1,11 +1,11 @@
 // Kantoor: planning (slepen en neerzetten), medewerkers, klanten/locaties met QR, loon, rapportages.
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { api, download } from "../common/api";
 import { useAuth } from "../common/auth";
 import { addDays, fmtDate, fmtHours, fmtMoney, isoDate, isoWeek, mondayOf, today } from "../common/format";
-import { Badge, Confirm, DataTable, ErrorBox, Field, Loading, Modal, PeriodPicker, PeriodValue, StatusBadge, Tabs, errMsg, periodQuery, sum, useApi, useToast } from "../common/ui";
+import { Badge, Confirm, DataTable, ErrorBox, Field, Link, Loading, Modal, PeriodPicker, PeriodValue, StatusBadge, Tabs, errMsg, periodQuery, sum, useApi, useToast } from "../common/ui";
 import { QrScanner } from "../common/qr";
-import { canWriteNfc, parseCode, useNfc, writeNfc } from "../nfc";
+import { parseCode, useNfc } from "../nfc";
 import { STANDARD_WORK } from "../work";
 
 const DAYS = ["ma", "di", "wo", "do", "vr", "za", "zo"];
@@ -210,19 +210,9 @@ function Stickers({ id }: { id: number }) {
   const r = useApi(() => api(`/api/locations/${id}/codes`), [id]);
   const toast = useToast();
   const [scan, setScan] = useState(false);
-  const writing = useRef<AbortController | null>(null);
-  const [busy, setBusy] = useState(false);
-  const link = async (code: string) => {
+  const link = async (code: string, kind: "qr" | "nfc") => {
     setScan(false);
-    try { await api(`/api/locations/${id}/codes`, { body: { code, kind: code.startsWith("nfc-") ? "nfc" : "qr" } }); toast("Sticker gekoppeld", "ok"); r.reload(); } catch (e) { toast(errMsg(e), "error"); }
-  };
-  const nfc = useNfc((code) => { if (scan) link(code); });
-  const write = async () => {
-    if (busy) { writing.current?.abort(); return; }
-    if (!confirm("De inhoud van de NFC-sticker wordt vervangen door deze locatie. Een sticker die nu voor een ander systeem wordt gebruikt, werkt daar daarna niet meer. Doorgaan?")) return;
-    writing.current = new AbortController();
-    setBusy(true);
-    try { await writeNfc(r.data.url, writing.current.signal); toast("NFC-sticker beschreven", "ok"); } catch (e: any) { if (e?.name !== "AbortError") toast(`Beschrijven mislukt: ${errMsg(e)}`, "error"); } finally { setBusy(false); }
+    try { await api(`/api/locations/${id}/codes`, { body: { code, kind } }); toast("Sticker gekoppeld", "ok"); r.reload(); } catch (e) { toast(errMsg(e), "error"); }
   };
   return (
     <div className="full stack card">
@@ -230,14 +220,21 @@ function Stickers({ id }: { id: number }) {
       <ErrorBox error={r.error} />
       {r.data?.codes.map((c: any) => <div key={c.id} className="row between"><span><Badge color="blue">{c.kind.toUpperCase()}</Badge> sticker …{c.eind}</span>
         <button className="small" onClick={async () => { if (!confirm("Deze sticker loskoppelen? Inklokken met deze sticker werkt dan niet meer.")) return; try { await api(`/api/locations/${id}/codes/${c.id}`, { method: "DELETE" }); r.reload(); } catch (e) { toast(errMsg(e), "error"); } }}>Loskoppelen</button></div>)}
-      <div className="row"><button onClick={() => { setScan(true); nfc.start(); }}>Bestaande sticker koppelen</button>
-        {canWriteNfc() && <button disabled={!r.data} onClick={write}>{busy ? "Houd de sticker tegen de telefoon… (annuleren)" : "NFC-sticker beschrijven"}</button>}</div>
+      <div className="row"><button onClick={() => setScan(true)}>Bestaande sticker koppelen</button>
+        <Link to="/nfc-tags" className="btn">NFC-tags programmeren en beheren</Link></div>
       {r.data && <Field label="Adres voor een NFC-sticker (te gebruiken in elke NFC-schrijfapp, ook op iPhone)"><input readOnly value={r.data.url} onFocus={(e) => e.target.select()} /></Field>}
-      {scan && <Modal title="Sticker koppelen" onClose={() => setScan(false)}><div className="stack">
-        {nfc.state === "aan" && <div className="alert">Houd uw telefoon tegen de NFC-sticker, of scan de QR-code.</div>}
-        <QrScanner onCancel={() => setScan(false)} onResult={(txt) => { const c = parseCode(txt); if (!c) { toast("Deze QR-code wordt niet herkend", "error"); return false; } link(c); }} /></div></Modal>}
+      {scan && <LinkSticker onClose={() => setScan(false)} onCode={link} />}
     </div>
   );
+}
+
+function LinkSticker({ onClose, onCode }: { onClose: () => void; onCode: (code: string, kind: "qr" | "nfc") => void }) {
+  const toast = useToast();
+  const nfc = useNfc((tag) => { if (tag.code) onCode(tag.code, "nfc"); });
+  return <Modal title="Sticker koppelen" onClose={onClose}><div className="stack">
+    {nfc.state === "aan" && <div className="alert">Houd uw telefoon tegen de NFC-sticker, of scan de QR-code.</div>}
+    {(nfc.state === "start" || nfc.state === "uit") && <button onClick={nfc.start}>NFC-sticker scannen</button>}
+    <QrScanner onCancel={onClose} onResult={(txt) => { const c = parseCode(txt); if (!c) { toast("Deze QR-code wordt niet herkend", "error"); return false; } onCode(c, "qr"); }} /></div></Modal>;
 }
 
 export function Payroll() {

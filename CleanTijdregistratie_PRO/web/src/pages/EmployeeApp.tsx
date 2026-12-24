@@ -1,13 +1,14 @@
 // Medewerker-app (telefoon/tablet). Werkt ook offline: acties worden lokaal bewaard en later verzonden.
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api, blobUrl } from "../common/api";
 import { AccountPage } from "../common/admin";
 import { useAuth } from "../common/auth";
-import { addDays, fmtDate, fmtHours, fmtTime, isoDate, isoWeek, mondayOf, today, uid } from "../common/format";
+import { addDays, fmtDate, fmtHours, fmtTime, isoDate, isoWeek, mondayOf, today } from "../common/format";
 import { LANGS, Lang, setLang, t, useLang } from "../common/i18n";
-import { queueAdd, queueAll, queueRemove } from "../common/offline";
+import { queueAll, queueRemove } from "../common/offline";
 import { PhotoButton, QrScanner } from "../common/qr";
-import { NfcState, parseCode, useNfc } from "../nfc";
+import { parseCode, useNfcButton } from "../nfc";
+import { announce, Done, DoneCard, enqueue, isEcho, myId, offlineGuess, remember } from "../register";
 import { WorkBadge, WorkList, WorkRing } from "../work";
 import { Badge, DataTable, ErrorBox, Field, Link, Loading, Modal, SignaturePad, StatusBadge, errMsg, navigate, usePath, useApi, useCachedApi, useToast } from "../common/ui";
 
@@ -39,37 +40,74 @@ const ICONS: Record<string, string> = {
 };
 const Icon = ({ n }: { n: string }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[n]} /></svg>;
 
+const confirmDone = (kind: "clock_in" | "clock_out", entry: any) =>
+  window.dispatchEvent(new CustomEvent("clean-done", { detail: { kind: kind === "clock_in" ? "in" : "uit", entry } }));
+
 /** Afgevinkt werk; staat ook op het toestel zodat vinkjes zonder bereik niet verloren gaan. */
 const workKey = (id: number) => `clean_work_${id}`;
 const savedWork = (e: any): Record<string, boolean> => ({ ...e.checklist, ...JSON.parse(localStorage.getItem(workKey(e.id)) || "{}") });
 
 export function EmployeeApp() {
-  const path = usePath().split("?")[0];
+  const full = usePath();
+  const path = full.split("?")[0];
   const { logout } = useAuth();
-  useLang();
+  const lang = useLang();
   const online = useOnline();
   const [pending, setPending] = useState(0);
   const toast = useToast();
-  const sync = useCallback(async () => {
-    const q = await queueAll();
+  const [done, setDone] = useState<Done | null>(null);
+  const show = useCallback((d: Done) => { setDone(d); announce(d, lang); }, [lang]);
+  const running = useRef<Promise<void>>(Promise.resolve());
+  const sync = useCallback(() => (running.current = running.current.then(async () => {
+    const q = (await queueAll()).filter((a: any) => !a.emp || a.emp === myId());
     setPending(q.length);
     if (!q.length || !navigator.onLine) return;
     try {
-      const res = await api<any[]>("/api/me/sync", { body: q.map(({ label, ...a }: any) => a) });
+      const res = await api<any[]>("/api/me/sync", { body: q.map(({ emp, ...a }: any) => ({ ...a, age_s: (Date.now() - Date.parse(a.at)) / 1000 })) });
       for (const r of res) await queueRemove(r.id);
-      const bad = res.filter((r) => !r.ok);
+      const by = new Map<string, any>(q.map((a: any) => [a.id, a]));
+      const tap = res.filter((r) => by.get(r.id)?.kind === "nfc_tap"), rest = res.filter((r) => by.get(r.id)?.kind !== "nfc_tap");
+      const bad = rest.filter((r) => !r.ok);
       if (bad.length) toast(`${bad.length} offline actie(s) geweigerd: ${bad[0].fout}`, "error");
-      else toast(t("synced"), "ok");
+      else if (rest.length) toast(t("synced"), "ok");
+      for (const r of tap) {
+        if (r.actie === "uitgeklokt") localStorage.removeItem(workKey(r.registratie.id));
+        if (r.ok) remember(by.get(r.id).qr_token, r.registratie);
+      }
+      const r = tap.find((x) => !x.ok) || tap.at(-1);
+      if (r) show(r.ok ? { kind: r.actie === "ingeklokt" ? "in" : r.actie === "uitgeklokt" ? "uit" : "dubbel", entry: r.registratie } : { kind: "fout", msg: r.fout });
       setPending(0);
       window.dispatchEvent(new Event("clean-refresh"));
     } catch { /* later opnieuw */ }
-  }, [toast]);
+  }).catch(() => { /* opslag niet beschikbaar; volgende ronde opnieuw */ })), [toast, show]);
   useEffect(() => { sync(); const i = setInterval(sync, 30000); addEventListener("online", sync); return () => { clearInterval(i); removeEventListener("online", sync); }; }, [sync]);
-  const nfc = useNfc((code) => { navigator.vibrate?.(60); navigate(`/app/scan/${code}?via=nfc`); });
+  /** NFC-scan: meteen in- of uitklokken, zonder verdere handelingen. */
+  const tap = useCallback(async (code: string, serial: string, at: number) => {
+    if (isEcho({ code })) return;
+    if (Date.now() - at > 15 * 60000) { toast(t("scan_again"), "error"); return; }
+    setDone({ kind: "bezig" });
+    const st = JSON.parse(localStorage.getItem("clean_status") || "{}");
+    const pos = await getPosition(st.locatiecontrole || "uit");
+    const iso = new Date(at).toISOString();
+    try { await enqueue({ kind: "nfc_tap", at: iso, qr_token: code, serial, ...pos, ...(st.actief?.id ? { checklist: savedWork(st.actief) } : {}) }); }
+    catch { show({ kind: "fout", msg: t("reg_storage") }); return; }
+    const mine = async () => (await queueAll()).some((a: any) => a.kind === "nfc_tap" && a.at === iso);
+    await sync();
+    if (await mine()) { show(offlineGuess(code, iso)); window.dispatchEvent(new Event("clean-refresh")); }
+  }, [sync, show, toast]);
+  useEffect(() => {
+    // het adres gaat meteen weg: vernieuwen of terugbladeren mag nooit opnieuw registreren
+    const m = location.pathname.match(/^\/nfc\/([A-Za-z0-9_-]{8,100})$/);
+    if (!m) return;
+    const q = new URLSearchParams(location.search);
+    navigate("/app", true);
+    tap(m[1], q.get("s") || "", Number(q.get("t")) || Date.now());
+  }, [full, tap]);
+  useEffect(() => { const f = (e: any) => show(e.detail); addEventListener("clean-done", f); return () => removeEventListener("clean-done", f); }, [show]);
   const tabs: [string, string, string][] = [["/app", "home", t("home")], ["/app/uren", "hours", t("my_hours")], ["/app/planning", "plan", t("planning")], ["/app/verlof", "leave", t("leave")], ["/app/meer", "more", t("more")]];
   let page: React.ReactNode;
   if (path === "/app" || path === "/") page = <Home pending={pending} onQueued={sync} />;
-  else if (path.startsWith("/app/scan") || path.startsWith("/scan/")) page = <Scan key={path} nfc={nfc} />;
+  else if (path.startsWith("/app/scan") || path.startsWith("/scan/")) page = <Scan key={path} />;
   else if (path === "/app/uren") page = <MyHours />;
   else if (path === "/app/planning") page = <MyPlanning />;
   else if (path === "/app/verlof") page = <Leave />;
@@ -83,6 +121,9 @@ export function EmployeeApp() {
       <div className="mobile-top"><img src="/logo-wit.png" alt="Clean" /><div style={{ flex: 1 }} />{!online && <Badge color="amber">offline</Badge>}{pending > 0 && <Badge color="amber">{pending} wachtend</Badge>}</div>
       {!online && <div className="alert amber small" style={{ borderRadius: 0 }}>{t("offline")}</div>}
       <div className="mobile">{page}</div>
+      {done && <DoneCard done={done} onClose={() => setDone(null)}>
+        {done.kind === "uit" && done.entry.checklist_items.length > 0 && <Work key={done.entry.id} entry={done.entry} />}
+      </DoneCard>}
       <nav className="tabbar">{tabs.map(([to, ic, l]) => <Link key={to} to={to} className={(to === "/app" ? path === "/app" : path.startsWith(to)) ? "active" : ""}><Icon n={ic} />{l}</Link>)}</nav>
     </>
   );
@@ -96,7 +137,7 @@ function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) 
   const [out, setOut] = useState(false);
   useEffect(() => { const f = () => s.reload(); addEventListener("clean-refresh", f); return () => removeEventListener("clean-refresh", f); }, []);
   const offlineAction = async (kind: string, extra: any = {}) => {
-    await queueAdd({ id: uid(), kind, at: new Date().toISOString(), ...extra });
+    await enqueue({ kind, ...extra });
     toast(t("saved_offline"), "info");
     onQueued();
   };
@@ -105,8 +146,8 @@ function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) 
     try {
       if (!navigator.onLine) { await offlineAction(kind, body); return true; }
       const pos = await getPosition(s.data?.locatiecontrole || "uit");
-      await api(path, { body: { ...body, ...pos } });
-      if (kind === "clock_in" || kind === "clock_out") toast(t(kind === "clock_in" ? "clocked_in" : "clocked_out"), "ok");
+      const entry = await api(path, { body: { ...body, ...pos } });
+      if (kind === "clock_in" || kind === "clock_out") confirmDone(kind, entry);
       s.reload();
       return true;
     } catch (e: any) {
@@ -174,13 +215,16 @@ function Timer({ entry }: { entry: any }) {
 }
 
 function Work({ entry }: { entry: any }) {
+  const toast = useToast();
   const [c, setC] = useState(() => savedWork(entry));
   const n = entry.checklist_items.filter((i: string) => c[i]).length, total = entry.checklist_items.length;
   const toggle = (i: string) => {
     const next = { ...c, [i]: !c[i] };
     setC(next);
     localStorage.setItem(workKey(entry.id), JSON.stringify(next));
-    api("/api/me/checklist", { method: "PUT", body: { checklist: next } }).catch(() => { /* gaat bij uitklokken alsnog mee */ });
+    api("/api/me/checklist", { method: "PUT", body: { checklist: next, entry_id: entry.eind ? entry.id : undefined } })
+      .then(() => { if (entry.eind) localStorage.removeItem(workKey(entry.id)); })
+      .catch((e) => { if (entry.eind) { localStorage.removeItem(workKey(entry.id)); setC(c); toast(errMsg(e), "error"); } /* tijdens het werk gaat de lijst bij uitklokken alsnog mee */ });
   };
   return (
     <div className="stack">
@@ -213,10 +257,11 @@ function PickLocation({ onClose, onPick }: { onClose: () => void; onPick: (id: n
   );
 }
 
-function Scan({ nfc }: { nfc: { state: NfcState; start: () => void } }) {
+function Scan() {
+  // de tag zelf wordt in App.tsx opgevangen; hier alleen de stand van NFC en de startknop
+  const nfc = useNfcButton();
   const path = usePath();
   const toast = useToast();
-  const via = path.includes("via=nfc") ? "nfc" : "qr";
   const tok = path.match(/\/scan\/([A-Za-z0-9_-]+)/)?.[1];
   const [info, setInfo] = useState<any>(null);
   const [busy, setBusy] = useState(false);
@@ -227,14 +272,13 @@ function Scan({ nfc }: { nfc: { state: NfcState; start: () => void } }) {
   }, [tok]);
   const go = async (kind: "clock_in" | "clock_out", extra: any = {}) => {
     setBusy(true);
-    const offline = async () => { await queueAdd({ id: uid(), kind, at: new Date().toISOString(), qr_token: tok, ...extra }); toast(t("saved_offline"), "info"); };
+    const offline = async () => { await enqueue({ kind, qr_token: tok, ...extra }); toast(t("saved_offline"), "info"); };
     try {
       if (info.offline || !navigator.onLine) await offline();
       else {
         const st = await api("/api/me/status");
         const pos = await getPosition(st.locatiecontrole);
-        await api(kind === "clock_in" ? "/api/me/clock-in" : "/api/me/clock-out", { body: { qr_token: tok, ...(kind === "clock_in" ? { via } : {}), ...extra, ...pos } });
-        toast(t(kind === "clock_in" ? "clocked_in" : "clocked_out"), "ok");
+        confirmDone(kind, await api(kind === "clock_in" ? "/api/me/clock-in" : "/api/me/clock-out", { body: { qr_token: tok, ...extra, ...pos } }));
       }
     } catch (e: any) {
       if (e?.status !== 0) { toast(errMsg(e), "error"); setBusy(false); return; }
@@ -247,7 +291,7 @@ function Scan({ nfc }: { nfc: { state: NfcState; start: () => void } }) {
   if (!tok) return (
     <div className="stack" style={{ gap: 14 }}>
       <div><h1>{t("scan_qr")}</h1><div className="muted">{t(nfc.state === "geen" ? "scan_help_qr" : "scan_help")}</div></div>
-      {nfc.state !== "geen" && <div className="nfc-box"><Icon n="nfc" /><div>{t(nfc.state === "aan" ? "nfc_ready" : nfc.state === "uit" ? "nfc_off" : "scan_help")}</div>{nfc.state === "start" && <button className="primary" onClick={nfc.start}>{t("nfc_enable")}</button>}</div>}
+      {nfc.state !== "geen" && <div className="nfc-box"><Icon n="nfc" /><div>{t(nfc.state === "aan" ? "nfc_ready" : nfc.state === "uit" ? "nfc_off" : "scan_help")}</div>{(nfc.state === "start" || nfc.state === "uit") && <button className="primary" onClick={nfc.start}>{t(nfc.state === "uit" ? "nfc_enable" : "nfc_scan")}</button>}</div>}
       <QrScanner onResult={(txt) => { const x = parseCode(txt); if (!x) { toast(t("unknown_code"), "error"); return false; } navigator.vibrate?.(60); navigate(`/app/scan/${x}`); }} onCancel={() => navigate("/app")} />
     </div>
   );
@@ -261,7 +305,7 @@ function Scan({ nfc }: { nfc: { state: NfcState; start: () => void } }) {
   }
   return (
     <div className="stack" style={{ gap: 14 }}>
-      <div className="hero"><span className="pill">{via === "nfc" ? "NFC" : "QR"}</span><h1 style={{ marginTop: 12 }}>{info.locatie}</h1><div className="sub">{info.klant}{info.adres && ` · ${info.adres}`}</div></div>
+      <div className="hero"><span className="pill">QR</span><h1 style={{ marginTop: 12 }}>{info.locatie}</h1><div className="sub">{info.klant}{info.adres && ` · ${info.adres}`}</div></div>
       {info.instructies && <div className="alert">{info.instructies}</div>}
       {info.actie === "inklokken" && <button className="clock-btn in" disabled={busy} onClick={() => go("clock_in")}><Icon n="play" />{t("clock_in")}</button>}
       {info.actie === "uitklokken" && <div className="card"><Finish entry={info.actief} busy={busy} onDone={(b) => go("clock_out", b)} /></div>}

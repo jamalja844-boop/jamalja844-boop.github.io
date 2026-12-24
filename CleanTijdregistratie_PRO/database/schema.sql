@@ -29,9 +29,9 @@ CREATE TABLE audit_log (
 	PRIMARY KEY (id)
 );
 
+CREATE INDEX ix_audit_log_ts ON audit_log (ts);
 CREATE INDEX ix_audit_log_entity_id ON audit_log (entity_id);
 CREATE INDEX ix_audit_log_entity ON audit_log (entity);
-CREATE INDEX ix_audit_log_ts ON audit_log (ts);
 CREATE TABLE client_actions (
 	id VARCHAR(64) NOT NULL, 
 	employee_id INTEGER NOT NULL, 
@@ -280,6 +280,25 @@ CREATE TABLE week_sheets (
 );
 
 CREATE INDEX ix_week_sheets_employee_id ON week_sheets (employee_id);
+CREATE TABLE location_codes (
+	id SERIAL NOT NULL, 
+	location_id INTEGER NOT NULL, 
+	code VARCHAR(100) NOT NULL, 
+	kind VARCHAR(10) NOT NULL, 
+	label VARCHAR(100) NOT NULL, 
+	active BOOLEAN NOT NULL, 
+	serial VARCHAR(40) NOT NULL, 
+	programmed_at TIMESTAMP WITH TIME ZONE, 
+	tested_at TIMESTAMP WITH TIME ZONE, 
+	last_scan_at TIMESTAMP WITH TIME ZONE, 
+	replaced_by INTEGER, 
+	created_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+	PRIMARY KEY (id), 
+	FOREIGN KEY(location_id) REFERENCES locations (id) ON DELETE CASCADE, 
+	UNIQUE (code)
+);
+
+CREATE INDEX ix_location_codes_location_id ON location_codes (location_id);
 CREATE TABLE shifts (
 	id SERIAL NOT NULL, 
 	employee_id INTEGER, 
@@ -297,9 +316,9 @@ CREATE TABLE shifts (
 	FOREIGN KEY(location_id) REFERENCES locations (id) ON DELETE CASCADE
 );
 
-CREATE INDEX ix_shifts_employee_id ON shifts (employee_id);
-CREATE INDEX ix_shifts_location_id ON shifts (location_id);
 CREATE INDEX ix_shifts_date ON shifts (date);
+CREATE INDEX ix_shifts_location_id ON shifts (location_id);
+CREATE INDEX ix_shifts_employee_id ON shifts (employee_id);
 CREATE TABLE tasks (
 	id SERIAL NOT NULL, 
 	location_id INTEGER, 
@@ -344,10 +363,10 @@ CREATE TABLE time_entries (
 	FOREIGN KEY(shift_id) REFERENCES shifts (id) ON DELETE SET NULL
 );
 
+CREATE INDEX ix_time_entries_location_id ON time_entries (location_id);
+CREATE UNIQUE INDEX uq_one_active_entry ON time_entries (employee_id) WHERE end_at IS NULL;
 CREATE INDEX ix_time_entries_work_date ON time_entries (work_date);
 CREATE INDEX ix_time_entries_employee_id ON time_entries (employee_id);
-CREATE UNIQUE INDEX uq_one_active_entry ON time_entries (employee_id) WHERE end_at IS NULL;
-CREATE INDEX ix_time_entries_location_id ON time_entries (location_id);
 CREATE TABLE breaks (
 	id SERIAL NOT NULL, 
 	entry_id INTEGER NOT NULL, 

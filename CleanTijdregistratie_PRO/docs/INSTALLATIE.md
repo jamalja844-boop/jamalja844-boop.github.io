@@ -66,6 +66,19 @@ cd backend && python -m venv .venv && .venv/bin/pip install -r requirements.txt
 Android ondertekenen: `keytool -genkey -v -keystore clean.jks -alias clean -keyalg RSA -keysize 2048 -validity 10000`,
 daarna in Android Studio *Build → Generate Signed App Bundle*.
 
+### NFC-tags die de app vanzelf openen
+
+1. Zet de server op een **vast https-adres** (`PUBLIC_URL`). Dat adres komt op de tags; wijzigt het later, dan moeten alle tags opnieuw
+   geprogrammeerd worden. De apps zijn voorbereid op `uren.cleanschoonmaakbedrijf.nl`. Ander adres: Android bouwen met
+   `-PcleanHost=uw.adres.nl`, iPhone `CLEAN_HOST` in het Xcode-project wijzigen.
+2. **iPhone**: Apple Developer Program, app-id `nl.cleanschoonmaakbedrijf.tijdregistratie` met *NFC Tag Reading* en *Associated Domains*.
+3. **Android**: maak een uploadsleutel (`keytool -genkeypair -keystore clean.jks -alias clean -keyalg RSA -keysize 4096 -validity 10000`) en
+   bewaar die buiten het project. Zet `CLEAN_KEYSTORE`, `CLEAN_KEYSTORE_PASSWORD` en `CLEAN_KEY_ALIAS` als omgevingsvariabelen en bouw
+   met `./gradlew bundleRelease` het bestand voor Google Play.
+4. Vul onder *Beheer → App-koppeling* het Apple Team ID en de SHA-256-vingerafdruk in (Play Console → App-ondertekening). De server
+   publiceert dan `/.well-known/apple-app-site-association` en `/.well-known/assetlinks.json`; die moeten zonder inlog bereikbaar zijn.
+5. Test op echte toestellen: app open, op de achtergrond, dicht, vliegtuigstand (Android) en een tweede scan binnen een minuut.
+
 ## 6. Back-up en herstel
 
 - Automatisch: dagelijks om 02:00 (instelbaar), laatste 14 bewaard in `backend/data/backups`.
