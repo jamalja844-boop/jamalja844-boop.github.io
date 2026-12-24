@@ -10,17 +10,25 @@ function Fout($t) { Write-Host "FOUT: $t" -ForegroundColor Red; Read-Host "Druk 
 function Heeft($cmd) { return [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
 function Installeer($id, $naam) {
   if (-not (Heeft "winget")) { Fout "$naam ontbreekt en winget is niet beschikbaar. Installeer $naam handmatig (zie docs\TESTOMGEVING.md)." }
-  if ((Read-Host "$naam is niet gevonden. Nu gratis installeren via winget? (j/n)") -ne "j") { Fout "$naam is vereist." }
+  if ((Read-Host "Een werkende $naam is niet gevonden. Nu gratis installeren via winget? (j/n)") -ne "j") { Fout "$naam is vereist." }
   winget install --id $id -e --accept-package-agreements --accept-source-agreements
   $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
 }
+# Echt proefdraaien: een beschadigde Python meldt wel een versie, maar mist onderdelen (bijv. string.templatelib in 3.14)
+$PyTest = "import sys, ssl, sqlite3, ctypes, venv, ensurepip; v = sys.version_info[:2]; v >= (3, 14) and __import__('string.templatelib'); print('OK|' + sys.executable if (3, 11) <= v <= (3, 14) and sys.maxsize > 2**32 else '')"
+function Test-Python($exe, $extra = @()) {
+  $ErrorActionPreference = "Continue"   # een melding op stderr is hier geen fout
+  try { $r = & $exe @extra -c $PyTest 2>$null } catch { return }
+  $ok = @($r) -match '^OK\|' | Select-Object -Last 1
+  if ($ok) { return $ok.Substring(3).Trim() }
+}
 function Zoek-Python {
-  # Geeft het pad van een geschikte Python (3.11 t/m 3.14), of niets
-  foreach ($p in @(@("py", "-3"), @("python"))) {
-    if (-not (Heeft $p[0])) { continue }
-    $extra = @($p | Select-Object -Skip 1)
-    try { $r = & $p[0] @extra -c "import sys; print(sys.executable if (3,11) <= sys.version_info[:2] <= (3,14) else '')" 2>$null } catch { continue }
-    if ($r) { return "$r".Trim() }
+  # Geeft het pad van een werkende 64-bits Python (3.11 t/m 3.14), of niets
+  if (Heeft "py") { $r = Test-Python "py" @("-3"); if ($r) { return $r } }
+  if (Heeft "python") { $r = Test-Python "python"; if ($r) { return $r } }
+  $mappen = @("$env:LOCALAPPDATA\Programs\Python\Python3*", "$env:LOCALAPPDATA\Python\pythoncore-3*", "$env:ProgramW6432\Python3*")
+  foreach ($exe in (Get-ChildItem -Path ($mappen | ForEach-Object { "$_\python.exe" }) -ErrorAction SilentlyContinue)) {
+    $r = Test-Python $exe.FullName; if ($r) { return $r }
   }
 }
 
@@ -42,8 +50,14 @@ Write-Host "Node $(node --version)"
 Stap "Server installeren"
 Push-Location $Backend
 New-Item -ItemType Directory -Force -Path "proefdata" | Out-Null
+function Zoek-VPy { @(".venv-proef\Scripts\python.exe", ".venv-proef/bin/python") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+$VPy = Zoek-VPy
+if ((Test-Path ".venv-proef") -and -not ($VPy -and (Test-Python $VPy))) {
+  Write-Host "Eerdere, onvolledige Python-omgeving wordt vernieuwd."
+  Remove-Item ".venv-proef" -Recurse -Force
+}
 if (-not (Test-Path ".venv-proef")) { & $Py -m venv .venv-proef }
-$VPy = @(".venv-proef\Scripts\python.exe", ".venv-proef/bin/python") | Where-Object { Test-Path $_ } | Select-Object -First 1
+$VPy = Zoek-VPy
 if (-not $VPy) { Fout "De Python-omgeving kon niet worden gemaakt." }
 & $VPy -m pip install --quiet --disable-pip-version-check -r requirements.txt (Join-Path $Root "connector")
 if ($LASTEXITCODE -ne 0) { Fout "Installatie van Python-pakketten mislukt. Controleer de internetverbinding." }
