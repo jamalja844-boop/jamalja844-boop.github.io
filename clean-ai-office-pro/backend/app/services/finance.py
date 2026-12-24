@@ -1,6 +1,5 @@
 """AI Debiteurenbeheerder: openstaande facturen, vervaldata, herinneringen, betalingen uit bankafschriften."""
 import re
-import xml.etree.ElementTree as ET
 from datetime import date
 
 from sqlalchemy.orm import Session
@@ -17,13 +16,31 @@ NOT_SENT = ("concept", "wacht_op_goedkeuring")
 def refresh_status(db: Session) -> None:
     t = today()
     for inv in db.query(Invoice).filter(Invoice.status.in_(["open", "deels_betaald", "vervallen"])).all():
-        if inv.paid_amount >= inv.amount_incl - 0.01:
+        if abs(inv.paid_amount) >= abs(inv.amount_incl) - 0.01 and inv.paid_amount * inv.amount_incl >= 0:
             inv.status = "betaald"
         elif inv.due_date < t:
             inv.status = "vervallen"
         elif inv.paid_amount > 0:
             inv.status = "deels_betaald"
     db.commit()
+
+
+def settle_credit(db: Session, credit: Invoice) -> None:
+    """Verrekent een verstuurde creditfactuur met de oorspronkelijke factuur, zodat die niet open blijft staan."""
+    if credit.amount_incl >= 0 or not credit.reference:
+        return
+    orig = db.query(Invoice).filter_by(number=credit.reference, customer_id=credit.customer_id).first()
+    if not orig:
+        return
+    amount = round(min(orig.amount_incl - orig.paid_amount, credit.paid_amount - credit.amount_incl), 2)
+    if amount <= 0:
+        return
+    for inv, part in ((orig, amount), (credit, -amount)):
+        db.add(Payment(invoice_id=inv.id, amount=part, date=today(), source="verrekening", matched=True,
+                       reference=f"Verrekening {credit.number} met {orig.number}"))
+        inv.paid_amount = round(inv.paid_amount + part, 2)
+    db.flush()
+    refresh_status(db)
 
 
 def overview(db: Session) -> dict:
@@ -75,7 +92,7 @@ def due_reminders(db: Session) -> list[tuple[Invoice, Customer, int, int]]:
     t = today()
     due = []
     pending = {a.payload.get("invoice_id") for a in db.query(Approval).filter_by(status="in_afwachting").all()}
-    for inv in db.query(Invoice).filter_by(status="vervallen").all():
+    for inv in db.query(Invoice).filter(Invoice.status == "vervallen", Invoice.amount_incl > 0).all():
         days = (t - inv.due_date).days
         level = sum(1 for s in steps if days >= s)
         if level <= inv.reminders_sent or inv.id in pending:
@@ -126,20 +143,7 @@ def register_payment(db: Session, amount: float, pay_date: date, reference: str,
 
 
 def import_camt053(db: Session, xml_bytes: bytes) -> dict:
-    """Importeert een CAMT.053-bankafschrift (standaard export van Nederlandse banken)."""
-    root = ET.fromstring(xml_bytes)
-    ns = {"c": root.tag.split("}")[0].strip("{")} if root.tag.startswith("{") else {}
-    pfx = "c:" if ns else ""
-    matched = unmatched = 0
-    for ntry in root.iter(f"{{{ns['c']}}}Ntry" if ns else "Ntry"):
-        if (ntry.findtext(f"{pfx}CdtDbtInd", namespaces=ns) or "") != "CRDT":
-            continue
-        amt = float(ntry.findtext(f"{pfx}Amt", namespaces=ns) or 0)
-        d = ntry.findtext(f"{pfx}BookgDt/{pfx}Dt", namespaces=ns) or today().isoformat()
-        ref = " ".join(e.text or "" for e in ntry.iter() if e.tag.endswith("Ustrd") or e.tag.endswith("EndToEndId"))
-        name = next((e.text for e in ntry.iter() if e.tag.endswith("Nm")), "") or ""
-        p = register_payment(db, amt, date.fromisoformat(d[:10]), ref, name, "bankafschrift")
-        matched += p.matched
-        unmatched += not p.matched
-    log(db, "debiteuren", "bankafschrift_geimporteerd", details={"gekoppeld": matched, "niet_gekoppeld": unmatched})
-    return {"gekoppeld": matched, "niet_gekoppeld": unmatched}
+    """Importeert een CAMT.053-bankafschrift. Verwerking en controle op dubbele regels: services/bank.py."""
+    from .bank import import_statement
+    r = import_statement(db, xml_bytes, "bankafschrift", "debiteuren")
+    return {**r, "niet_gekoppeld": r["nieuw"] - r["gekoppeld"]}

@@ -506,7 +506,7 @@ def analyse_competitor(cid: int, _: User = Depends(current_user), db: Session = 
 def fin_overview(_: User = Depends(require("financieel")), db: Session = Depends(get_db)):
     o = finance.overview(db)
     t = today()
-    paid_month = sum(p.amount for p in db.query(Payment).filter(Payment.date >= t.replace(day=1)).all())
+    paid_month = sum(p.amount for p in db.query(Payment).filter(Payment.date >= t.replace(day=1), Payment.source != "verrekening").all())
     inv_month = sum(i.amount_excl for i in db.query(Invoice).filter(Invoice.invoice_date >= (t.replace(day=1) - timedelta(days=1)).replace(day=1)).all())
     monthly_contract = sum(l.contract_hours_per_week * l.hourly_rate * 52 / 12 for l in db.query(Location).filter_by(active=True).all())
     return {**o, "ontvangen_deze_maand": round(paid_month, 2), "gefactureerd_vorige_maand_excl": round(inv_month, 2),
@@ -548,6 +548,7 @@ class InvoiceIn(BaseModel):
     notes: str = ""
     reference: str = ""
     email_to: str | None = None
+    vat_reverse: bool | None = None
 
 
 def _inv_out(db: Session, inv: Invoice) -> dict:
@@ -572,7 +573,8 @@ def new_invoice(body: InvoiceIn, u: User = Depends(require("financieel")), db: S
                 raise invoicing.InvoiceError("Kies een bestaande klant of vul een nieuwe klant in")
         inv = invoicing.create_invoice(db, cust, [l.model_dump() for l in body.lines], u.email,
                                        location_id=body.location_id, period=body.period, invoice_date=body.invoice_date,
-                                       notes=body.notes, reference=body.reference, email_to=body.email_to)
+                                       notes=body.notes, reference=body.reference, email_to=body.email_to,
+                                       vat_reverse=body.vat_reverse)
     except invoicing.InvoiceError as e:
         raise HTTPException(400, str(e))
     return _inv_out(db, inv)

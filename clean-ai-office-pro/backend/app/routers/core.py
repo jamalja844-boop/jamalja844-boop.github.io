@@ -1,12 +1,18 @@
 """Kern-API: authenticatie, dashboard, agenten, chat, taken, goedkeuringen, meldingen, logboek,
 instellingen, koppelingen, documenten, agenda, kennisbank, kosten en systeem."""
-from datetime import date, datetime, timedelta
+import base64
+import secrets
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
+from reportlab.graphics import renderSVG
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -17,27 +23,42 @@ from ..db import get_db
 from ..models import (ActivityLog, Agent, AgentTask, Approval, Briefing, CalendarEvent, ChatMessage, CostEntry, Customer,
                       Document, Employee, Integration, Invoice, KnowledgeItem, Location, Notification, Quote,
                       ServiceTicket, Shift, User, Workflow)
-from ..security import (ROLE_SCOPES, create_token, current_user, delete_secret, get_secret, has_scope, hash_password,
-                        mask, require, require_director, set_secret, verify_password)
+from ..security import (ROLE_SCOPES, check_otp, create_token, current_user, delete_secret, encrypt, get_secret,
+                        has_scope, hash_password, mask, mfa_required, new_recovery_codes, require, require_director,
+                        set_secret, verify_password)
 from ..services import briefing, finance, it, planning
+from ..services.bookkeeping import PORTAL_PARTS
 
 router = APIRouter(prefix="/api")
 
 
 # ------------------------------------------------------------------ auth
 @router.post("/auth/login")
-def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    u = db.query(User).filter(func.lower(User.email) == form.username.lower().strip()).first()
+def login(form: OAuth2PasswordRequestForm = Depends(), otp: str = Form(""), db: Session = Depends(get_db)):
+    name = form.username.lower().strip()[:100]
+    fails = db.query(ActivityLog).filter(ActivityLog.actor == name, ActivityLog.action == "inloggen_mislukt",
+                                         ActivityLog.ts > datetime.now(timezone.utc) - timedelta(minutes=15)).count()
+    if fails >= 10:
+        raise HTTPException(429, "Te veel mislukte pogingen. Probeer het over 15 minuten opnieuw.")
+    u = db.query(User).filter(func.lower(User.email) == name).first()
     if not u or not verify_password(form.password, u.password_hash) or not u.active:
-        log(db, form.username[:100], "inloggen_mislukt", level="waarschuwing")
+        log(db, name, "inloggen_mislukt", level="waarschuwing")
         raise HTTPException(401, "Onjuiste gebruikersnaam of wachtwoord")
+    if u.totp_enabled:
+        if not otp:
+            return {"code_nodig": True}
+        if not check_otp(db, u, otp):
+            log(db, name, "inloggen_mislukt", details={"stap": "beveiligingscode"}, level="waarschuwing")
+            raise HTTPException(401, "De beveiligingscode klopt niet of is al gebruikt")
     log(db, u.email, "ingelogd")
-    return {"access_token": create_token(u), "token_type": "bearer", "user": u.to_dict(exclude=("password_hash",))}
+    return {"access_token": create_token(u, mfa=bool(u.totp_enabled)), "token_type": "bearer", "user": u.public()}
 
 
 @router.get("/auth/me")
-def me(u: User = Depends(current_user)):
-    return {**u.to_dict(exclude=("password_hash",)), "scopes": sorted(ROLE_SCOPES.get(u.role, []))}
+def me(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return {**u.public(), "scopes": sorted(ROLE_SCOPES.get(u.role, [])),
+            "tweestaps_instellen": not u.totp_enabled and mfa_required(db, u),
+            "herstelcodes_over": len(u.recovery_codes or [])}
 
 
 class PasswordIn(BaseModel):
@@ -53,9 +74,77 @@ def change_password(body: PasswordIn, u: User = Depends(current_user), db: Sessi
         raise HTTPException(400, "Kies een wachtwoord van minimaal 10 tekens")
     u.password_hash = hash_password(body.new)
     db.commit()
-    (settings.data_dir / "EERSTE_WACHTWOORD.txt").unlink(missing_ok=True)
+    if u.role == "directeur":
+        (settings.data_dir / "EERSTE_WACHTWOORD.txt").unlink(missing_ok=True)
     log(db, u.email, "wachtwoord_gewijzigd")
     return {"ok": True}
+
+
+class ConfirmIn(BaseModel):
+    password: str
+    code: str = ""
+
+
+def _confirm(db: Session, u: User, body: ConfirmIn) -> None:
+    if not verify_password(body.password, u.password_hash):
+        raise HTTPException(400, "Wachtwoord klopt niet")
+    if u.totp_enabled and not check_otp(db, u, body.code):
+        raise HTTPException(400, "De beveiligingscode klopt niet of is al gebruikt")
+
+
+@router.post("/auth/2fa/start")
+def twofa_start(body: ConfirmIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if u.totp_enabled:
+        raise HTTPException(400, "Tweestapsverificatie staat al aan")
+    _confirm(db, u, body)
+    secret = base64.b32encode(secrets.token_bytes(20)).decode()
+    u.totp_secret, u.totp_last_step = encrypt(secret), None
+    db.commit()
+    uri = f"otpauth://totp/{quote(f'CLEAN AI OFFICE PRO:{u.email}')}?secret={secret}&issuer={quote('CLEAN AI OFFICE PRO')}"
+    qr = QrCodeWidget(uri, barLevel="M")
+    x0, y0, x1, y1 = qr.getBounds()
+    d = Drawing(220, 220, transform=[220 / (x1 - x0), 0, 0, 220 / (y1 - y0), 0, 0])
+    d.add(qr)
+    return {"sleutel": secret, "qr_svg": renderSVG.drawToString(d)}
+
+
+@router.post("/auth/2fa/enable")
+def twofa_enable(body: dict, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if u.totp_enabled:
+        raise HTTPException(400, "Tweestapsverificatie staat al aan")
+    if not check_otp(db, u, str(body.get("code", ""))):
+        raise HTTPException(400, "De code klopt niet. Controleer of de tijd op uw telefoon goed staat.")
+    codes = new_recovery_codes(u)
+    u.totp_enabled = True
+    db.commit()
+    log(db, u.email, "tweestaps_ingeschakeld")
+    return {"herstelcodes": codes, "access_token": create_token(u, mfa=True)}
+
+
+@router.post("/auth/2fa/recovery")
+def twofa_recovery(body: ConfirmIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not u.totp_enabled:
+        raise HTTPException(400, "Tweestapsverificatie staat uit")
+    _confirm(db, u, body)
+    codes = new_recovery_codes(u)
+    db.commit()
+    log(db, u.email, "herstelcodes_vernieuwd")
+    return {"herstelcodes": codes}
+
+
+@router.post("/auth/2fa/disable")
+def twofa_disable(body: ConfirmIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    if mfa_required(db, u):
+        raise HTTPException(400, "Voor uw rol is tweestapsverificatie verplicht")
+    _confirm(db, u, body)
+    _reset_2fa(u)
+    db.commit()
+    log(db, u.email, "tweestaps_uitgeschakeld", level="waarschuwing")
+    return {"ok": True}
+
+
+def _reset_2fa(u: User) -> None:
+    u.totp_enabled, u.totp_secret, u.totp_last_step, u.recovery_codes = False, None, None, None
 
 
 class UserIn(BaseModel):
@@ -63,22 +152,65 @@ class UserIn(BaseModel):
     name: str
     role: str
     password: str
+    permissions: list[str] = []
+
+
+class UserPatch(BaseModel):
+    name: str | None = None
+    role: str | None = None
+    active: bool | None = None
+    permissions: list[str] | None = None
+    password: str | None = None
+    reset_2fa: bool = False
+
+
+def _check_user(role: str | None, permissions: list[str] | None, password: str | None) -> None:
+    if role is not None and role not in ROLE_SCOPES:
+        raise HTTPException(400, "Onbekende rol")
+    if set(permissions or []) - set(PORTAL_PARTS):
+        raise HTTPException(400, "Onbekend onderdeel")
+    if password is not None and len(password) < 10:
+        raise HTTPException(400, "Kies een wachtwoord van minimaal 10 tekens")
 
 
 @router.get("/users")
 def users(_: User = Depends(require_director), db: Session = Depends(get_db)):
-    return [u.to_dict(exclude=("password_hash",)) for u in db.query(User).all()]
+    return [u.public() for u in db.query(User).order_by(User.id).all()]
 
 
 @router.post("/users")
 def add_user(body: UserIn, u: User = Depends(require_director), db: Session = Depends(get_db)):
-    if body.role not in ROLE_SCOPES:
-        raise HTTPException(400, "Onbekende rol")
-    nu = User(email=body.email.lower(), name=body.name, role=body.role, password_hash=hash_password(body.password))
+    _check_user(body.role, body.permissions, body.password)
+    email = body.email.lower().strip()
+    if db.query(User).filter(func.lower(User.email) == email).first():
+        raise HTTPException(409, "Er bestaat al een gebruiker met dit e-mailadres")
+    nu = User(email=email, name=body.name, role=body.role, password_hash=hash_password(body.password),
+              permissions=body.permissions)
     db.add(nu)
     db.commit()
     log(db, u.email, "gebruiker_toegevoegd", "user", nu.id, {"rol": body.role})
-    return nu.to_dict(exclude=("password_hash",))
+    return nu.public()
+
+
+@router.patch("/users/{uid}")
+def patch_user(uid: int, body: UserPatch, u: User = Depends(require_director), db: Session = Depends(get_db)):
+    x = db.get(User, uid)
+    if not x:
+        raise HTTPException(404, "Gebruiker niet gevonden")
+    _check_user(body.role, body.permissions, body.password)
+    if x.id == u.id and (body.active is False or body.role not in (None, "directeur") or body.reset_2fa or body.password):
+        raise HTTPException(400, "Uw eigen toegang wijzigt u bij Wachtwoord of Beveiliging")
+    for k in ("name", "role", "active", "permissions"):
+        if getattr(body, k) is not None:
+            setattr(x, k, getattr(body, k))
+    if body.password:
+        x.password_hash = hash_password(body.password)
+    if body.reset_2fa:
+        _reset_2fa(x)
+    db.commit()
+    log(db, u.email, "gebruiker_gewijzigd", "user", x.id,
+        {"velden": sorted(body.model_fields_set)})  # waarden (zoals wachtwoord) nooit loggen
+    return x.public()
 
 
 # ------------------------------------------------------------------ dashboard
@@ -328,6 +460,8 @@ def get_settings(key: str, _: User = Depends(current_user), db: Session = Depend
 
 @router.put("/settings/{key}")
 def put_settings(key: str, value: dict, u: User = Depends(require_director), db: Session = Depends(get_db)):
+    if key in ("winapps", "boekhoudkoppeling", "tijdregistratie"):
+        raise HTTPException(400, "Wijzig deze instelling op de eigen pagina")
     res = put_setting(db, key, value)
     log(db, u.email, "instelling_gewijzigd", details={"sleutel": key})
     return res

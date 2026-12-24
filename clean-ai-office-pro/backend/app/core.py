@@ -98,6 +98,36 @@ DEFAULT_SETTINGS: dict[str, dict] = {
     "bedrijf": {"kvk": "", "btw_nummer": "", "iban": "", "bic": "", "email_facturen": "", "telefoon": "",
                 "factuur_voettekst": "Wij verzoeken u vriendelijk het bedrag binnen de betalingstermijn over te maken "
                                      "onder vermelding van het factuurnummer."},
+    # Rollen waarvoor tweestapsverificatie verplicht is (voor de externe boekhouder altijd)
+    "beveiliging": {"tweestaps_rollen": []},
+    # Koppeling met Clean Tijdregistratie: sleutel staat versleuteld in secrets (tijdregistratie_key)
+    "tijdregistratie": {"url": "", "medewerkers": {}, "objecten": {}},
+    # Koppeling met Windows-programma's op de VPS: token staat versleuteld in secrets (winapps_token)
+    "winapps": {"url": ""},
+    "boekhouding": {"categorieen": [
+        {"code": "materiaal", "naam": "Schoonmaakmiddelen en materiaal", "soort": "kosten"},
+        {"code": "machines", "naam": "Machines en gereedschap", "soort": "kosten"},
+        {"code": "onderaannemers", "naam": "Uitbesteed werk en onderaannemers", "soort": "kosten"},
+        {"code": "lonen", "naam": "Lonen en salarissen", "soort": "kosten"},
+        {"code": "loonheffing", "naam": "Loonheffing en pensioen", "soort": "kosten"},
+        {"code": "vervoer", "naam": "Auto- en reiskosten", "soort": "kosten"},
+        {"code": "huisvesting", "naam": "Huur en huisvesting", "soort": "kosten"},
+        {"code": "kantoor", "naam": "Kantoor, telefoon en internet", "soort": "kosten"},
+        {"code": "software", "naam": "Software en abonnementen", "soort": "kosten"},
+        {"code": "verzekering", "naam": "Verzekeringen", "soort": "kosten"},
+        {"code": "marketing", "naam": "Reclame en marketing", "soort": "kosten"},
+        {"code": "advies", "naam": "Boekhouder en advies", "soort": "kosten"},
+        {"code": "kleding", "naam": "Werkkleding en veiligheid", "soort": "kosten"},
+        {"code": "bankkosten", "naam": "Bankkosten en rente", "soort": "kosten"},
+        {"code": "overig", "naam": "Overige kosten", "soort": "kosten"},
+        {"code": "overige_opbrengst", "naam": "Overige opbrengsten", "soort": "opbrengst"},
+        {"code": "btw_afdracht", "naam": "Btw betaald aan of ontvangen van Belastingdienst", "soort": "balans"},
+        {"code": "vpb", "naam": "Vennootschapsbelasting", "soort": "balans"},
+        {"code": "rekening_courant", "naam": "Rekening-courant directie", "soort": "balans"},
+        {"code": "lening", "naam": "Leningen en aflossing", "soort": "balans"},
+        {"code": "investering", "naam": "Investeringen (bedrijfsmiddelen)", "soort": "balans"},
+        {"code": "kruispost", "naam": "Overboeking eigen rekeningen", "soort": "balans"},
+    ]},
     # Microsoft Entra tenant: "common" (werk- en persoonlijke accounts) of uw tenant-ID/domein
     "microsoft": {"tenant": "common"},
 }

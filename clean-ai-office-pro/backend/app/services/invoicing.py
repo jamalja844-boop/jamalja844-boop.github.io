@@ -52,6 +52,10 @@ def clean_lines(lines: list[dict], default_vat: float) -> list[dict]:
     return out
 
 
+def reverse_lines(lines: list[dict], vat_reverse: bool | None) -> list[dict]:
+    return [{**l, "btw_pct": 0.0} for l in lines] if vat_reverse else lines
+
+
 def totals(lines: list[dict]) -> tuple[float, float, float, dict]:
     excl = round(sum(l["bedrag"] for l in lines), 2)
     per_rate: dict[float, float] = {}
@@ -80,9 +84,10 @@ def create_customer(db: Session, data: dict, actor: str) -> Customer:
 # ------------------------------------------------------------------ aanmaken
 def create_invoice(db: Session, customer: Customer, lines: list[dict], actor: str, *, location_id: int | None = None,
                    period: str = "", invoice_date: date | None = None, notes: str = "", reference: str = "",
-                   quote_id: int | None = None, email_to: str | None = None) -> Invoice:
+                   quote_id: int | None = None, email_to: str | None = None, vat_reverse: bool | None = None) -> Invoice:
     vat_default = get_setting(db, "btw")["toegepast_op_schoonmaak"]
-    lines = clean_lines(lines, vat_default)
+    vat_reverse = bool(customer.vat_reverse) if vat_reverse is None else vat_reverse
+    lines = reverse_lines(clean_lines(lines, vat_default), vat_reverse)
     excl, vat, incl, _ = totals(lines)
     d = invoice_date or today()
     term = get_setting(db, "debiteuren")["betalingstermijn_dagen"]
@@ -91,7 +96,8 @@ def create_invoice(db: Session, customer: Customer, lines: list[dict], actor: st
                   period=period or f"{d:%Y-%m}", invoice_date=d, due_date=d + timedelta(days=term),
                   amount_excl=excl, vat_amount=vat, amount_incl=incl, paid_amount=0, status="concept",
                   lines=lines, vat_rate=rates.pop() if len(rates) == 1 else None, notes=notes[:2000] or None,
-                  reference=reference[:200] or None, quote_id=quote_id, email_to=email_to or customer.email)
+                  reference=reference[:200] or None, quote_id=quote_id, email_to=email_to or customer.email,
+                  vat_reverse=vat_reverse)
     db.add(inv)
     db.commit()
     generate_pdf(db, inv, actor)
@@ -102,8 +108,12 @@ def create_invoice(db: Session, customer: Customer, lines: list[dict], actor: st
 def update_invoice(db: Session, inv: Invoice, data: dict, actor: str) -> Invoice:
     if inv.status != "concept":
         raise InvoiceError("Alleen conceptfacturen kunnen worden gewijzigd. Maak voor een verstuurde factuur een creditfactuur.")
+    if data.get("vat_reverse") is not None and bool(data["vat_reverse"]) != bool(inv.vat_reverse):
+        if data.get("lines") is None:
+            raise InvoiceError("Stuur de factuurregels mee als u 'btw verlegd' wijzigt")
+        inv.vat_reverse = bool(data["vat_reverse"])
     if "lines" in data and data["lines"] is not None:
-        inv.lines = clean_lines(data["lines"], get_setting(db, "btw")["toegepast_op_schoonmaak"])
+        inv.lines = reverse_lines(clean_lines(data["lines"], get_setting(db, "btw")["toegepast_op_schoonmaak"]), inv.vat_reverse)
         inv.amount_excl, inv.vat_amount, inv.amount_incl, _ = totals(inv.lines)
         rates = {l["btw_pct"] for l in inv.lines}
         inv.vat_rate = rates.pop() if len(rates) == 1 else None
@@ -129,7 +139,7 @@ def credit_invoice(db: Session, inv: Invoice, actor: str) -> Invoice:
         {"omschrijving": f"Factuur {inv.number}", "aantal": 1, "eenheid": "", "prijs": inv.amount_excl,
          "btw_pct": inv.vat_rate or 21}])]
     return create_invoice(db, cust, lines, actor, location_id=inv.location_id, period=inv.period,
-                          notes=f"Creditfactuur voor factuur {inv.number}", reference=inv.number)
+                          vat_reverse=bool(inv.vat_reverse), notes=f"Creditfactuur voor factuur {inv.number}", reference=inv.number)
 
 
 def month_label(year: int, month: int) -> str:
@@ -269,7 +279,8 @@ def invoice_pdf(inv: Invoice, cust: Customer, co: dict, out) -> None:
     head.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
     els += [head, Spacer(1, 16)]
     addr = "<br/>".join(_esc(x) for x in [cust.name, f"t.a.v. {cust.contact_name}" if cust.contact_name else "",
-                                           cust.address or "", f"{cust.postal_code or ''} {cust.city or ''}".strip()] if x)
+                                           cust.address or "", f"{cust.postal_code or ''} {cust.city or ''}".strip(),
+                                           f"Btw-id: {cust.vat_number}" if cust.vat_number else ""] if x)
     els.append(Paragraph(addr, ss["Normal"]))
     els.append(Spacer(1, 10))
     title = "Creditfactuur" if inv.amount_incl < 0 else "Factuur"
@@ -285,12 +296,12 @@ def invoice_pdf(inv: Invoice, cust: Customer, co: dict, out) -> None:
                            "prijs": inv.amount_excl, "btw_pct": inv.vat_rate or 21, "bedrag": inv.amount_excl}]
     for l in lines:
         data.append([Paragraph(_esc(l["omschrijving"]), ss["Normal"]), f"{l['aantal']:g} {l.get('eenheid', '')}".strip(),
-                     eur(l["prijs"]), f"{l['btw_pct']:g}%", eur(l["bedrag"])])
+                     eur(l["prijs"]), "verlegd" if inv.vat_reverse else f"{l['btw_pct']:g}%", eur(l["bedrag"])])
     _, _, _, by_rate = totals(lines)
     n = len(data)
     data.append(["", "", "", "Subtotaal", eur(inv.amount_excl)])
     for r, v in sorted(by_rate.items()):
-        data.append(["", "", "", f"Btw {r:g}%", eur(v["btw"])])
+        data.append(["", "", "", "Btw verlegd" if inv.vat_reverse else f"Btw {r:g}%", eur(v["btw"])])
     data.append(["", "", "", "Totaal", eur(inv.amount_incl)])
     tbl = Table(data, colWidths=[7.6 * cm, 2.4 * cm, 2.4 * cm, 2.2 * cm, 2.4 * cm])
     tbl.setStyle(TableStyle([
@@ -300,7 +311,9 @@ def invoice_pdf(inv: Invoice, cust: Customer, co: dict, out) -> None:
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LINEABOVE", (3, -1), (-1, -1), 0.8, brand),
     ]))
     els += [tbl, Spacer(1, 14)]
-    if 0 in by_rate and by_rate[0]["grondslag"]:
+    if inv.vat_reverse:
+        els.append(Paragraph(f"<b>Btw verlegd</b> naar {_esc(cust.vat_number or '')}", ss["Normal"]))
+    elif 0 in by_rate and by_rate[0]["grondslag"]:
         els.append(Paragraph("Btw 0%: vrijgesteld of verlegd volgens afspraak; zie toelichting.", small))
     if inv.notes:
         els.append(Paragraph(_esc(inv.notes).replace("\n", "<br/>"), ss["Normal"]))
@@ -325,6 +338,8 @@ def request_send(db: Session, inv: Invoice, actor: str, to: str | None = None, m
     if missing:
         raise InvoiceError("Vul eerst de verplichte factuurgegevens in bij Instellingen > Bedrijfsgegevens: " + ", ".join(missing))
     cust = db.get(Customer, inv.customer_id)
+    if inv.vat_reverse and not (cust.vat_number or "").strip():
+        raise InvoiceError(f"Bij 'btw verlegd' is het btw-nummer van {cust.name} verplicht op de factuur. Vul dit in bij Klanten.")
     to = (to or inv.email_to or cust.email or "").strip()
     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", to):
         raise InvoiceError("Geen geldig e-mailadres voor deze factuur")

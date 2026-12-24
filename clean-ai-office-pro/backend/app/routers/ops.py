@@ -30,6 +30,9 @@ class CustomerIn(BaseModel):
     agreements: str = ""
     notes: str = ""
     status: str = "actief"
+    vat_number: str | None = None
+    kvk: str | None = None
+    vat_reverse: bool = False
 
 
 @router.get("/customers")
@@ -94,6 +97,8 @@ def update_customer(cid: int, body: CustomerIn, u: User = Depends(require("klant
     if not c:
         raise HTTPException(404)
     for k, v in body.model_dump().items():
+        if k in ("vat_number", "kvk", "vat_reverse") and k not in body.model_fields_set:
+            continue  # oudere apps sturen de btw-velden niet mee: dan blijven ze staan
         setattr(c, k, v)
     db.commit()
     log(db, u.email, "klant_gewijzigd", "customer", c.id)

@@ -7,7 +7,7 @@ from . import integrations
 from .core import get_setting, log, notify, post_chat, today
 from .models import (Approval, ContentPost, Customer, Employee, Invoice, Location, Prospect, Quote, Shift,
                      ServiceTicket, now)
-from .services import planning
+from .services import finance, planning
 
 DELETABLE = {"customer": Customer, "employee": Employee, "location": Location, "prospect": Prospect,
              "ticket": ServiceTicket, "content": ContentPost}
@@ -49,6 +49,7 @@ def execute(db: Session, a: Approval) -> dict:
         inv.status = "open"
         inv.sent_at = now()
         inv.email_to = p["to"]
+        finance.settle_credit(db, inv)
         return res
     if t == "whatsapp_send":
         results = [integrations.send_whatsapp(db, m["phone"], m["text"]) for m in p.get("messages", [])

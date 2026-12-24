@@ -69,6 +69,11 @@ def _team(db):
     tick(db)
 
 
+def _accounting(db):
+    from .services.accounting import auto_sync
+    auto_sync(db)
+
+
 JOBS = [
     ("managementoverzicht", _briefing, CronTrigger(hour=settings.briefing_hour, minute=settings.briefing_minute)),
     ("backup", _backup, CronTrigger(hour=2, minute=15)),
@@ -77,6 +82,7 @@ JOBS = [
     ("hercontroles", _quality, CronTrigger(hour=7, minute=30)),
     ("inbox", _inbox, CronTrigger(minute="*/10")),
     ("weekplanning", _week_planning, CronTrigger(day_of_week="thu", hour=10, minute=0)),
+    ("boekhoudkoppeling", _accounting, CronTrigger(minute="*/5")),
     ("ai_team", _team, CronTrigger(minute="*")),
 ]
 

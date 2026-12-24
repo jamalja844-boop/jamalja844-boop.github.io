@@ -23,10 +23,20 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(200), unique=True)
     name: Mapped[str] = mapped_column(String(200))
     password_hash: Mapped[str] = mapped_column(String(200))
-    # directeur | planner | hr | administratie | kantoor
+    # directeur | planner | hr | administratie | kantoor | boekhouder
     role: Mapped[str] = mapped_column(String(30), default="directeur")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Tweestapsverificatie (TOTP). Het geheim is versleuteld; herstelcodes zijn gehasht.
+    totp_enabled: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)
+    totp_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)  # tegen hergebruik van een code
+    recovery_codes: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # Onderdelen die een externe boekhouder mag zien (zie services/bookkeeping.PORTAL_PARTS)
+    permissions: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+    def public(self) -> dict:
+        return self.to_dict(exclude=("password_hash", "totp_secret", "totp_last_step", "recovery_codes"))
 
 
 class Agent(Base):
@@ -199,6 +209,9 @@ class Customer(Base):
     language: Mapped[str] = mapped_column(String(5), default="nl")
     agreements: Mapped[str] = mapped_column(Text, default="")  # eerdere klantafspraken
     notes: Mapped[str] = mapped_column(Text, default="")
+    vat_number: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    kvk: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    vat_reverse: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)  # btw verlegd (onderaanneming)
     status: Mapped[str] = mapped_column(String(20), default="actief")  # actief|prospect|inactief
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     locations: Mapped[list["Location"]] = relationship(back_populates="customer", cascade="all, delete-orphan")
@@ -306,6 +319,7 @@ class TimeEntry(Base):
     hours: Mapped[float] = mapped_column(Float)
     status: Mapped[str] = mapped_column(String(20), default="ingediend")  # ingediend|goedgekeurd|afgekeurd
     note: Mapped[str] = mapped_column(Text, default="")
+    external_id: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)  # id in Clean Tijdregistratie
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -511,6 +525,7 @@ class Invoice(Base):
     pdf_path: Mapped[str | None] = mapped_column(String(300), nullable=True)
     quote_id: Mapped[int | None] = mapped_column(ForeignKey("quotes.id"), nullable=True)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    vat_reverse: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)
 
 
 class Payment(Base):
@@ -523,6 +538,110 @@ class Payment(Base):
     reference: Mapped[str] = mapped_column(String(300), default="")
     counterparty: Mapped[str] = mapped_column(String(200), default="")
     matched: Mapped[bool] = mapped_column(Boolean, default=False)
+    bank_tx_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # bank_transactions.id
+
+
+# ---------------------------------------------------------------- boekhouding: inkoop, bank en koppeling
+
+class Supplier(Base):
+    __tablename__ = "suppliers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    contact_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    address: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    postal_code: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    country: Mapped[str] = mapped_column(String(2), default="NL")
+    vat_number: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    kvk: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    iban: Mapped[str | None] = mapped_column(String(34), nullable=True)
+    payment_days: Mapped[int] = mapped_column(Integer, default=30)
+    default_category: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class PurchaseInvoice(Base):
+    __tablename__ = "purchase_invoices"
+    __table_args__ = (UniqueConstraint("supplier_id", "invoice_key"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    number: Mapped[str] = mapped_column(String(30), unique=True)  # eigen boekstuknummer I2026-0001
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id"))
+    invoice_number: Mapped[str] = mapped_column(String(80))  # nummer van de leverancier
+    invoice_key: Mapped[str] = mapped_column(String(80))  # genormaliseerd nummer: voorkomt dubbel boeken
+    invoice_date: Mapped[date] = mapped_column(Date, index=True)
+    due_date: Mapped[date] = mapped_column(Date)
+    # [{omschrijving, categorie, bedrag, btw_pct, btw}]
+    lines: Mapped[list] = mapped_column(JSON, default=list)
+    amount_excl: Mapped[float] = mapped_column(Float)
+    vat_amount: Mapped[float] = mapped_column(Float)
+    amount_incl: Mapped[float] = mapped_column(Float)
+    vat_type: Mapped[str] = mapped_column(String(20), default="normaal")  # normaal|verlegd|eu|buiten_eu
+    vat_deductible: Mapped[bool] = mapped_column(Boolean, default=True)
+    paid_amount: Mapped[float] = mapped_column(Float, default=0)
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open|deels_betaald|betaald|vervallen
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    file_path: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    file_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class SupplierPayment(Base):
+    __tablename__ = "supplier_payments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    purchase_id: Mapped[int] = mapped_column(ForeignKey("purchase_invoices.id"))
+    amount: Mapped[float] = mapped_column(Float)
+    date: Mapped[date] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(30), default="handmatig")
+    reference: Mapped[str] = mapped_column(String(300), default="")
+    bank_tx_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class BankTransaction(Base):
+    __tablename__ = "bank_transactions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    dedupe_key: Mapped[str] = mapped_column(String(64), unique=True)
+    iban: Mapped[str] = mapped_column(String(34), default="")
+    date: Mapped[date] = mapped_column(Date, index=True)
+    amount: Mapped[float] = mapped_column(Float)  # positief = ontvangen, negatief = betaald
+    counterparty: Mapped[str] = mapped_column(String(200), default="")
+    counterparty_iban: Mapped[str] = mapped_column(String(34), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="nieuw")  # nieuw|gekoppeld|geboekt
+    # verdeling van het bedrag: [{soort: verkoop|inkoop|categorie|geen, id|code, bedrag}]
+    allocations: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    matched_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    source: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class AccountingLink(Base):
+    """Welk lokaal record hoort bij welk record in het boekhoudpakket. Voorkomt dubbel aanmaken."""
+    __tablename__ = "accounting_links"
+    __table_args__ = (UniqueConstraint("provider", "administration", "kind", "local_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    provider: Mapped[str] = mapped_column(String(30))
+    administration: Mapped[str] = mapped_column(String(80), default="")
+    kind: Mapped[str] = mapped_column(String(20))  # klant|leverancier|verkoop|inkoop|betaling|inkoopbetaling|document
+    local_id: Mapped[int] = mapped_column(Integer)
+    remote_id: Mapped[str] = mapped_column(String(200), default="")
+    fingerprint: Mapped[str] = mapped_column(String(64), default="")
+    # bezig = verzoek verstuurd, antwoord nog niet verwerkt: na een storing eerst controleren, niet opnieuw sturen
+    status: Mapped[str] = mapped_column(String(20), default="ok")
+    synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class AccountingLog(Base):
+    __tablename__ = "accounting_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    provider: Mapped[str] = mapped_column(String(30))
+    kind: Mapped[str] = mapped_column(String(20), default="")
+    ref: Mapped[str] = mapped_column(String(200), default="")
+    status: Mapped[str] = mapped_column(String(20), default="ok")  # ok|info|fout
+    message: Mapped[str] = mapped_column(Text, default="")
 
 
 # ---------------------------------------------------------------- documenten, agenda, kennis
