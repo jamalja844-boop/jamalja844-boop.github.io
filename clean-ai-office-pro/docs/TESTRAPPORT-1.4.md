@@ -12,7 +12,8 @@ Alles is getest met fictieve gegevens in een afgesloten testomgeving. Er zijn ge
 | Browser: koppeling met een lokaal draaiende eigen boekhoud-API: foute sleutel, geweigerde factuur, herstel, drie keer synchroniseren | geslaagd, geen dubbele facturen |
 | Browser: tweestapsverificatie, herstelcode, boekhoudersportaal; 13 niet-toegestane adressen | geslaagd; alle 13 geweigerd |
 | 16 schermen op telefoon en tablet, licht en donker | geen schermen buiten beeld, geen fouten |
-| Installatiescripts voor Windows en Linux | alleen op fouten in de opbouw gecontroleerd |
+| Installatiescript van de testomgeving, volledig uitgevoerd met PowerShell op Linux | geslaagd |
+| Installatiescripts voor de VPS (`windows-agent`) | alleen op opbouw gecontroleerd, niet uitgevoerd op een server |
 
 ## Niet getest
 
