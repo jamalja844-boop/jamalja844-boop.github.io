@@ -8,6 +8,7 @@ export const LANGS: Record<Lang, string> = { nl: "Nederlands", en: "English", ar
 type Dict = Record<string, string>;
 const T: Record<Lang, Dict> = {
   nl: {
+    worklist: "Werklijst", done: "gedaan", not_done: "Niet gedaan", all_done: "Alles gedaan", choose_location: "Locatie kiezen", scan_help: "Scan de QR-code of houd uw telefoon tegen de NFC-sticker.", scan_help_qr: "Scan de QR-code op de locatie.", nfc_enable: "NFC inschakelen", nfc_ready: "NFC staat aan. Houd uw telefoon tegen de sticker.", nfc_off: "Zet NFC aan in de instellingen van uw telefoon.", finish: "Werk afronden", today_planned: "Vandaag gepland", no_shifts: "Geen diensten gepland.", clocked_in: "Ingeklokt", clocked_out: "Uitgeklokt", unknown_code: "Dit is geen Clean-sticker", saved_offline: "Offline opgeslagen; wordt verzonden zodra er verbinding is", resume_hint: "Vink aan wat u heeft gedaan.",
     login: "Inloggen", logout: "Uitloggen", email: "E-mailadres", password: "Wachtwoord", code: "Verificatiecode",
     remember: "Dit apparaat onthouden (snel inloggen met pincode of biometrie)", pin: "Pincode", pin_login: "Inloggen met pincode",
     bio_login: "Inloggen met vingerafdruk / gezicht", other_account: "Ander account", server: "Serveradres",
@@ -30,6 +31,7 @@ const T: Record<Lang, Dict> = {
     campaigns: "Campagnes", domains: "Domeinen", accounts: "SMTP-accounts",
   },
   en: {
+    worklist: "Work list", done: "done", not_done: "Not done", all_done: "All done", choose_location: "Choose location", scan_help: "Scan the QR code or hold your phone against the NFC sticker.", scan_help_qr: "Scan the QR code at the location.", nfc_enable: "Turn on NFC", nfc_ready: "NFC is on. Hold your phone against the sticker.", nfc_off: "Turn on NFC in your phone settings.", finish: "Finish work", today_planned: "Planned today", no_shifts: "No shifts planned.", clocked_in: "Clocked in", clocked_out: "Clocked out", unknown_code: "This is not a Clean sticker", saved_offline: "Saved offline; will be sent when you are connected", resume_hint: "Tick what you have done.",
     login: "Log in", logout: "Log out", email: "Email", password: "Password", code: "Verification code",
     remember: "Remember this device (quick login with PIN or biometrics)", pin: "PIN", pin_login: "Log in with PIN",
     bio_login: "Log in with fingerprint / face", other_account: "Other account", server: "Server address",
@@ -48,6 +50,7 @@ const T: Record<Lang, Dict> = {
     reports: "Reports", employees: "Employees", customers: "Customers", approvals: "Approvals", payroll: "Payroll",
   },
   ar: {
+    worklist: "قائمة العمل", done: "منجز", not_done: "لم يُنجز", all_done: "تم إنجاز كل شيء", choose_location: "اختيار الموقع", scan_help: "امسح رمز QR أو قرّب هاتفك من ملصق NFC.", scan_help_qr: "امسح رمز QR في الموقع.", nfc_enable: "تشغيل NFC", nfc_ready: "خاصية NFC مفعّلة. قرّب هاتفك من الملصق.", nfc_off: "فعّل NFC في إعدادات هاتفك.", finish: "إنهاء العمل", today_planned: "المخطط اليوم", no_shifts: "لا توجد نوبات مخططة.", clocked_in: "تم تسجيل الحضور", clocked_out: "تم تسجيل الانصراف", unknown_code: "هذا ليس ملصق Clean", saved_offline: "حُفظ دون اتصال وسيُرسل عند توفر الاتصال", resume_hint: "ضع علامة على ما أنجزته.",
     login: "تسجيل الدخول", logout: "تسجيل الخروج", email: "البريد الإلكتروني", password: "كلمة المرور", code: "رمز التحقق",
     pin: "رمز PIN", pin_login: "الدخول برمز PIN", bio_login: "الدخول بالبصمة / الوجه", save: "حفظ", cancel: "إلغاء",
     close: "إغلاق", search: "بحث…", loading: "جارٍ التحميل…", back: "رجوع", period: "الفترة", week: "الأسبوع", month: "الشهر",
@@ -60,6 +63,7 @@ const T: Record<Lang, Dict> = {
     vehicles: "المركبات", dark: "داكن", light: "فاتح", total: "المجموع",
   },
   tr: {
+    worklist: "İş listesi", done: "tamamlandı", not_done: "Yapılmadı", all_done: "Hepsi tamamlandı", choose_location: "Konum seç", scan_help: "QR kodunu tarayın veya telefonunuzu NFC etiketine yaklaştırın.", scan_help_qr: "Konumdaki QR kodunu tarayın.", nfc_enable: "NFC'yi aç", nfc_ready: "NFC açık. Telefonunuzu etikete yaklaştırın.", nfc_off: "Telefon ayarlarından NFC'yi açın.", finish: "İşi bitir", today_planned: "Bugün planlanan", no_shifts: "Planlanmış vardiya yok.", clocked_in: "Giriş yapıldı", clocked_out: "Çıkış yapıldı", unknown_code: "Bu bir Clean etiketi değil", saved_offline: "Çevrimdışı kaydedildi; bağlantı olunca gönderilecek", resume_hint: "Yaptıklarınızı işaretleyin.",
     login: "Giriş yap", logout: "Çıkış yap", email: "E-posta", password: "Şifre", code: "Doğrulama kodu", pin: "PIN",
     pin_login: "PIN ile giriş", bio_login: "Parmak izi / yüz ile giriş", save: "Kaydet", cancel: "İptal", close: "Kapat",
     search: "Ara…", loading: "Yükleniyor…", back: "Geri", period: "Dönem", week: "Hafta", month: "Ay", dashboard: "Kontrol paneli",
@@ -72,6 +76,7 @@ const T: Record<Lang, Dict> = {
     vehicles: "Araçlar", dark: "Koyu", light: "Açık", total: "Toplam",
   },
   pl: {
+    worklist: "Lista prac", done: "zrobione", not_done: "Nie zrobiono", all_done: "Wszystko zrobione", choose_location: "Wybierz lokalizację", scan_help: "Zeskanuj kod QR lub przyłóż telefon do naklejki NFC.", scan_help_qr: "Zeskanuj kod QR w lokalizacji.", nfc_enable: "Włącz NFC", nfc_ready: "NFC jest włączone. Przyłóż telefon do naklejki.", nfc_off: "Włącz NFC w ustawieniach telefonu.", finish: "Zakończ prace", today_planned: "Plan na dziś", no_shifts: "Brak zaplanowanych zmian.", clocked_in: "Rozpoczęto pracę", clocked_out: "Zakończono pracę", unknown_code: "To nie jest naklejka Clean", saved_offline: "Zapisano offline; zostanie wysłane po połączeniu", resume_hint: "Zaznacz, co zostało zrobione.",
     login: "Zaloguj", logout: "Wyloguj", email: "E-mail", password: "Hasło", code: "Kod weryfikacyjny", pin: "PIN",
     pin_login: "Zaloguj PIN-em", bio_login: "Zaloguj odciskiem palca / twarzą", save: "Zapisz", cancel: "Anuluj", close: "Zamknij",
     search: "Szukaj…", loading: "Ładowanie…", back: "Wstecz", period: "Okres", week: "Tydzień", month: "Miesiąc",
@@ -84,6 +89,7 @@ const T: Record<Lang, Dict> = {
     start_trip: "ROZPOCZNIJ JAZDĘ", end_trip: "ZAKOŃCZ JAZDĘ", trips: "Przejazdy", vehicles: "Pojazdy", dark: "Ciemny", light: "Jasny", total: "Suma",
   },
   fr: {
+    worklist: "Liste des travaux", done: "fait", not_done: "Non fait", all_done: "Tout est fait", choose_location: "Choisir le lieu", scan_help: "Scannez le QR code ou approchez votre téléphone de l'autocollant NFC.", scan_help_qr: "Scannez le QR code sur place.", nfc_enable: "Activer le NFC", nfc_ready: "Le NFC est activé. Approchez votre téléphone de l'autocollant.", nfc_off: "Activez le NFC dans les réglages du téléphone.", finish: "Terminer le travail", today_planned: "Prévu aujourd'hui", no_shifts: "Aucun service prévu.", clocked_in: "Arrivée pointée", clocked_out: "Départ pointé", unknown_code: "Ce n'est pas un autocollant Clean", saved_offline: "Enregistré hors ligne ; envoyé dès la connexion", resume_hint: "Cochez ce que vous avez fait.",
     login: "Se connecter", logout: "Se déconnecter", email: "E-mail", password: "Mot de passe", code: "Code de vérification",
     pin: "Code PIN", pin_login: "Connexion par PIN", bio_login: "Connexion par empreinte / visage", save: "Enregistrer",
     cancel: "Annuler", close: "Fermer", search: "Rechercher…", loading: "Chargement…", back: "Retour", period: "Période",

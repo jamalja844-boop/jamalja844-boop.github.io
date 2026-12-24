@@ -79,9 +79,37 @@ def test_clock_flow_qr_double_and_breaks(client, owner, make_employee, location)
     out = client.post("/api/me/clock-out", headers=h, json={"qr_token": a["qr_token"],
                       "checklist": {"Prullenbakken legen": True, "Niet bestaand": True}})
     assert out.status_code == 200, out.text
-    assert out.json()["checklist"] == {"Prullenbakken legen": True}
+    assert out.json()["checklist"] == {"Prullenbakken legen": True, "Toiletten": False}
     assert out.json()["berekening"]["uren"] >= 0
     assert client.post("/api/me/clock-out", headers=h, json={}).status_code == 409
+
+
+def test_existing_sticker_nfc_and_worklist(client, owner, make_employee, location):
+    emp, h, _ = make_employee()
+    a, b = location("Sticker A", checklist=["Sanitair: Toiletten", "Vloer: Dweilen"]), location("Sticker B")
+    code = uuid.uuid4().hex
+    url = f"/api/locations/{a['id']}/codes"
+    assert client.post(url, headers=h, json={"code": code}).status_code == 403
+    assert client.post(url, headers=owner, json={"code": "../x' or 1"}).status_code == 422
+    cid = client.post(url, headers=owner, json={"code": code, "kind": "nfc"}).json()["id"]
+    r = client.post(f"/api/locations/{b['id']}/codes", headers=owner, json={"code": code})
+    assert r.status_code == 409 and "Sticker A" in r.json()["detail"]
+    assert client.post(f"/api/locations/{b['id']}/codes", headers=owner, json={"code": a["qr_token"]}).status_code == 409
+    assert code not in client.get(url, headers=owner).text  # code zelf wordt niet teruggegeven
+    assert client.get(f"/api/me/scan/{code}", headers=h).json()["location_id"] == a["id"]
+    eid = client.post("/api/me/clock-in", headers=h, json={"qr_token": code, "via": "nfc"}).json()["id"]
+    assert client.put("/api/me/checklist", headers=h, json={"checklist": {"Sanitair: Toiletten": True, "x": True}}).json() == {
+        "Sanitair: Toiletten": True, "Vloer: Dweilen": False}
+    live = client.get("/api/dashboard/live", headers=owner).json()["personen"]
+    p = next(x for x in live if x["employee_id"] == emp["id"])
+    assert (p["werk_gedaan"], p["werk_totaal"]) == (1, 2)
+    # uitklokken zonder lijst mee te sturen behoudt de vinkjes
+    out = client.post("/api/me/clock-out", headers=h, json={"qr_token": code})
+    assert out.status_code == 200 and out.json()["checklist"]["Sanitair: Toiletten"] is True
+    d = client.get(f"/api/entries/{eid}", headers=owner).json()
+    assert d["source"] == "nfc" and d["checklist"]["Vloer: Dweilen"] is False
+    assert client.delete(f"{url}/{cid}", headers=owner).status_code == 200
+    assert client.get(f"/api/me/scan/{code}", headers=h).status_code == 404
 
 
 def test_simultaneous_clock_in_is_blocked_by_database(client, make_employee, location):

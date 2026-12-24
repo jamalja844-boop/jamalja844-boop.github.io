@@ -68,7 +68,7 @@ h3 { font-size: 1rem; margin: 0 0 .5rem; }
 button, .btn { font: inherit; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 8px 14px; border-radius: 9px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; text-decoration: none; min-height: 38px; }
 button:hover { border-color: var(--blue); }
 button:disabled { opacity: .55; cursor: not-allowed; }
-button.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+button.primary, .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
 button.success { background: var(--green); color: #fff; border-color: var(--green); }
 button.danger { background: var(--red); color: #fff; border-color: var(--red); }
 button.ghost { background: transparent; border-color: transparent; }

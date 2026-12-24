@@ -13,8 +13,8 @@ from ..core.files import file_response, save_bytes, save_upload
 from ..core.models import StoredFile, User
 from ..core.security import require
 from ..models import (ClientAction, Employee, LeaveRequest, Location, Notification, Shift, Task, TimeEntry, WeekSheet)
-from ..services import (active_entry, clock_in, clock_out, compute, end_break, is_locked, notify, reg_settings,
-                        start_break)
+from ..services import (active_entry, clock_in, clock_out, compute, end_break, full_checklist, is_locked, loc_by_code,
+                        notify, reg_settings, start_break)
 from .weeks import sheet_payload
 
 router = APIRouter(prefix="/api/me", tags=["medewerker"])
@@ -62,9 +62,9 @@ def status(emp: Employee = Depends(me_emp), db: Session = Depends(get_db)):
 @router.get("/scan/{token}")
 def scan(token: str, emp: Employee = Depends(me_emp), db: Session = Depends(get_db)):
     """QR gescand: toon de juiste locatie en of de medewerker hier in- of uitklokt."""
-    loc = db.query(Location).filter_by(qr_token=token).first()
+    loc = loc_by_code(db, token)
     if not loc or not loc.active:
-        raise HTTPException(404, "Onbekende of verlopen QR-code")
+        raise HTTPException(404, "Deze QR- of NFC-sticker is niet (meer) aan een locatie gekoppeld. Neem contact op met kantoor.")
     cur = active_entry(db, emp.id)
     actie = "inklokken" if not cur else ("uitklokken" if cur.location_id == loc.id else "andere_locatie")
     return {"location_id": loc.id, "locatie": loc.name, "klant": loc.customer.name, "adres": f"{loc.address} {loc.city}".strip(),
@@ -74,6 +74,7 @@ def scan(token: str, emp: Employee = Depends(me_emp), db: Session = Depends(get_
 class ClockIn(BaseModel):
     location_id: int | None = None
     qr_token: str | None = None
+    via: str = Field("qr", pattern="^(qr|nfc)$")
     lat: float | None = None
     lon: float | None = None
     accuracy: float | None = None
@@ -85,7 +86,7 @@ def do_clock_in(body: ClockIn, emp: Employee = Depends(me_emp), user: User = Dep
                 db: Session = Depends(get_db)):
     loc, source = None, "app"
     if body.qr_token:
-        loc, source = db.query(Location).filter_by(qr_token=body.qr_token).first(), "qr"
+        loc, source = loc_by_code(db, body.qr_token), body.via
     elif body.location_id:
         loc = db.get(Location, body.location_id)
     if not loc:
@@ -109,9 +110,9 @@ def do_clock_out(body: ClockOut, emp: Employee = Depends(me_emp), user: User = D
                  db: Session = Depends(get_db)):
     cur = active_entry(db, emp.id)
     if body.qr_token and cur:
-        loc = db.query(Location).filter_by(qr_token=body.qr_token).first()
+        loc = loc_by_code(db, body.qr_token)
         if not loc or loc.id != cur.location_id:
-            raise HTTPException(409, f"Deze QR-code hoort niet bij {cur.location.name}. Scan de code van de locatie waar u bent ingeklokt.")
+            raise HTTPException(409, f"Deze sticker hoort niet bij {cur.location.name}. Scan de sticker van de locatie waar u bent ingeklokt.")
     e = clock_out(db, emp, None, False, body.lat, body.lon, body.accuracy, body.remarks, body.checklist)
     log(db, user.email, "uitgeklokt", "time_entry", e.id)
     rows = [r for r in compute(db, e.work_date, e.work_date, employee_id=emp.id) if r["id"] == e.id]
@@ -154,7 +155,7 @@ def sync(actions: list[OfflineAction], emp: Employee = Depends(me_emp), user: Us
             continue
         try:
             if a.kind == "clock_in":
-                loc = (db.query(Location).filter_by(qr_token=a.qr_token).first() if a.qr_token else db.get(Location, a.location_id or 0))
+                loc = (loc_by_code(db, a.qr_token) if a.qr_token else db.get(Location, a.location_id or 0))
                 if not loc:
                     raise HTTPException(404, "Locatie niet gevonden")
                 e = clock_in(db, emp, loc, "offline", a.at, a.lat, a.lon, a.accuracy, a.remarks)
@@ -329,8 +330,7 @@ def save_checklist(body: CheckIn, emp: Employee = Depends(me_emp), db: Session =
     cur = active_entry(db, emp.id)
     if not cur:
         raise HTTPException(409, "U bent niet ingeklokt")
-    allowed = set(cur.location.checklist or [])
-    cur.checklist = {k: bool(v) for k, v in body.checklist.items() if k in allowed}
+    cur.checklist = full_checklist(cur, body.checklist)
     db.commit()
     return cur.checklist
 

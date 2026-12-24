@@ -4,6 +4,7 @@ import { api, blobUrl, download, liveSocket } from "../common/api";
 import { useAuth } from "../common/auth";
 import { addDays, fmtDate, fmtDateTime, fmtHours, fmtMoney, fmtTime, isoDate, isoWeek, mondayOf, today } from "../common/format";
 import { Badge, BarChart, Confirm, DataTable, ErrorBox, Field, Loading, Modal, PeriodPicker, PeriodValue, SignaturePad, Stat, StatusBadge, errMsg, periodBounds, sum, useApi, useToast } from "../common/ui";
+import { WorkBadge, WorkList } from "../work";
 
 const STATUS_LABEL: Record<string, string> = { aan_het_werk: "Aan het werk", pauze: "Pauze", uitgeklokt: "Uitgeklokt", te_laat: "Te laat", nog_niet_ingeklokt: "Nog niet ingeklokt" };
 
@@ -33,6 +34,7 @@ export function Dashboard() {
           {live.loading && !L ? <Loading /> : <DataTable search={false} rows={L?.personen || []} rowKey={(r) => r.employee_id} cols={[
             { key: "naam", label: "Medewerker" }, { key: "status", label: "Status", render: (r) => <StatusBadge s={r.status} />, sortValue: (r) => STATUS_LABEL[r.status] },
             { key: "locatie", label: "Locatie", render: (r) => <>{r.klant} · {r.locatie}</> }, { key: "sinds", label: "Sinds", render: (r) => fmtTime(r.sinds) },
+            { key: "werk_gedaan", label: "Werk", render: (r) => <WorkBadge done={r.werk_gedaan} total={r.werk_totaal} /> },
             { key: "gepland", label: "Gepland", render: (r) => <span className="small">{r.gepland.join(", ")}</span> },
           ]} />}
         </div>
@@ -94,7 +96,7 @@ export function Entries() {
             { key: "overuren", label: "Overuren", num: true, render: (x) => fmtHours(x.overuren), total: (rs) => fmtHours(sum(rs, (x) => x.overuren)) },
             ...(can("loon:lezen") ? [{ key: "toeslagen", label: "Toeslagen", num: true, render: (x: any) => fmtMoney(x.toeslagen), total: (rs: any[]) => fmtMoney(sum(rs, (x) => x.toeslagen)) },
               { key: "kosten_totaal", label: "Kosten", num: true, render: (x: any) => fmtMoney(x.kosten_totaal), total: (rs: any[]) => fmtMoney(sum(rs, (x) => x.kosten_totaal)) }] : []),
-            { key: "bron", label: "Bron" }, { key: "status", label: "Status", render: (x) => <StatusBadge s={x.status} /> },
+            { key: "werk_gedaan", label: "Werk gedaan", render: (x) => <WorkBadge done={x.werk_gedaan} total={x.werk_totaal} /> }, { key: "bron", label: "Bron" }, { key: "status", label: "Status", render: (x) => <StatusBadge s={x.status} /> },
           ]} />}
       </div>
       {sel && <EntryDetail id={sel} onClose={() => { setSel(null); r.reload(); }} />}
@@ -114,6 +116,7 @@ function EntryDetail({ id, onClose }: { id: number; onClose: () => void }) {
   }, [d.data]);
   if (!d.data) return <Modal title="Registratie" onClose={onClose}><Loading /></Modal>;
   const x = d.data;
+  const work = Object.keys(x.checklist || {});
   return (
     <Modal title={`${x.medewerker} · ${fmtDate(x.work_date)}`} onClose={onClose} wide>
       <div className="grid g2">
@@ -123,7 +126,7 @@ function EntryDetail({ id, onClose }: { id: number; onClose: () => void }) {
           <div>Bron: {x.source} · Status: <StatusBadge s={x.status} /> {x.location_check && <>· Locatiecontrole: <Badge color={x.location_check === "binnen" ? "green" : "amber"}>{x.location_check}</Badge> {x.start_distance_m != null && `${x.start_distance_m} m`}</>}</div>
           {x.manual_reason && <div>Reden handmatig: {x.manual_reason}</div>}
           {x.remarks && <div className="alert">{x.remarks}</div>}
-          {Object.keys(x.checklist || {}).length > 0 && <div>Checklist: {Object.entries(x.checklist).map(([k, v]) => `${v ? "✔" : "✘"} ${k}`).join(" · ")}</div>}
+          {work.length > 0 && <><div className="row between"><h3 style={{ margin: 0 }}>Uitgevoerd werk</h3><WorkBadge done={work.filter((k) => x.checklist[k]).length} total={work.length} /></div><WorkList items={work} done={x.checklist} /></>}
           <div className="row">{x.fotos.map((p: any) => photos[p.id] && <a key={p.id} href={photos[p.id]} target="_blank" rel="noreferrer"><img src={photos[p.id]} alt={p.filename} style={{ height: 90, borderRadius: 8 }} /></a>)}</div>
           {x.status === "ingediend" && can("goedkeuren") && <div className="row">
             <button className="success" onClick={async () => { await api(`/api/entries/${id}/decide`, { body: { approve: true } }); toast("Goedgekeurd", "ok"); onClose(); }}>Goedkeuren</button>

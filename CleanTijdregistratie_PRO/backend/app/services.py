@@ -11,7 +11,7 @@ from .core.audit import get_setting
 from .core.db import TZ, now
 from .core.realtime import hub
 from .config import SETTINGS_DEFAULTS
-from .models import Break, Customer, Employee, Location, Notification, PayrollRun, PayRate, Shift, TimeEntry, WageHistory
+from .models import Break, Customer, Employee, Location, LocationCode, Notification, PayrollRun, PayRate, Shift, TimeEntry, WageHistory
 
 
 def reg_settings(db: Session) -> dict:
@@ -63,6 +63,21 @@ def _validate_time(db: Session, at: datetime | None, offline: bool) -> datetime:
     if not offline and at is not None and abs((now() - t).total_seconds()) > 300:
         raise HTTPException(400, "Alleen offline acties mogen een eigen tijdstip hebben")
     return t
+
+
+def loc_by_code(db: Session, code: str) -> Location | None:
+    """Locatie bij een gescande code: de eigen QR-code of een gekoppelde bestaande QR-/NFC-sticker."""
+    loc = db.query(Location).filter_by(qr_token=code).first()
+    if loc:
+        return loc
+    c = db.query(LocationCode).filter_by(code=code).first()
+    return c.location if c else None
+
+
+def full_checklist(e: TimeEntry, given: dict | None) -> dict:
+    """Alle punten van de werklijst, ook wat niet is gedaan; onbekende punten worden genegeerd."""
+    src = (e.checklist or {}) if given is None else given
+    return {k: bool(src.get(k)) for k in e.location.checklist or []}
 
 
 def todays_shift(db: Session, employee_id: int, location_id: int, d: date) -> Shift | None:
@@ -118,9 +133,7 @@ def clock_out(db: Session, emp: Employee, at: datetime | None = None, offline: b
         e.location_check = chk
     if remarks:
         e.remarks = (e.remarks + "\n" + remarks).strip()[:2000]
-    if checklist is not None:
-        allowed = set(e.location.checklist or [])
-        e.checklist = {k: bool(v) for k, v in checklist.items() if k in allowed}
+    e.checklist = full_checklist(e, checklist)
     db.commit()
     hub.publish("registratie", id=e.id, actie="uit")
     return e
@@ -273,6 +286,8 @@ def live_board(db: Session) -> dict:
                        "locatie": (cur.location.name if cur else (done[-1].location.name if done else my_shifts[0].location.name)),
                        "klant": (cur or (done[-1] if done else None)).location.customer.name if (cur or done) else my_shifts[0].location.customer.name,
                        "sinds": cur.start_at.astimezone(TZ).isoformat() if cur else None,
+                       "werk_gedaan": sum(full_checklist(cur, None).values()) if cur else 0,
+                       "werk_totaal": len(cur.location.checklist or []) if cur else 0,
                        "gepland": [f"{s.start}-{s.end} {s.location.name}" for s in my_shifts]})
     open_shifts = db.query(Shift).filter(Shift.date >= today, Shift.date <= today + timedelta(days=14),
                                          Shift.employee_id.is_(None), Shift.status != "geannuleerd").order_by(Shift.date, Shift.start).all()

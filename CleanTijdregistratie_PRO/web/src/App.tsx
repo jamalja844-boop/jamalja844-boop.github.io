@@ -14,6 +14,7 @@ const REQUIREMENTS = [
   { naam: "Server", nodig: "Een Windows-pc of server (of VPS) met PostgreSQL waarop deze applicatie draait; telefoons verbinden via het netwerk/internet (HTTPS aanbevolen)." },
   { naam: "Telefoons", nodig: "Werkt in de browser van elke smartphone (PWA) en als Android/iOS-app. De app-bestanden moeten met een eigen ontwikkelaarsaccount worden ondertekend voor de stores." },
   { naam: "QR-codes", nodig: "Printer voor de QR-PDF per locatie. Camera van de telefoon om te scannen." },
+  { naam: "NFC", nodig: "Android-app, of Chrome op Android via https. Een iPhone leest beschreven NFC-stickers zelf en opent de app in de browser; daarvoor moet het serveradres vanaf de telefoon bereikbaar zijn." },
   { naam: "Biometrie", nodig: "Alleen in de geïnstalleerde Android/iOS-app op toestellen met vingerafdruk of gezichtsherkenning." },
   { naam: "Pushmeldingen", nodig: "Meldingen verschijnen in de app. Echte pushberichten op een vergrendeld toestel vereisen Firebase (Android) en een Apple-ontwikkelaarsaccount (iOS); die zijn niet ingebouwd." },
   { naam: "E-mail", nodig: "Voor het verzenden van weekbriefjes: CLEAN SMTP PRO of een eigen SMTP-account." },
@@ -67,6 +68,7 @@ function Router() {
     ["briefjes", "Weekbriefjes", <SettingsJson keyName="urenbriefjes" title="Weekbriefjes" fields={[{ k: "ontvanger", label: "Ontvanger goedgekeurde weekbriefjes" }, { k: "handtekening_medewerker_verplicht", label: "Handtekening medewerker verplicht", type: "bool" }, { k: "handtekening_leidinggevende_verplicht", label: "Handtekening leidinggevende verplicht", type: "bool" }]} />],
     ["users2", "Accounts medewerkers", <UsersPage personLabel="Medewerker" persons={(emps.data || []).map((e) => ({ id: e.id, name: `${e.name} (${e.personnel_number})` }))} />],
   ]} />;
+  else if (path.startsWith("/scan/")) page = <div className="alert amber">Dit is een inkloksticker. Uw kantooraccount is niet aan een medewerker gekoppeld; log in met een medewerkersaccount of koppel uw account via Beheer → Gebruikers.</div>;
   else page = <div className="card">Pagina niet gevonden</div>;
   return <Shell appName={NAME} nav={nav}>{page}</Shell>;
 }

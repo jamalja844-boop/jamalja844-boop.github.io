@@ -203,6 +203,8 @@ def entry_rows(entries, employees: dict, rates_list: list, wages: list) -> list[
             "overuren": h(sp.overtime), "feestdagen": sorted(sp.holiday_names),
             "uurloon": wage, "loon_basis": base, "toeslagen": surcharge, "reis_km": q2(km), "reiskosten": travel,
             "kosten_totaal": q2(base + surcharge + travel), "status": e.status, "bron": e.source,
+            "werk_gedaan": sum(1 for v in (e.checklist or {}).values() if v),
+            "werk_totaal": len(e.checklist or {}) if e.end_at else len(e.location.checklist or []) if e.location else 0,
             "opmerkingen": e.remarks, "lopend": e.end_at is None, "shift_id": e.shift_id,
         })
     return out

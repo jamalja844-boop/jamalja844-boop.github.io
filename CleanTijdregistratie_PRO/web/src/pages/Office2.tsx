@@ -1,9 +1,12 @@
 // Kantoor: planning (slepen en neerzetten), medewerkers, klanten/locaties met QR, loon, rapportages.
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { api, download } from "../common/api";
 import { useAuth } from "../common/auth";
 import { addDays, fmtDate, fmtHours, fmtMoney, isoDate, isoWeek, mondayOf, today } from "../common/format";
 import { Badge, Confirm, DataTable, ErrorBox, Field, Loading, Modal, PeriodPicker, PeriodValue, StatusBadge, Tabs, errMsg, periodQuery, sum, useApi, useToast } from "../common/ui";
+import { QrScanner } from "../common/qr";
+import { canWriteNfc, parseCode, useNfc, writeNfc } from "../nfc";
+import { STANDARD_WORK } from "../work";
 
 const DAYS = ["ma", "di", "wo", "do", "vr", "za", "zo"];
 
@@ -171,7 +174,7 @@ export function Customers() {
           <div className="row between"><h2 style={{ margin: 0 }}>{k.name}</h2>{edit && <div className="row"><button className="small" onClick={() => setC({ ...k })}>Wijzigen</button><button className="small primary" onClick={() => setL({ customer_id: k.id, name: "", address: "", postal_code: "", city: "", lat: null, lon: null, radius_m: null, instructions: "", checklist: [], budget_hours_week: 0, active: true })}>+ Locatie</button></div>}</div>
           <div className="small muted">{k.contact} {k.phone} {k.email}</div>
           {k.locaties.map((x: any) => <div key={x.id} className="row between" style={{ borderTop: "1px solid var(--grid)", paddingTop: 8 }}>
-            <div><b>{x.name}</b> {!x.active && <Badge>inactief</Badge>}<div className="small muted">{x.address} {x.city} {x.checklist.length > 0 && `· checklist ${x.checklist.length} punten`}</div></div>
+            <div><b>{x.name}</b> {!x.active && <Badge>inactief</Badge>}<div className="small muted">{x.address} {x.city} {x.checklist.length > 0 && `· werklijst ${x.checklist.length} taken`}</div></div>
             <div className="row"><button className="small" onClick={() => download(`/api/locations/${x.id}/qr.pdf`, `QR-${x.name}.pdf`, true)}>QR-code (PDF)</button>{edit && <button className="small" onClick={() => setL({ ...x })}>Wijzigen</button>}</div></div>)}
         </div>))}</div>}
       {c && <Modal title="Klant" onClose={() => setC(null)}><div className="form">
@@ -192,10 +195,47 @@ export function Customers() {
         <Field label="Straal (m)"><input type="number" value={l.radius_m ?? ""} onChange={(e) => setL({ ...l, radius_m: e.target.value ? Number(e.target.value) : null })} /></Field>
         <Field label="Budget uren per week"><input type="number" value={l.budget_hours_week} onChange={(e) => setL({ ...l, budget_hours_week: Number(e.target.value) })} /></Field>
         <Field label="Instructies voor medewerkers" full><textarea value={l.instructions} onChange={(e) => setL({ ...l, instructions: e.target.value })} /></Field>
-        <Field label="Checklist (één punt per regel)" full><textarea value={l.checklist.join("\n")} onChange={(e) => setL({ ...l, checklist: e.target.value.split("\n") })} /></Field>
+        <div className="full stack"><Field label="Werklijst: één taak per regel, met de ruimte ervoor (bijv. Sanitair: Toiletten reinigen)"><textarea style={{ minHeight: 170 }} value={l.checklist.join("\n")} onChange={(e) => setL({ ...l, checklist: e.target.value.split("\n") })} /></Field>
+          <div><button className="small" onClick={() => setL({ ...l, checklist: [...new Set([...l.checklist.filter((x: string) => x.trim()), ...STANDARD_WORK])] })}>Standaard werklijst toevoegen</button></div></div>
+        {l.id && <Stickers id={l.id} />}
         <label className="row"><input type="checkbox" checked={l.active} onChange={(e) => setL({ ...l, active: e.target.checked })} />Actief</label></div>
         <div className="row" style={{ justifyContent: "space-between" }}>{l.id ? <button onClick={async () => { await api(`/api/locations/${l.id}/new-qr`, { method: "POST" }); toast("Nieuwe QR-code aangemaakt; druk deze opnieuw af", "ok"); }}>QR-code vernieuwen</button> : <span />}
           <button className="primary" onClick={async () => { try { const { id, klant, ...b } = l; b.checklist = b.checklist.filter((x: string) => x.trim()); if (id) await api(`/api/locations/${id}`, { method: "PUT", body: b }); else await api("/api/locations", { body: b }); setL(null); r.reload(); } catch (e) { toast(errMsg(e), "error"); } }}>Opslaan</button></div></Modal>}
+    </div>
+  );
+}
+
+/** Bestaande stickers koppelen en NFC-stickers beschrijven (op een telefoon). */
+function Stickers({ id }: { id: number }) {
+  const r = useApi(() => api(`/api/locations/${id}/codes`), [id]);
+  const toast = useToast();
+  const [scan, setScan] = useState(false);
+  const writing = useRef<AbortController | null>(null);
+  const [busy, setBusy] = useState(false);
+  const link = async (code: string) => {
+    setScan(false);
+    try { await api(`/api/locations/${id}/codes`, { body: { code, kind: code.startsWith("nfc-") ? "nfc" : "qr" } }); toast("Sticker gekoppeld", "ok"); r.reload(); } catch (e) { toast(errMsg(e), "error"); }
+  };
+  const nfc = useNfc((code) => { if (scan) link(code); });
+  const write = async () => {
+    if (busy) { writing.current?.abort(); return; }
+    if (!confirm("De inhoud van de NFC-sticker wordt vervangen door deze locatie. Een sticker die nu voor een ander systeem wordt gebruikt, werkt daar daarna niet meer. Doorgaan?")) return;
+    writing.current = new AbortController();
+    setBusy(true);
+    try { await writeNfc(r.data.url, writing.current.signal); toast("NFC-sticker beschreven", "ok"); } catch (e: any) { if (e?.name !== "AbortError") toast(`Beschrijven mislukt: ${errMsg(e)}`, "error"); } finally { setBusy(false); }
+  };
+  return (
+    <div className="full stack card">
+      <h3>QR- en NFC-stickers</h3>
+      <ErrorBox error={r.error} />
+      {r.data?.codes.map((c: any) => <div key={c.id} className="row between"><span><Badge color="blue">{c.kind.toUpperCase()}</Badge> sticker …{c.eind}</span>
+        <button className="small" onClick={async () => { if (!confirm("Deze sticker loskoppelen? Inklokken met deze sticker werkt dan niet meer.")) return; try { await api(`/api/locations/${id}/codes/${c.id}`, { method: "DELETE" }); r.reload(); } catch (e) { toast(errMsg(e), "error"); } }}>Loskoppelen</button></div>)}
+      <div className="row"><button onClick={() => { setScan(true); nfc.start(); }}>Bestaande sticker koppelen</button>
+        {canWriteNfc() && <button disabled={!r.data} onClick={write}>{busy ? "Houd de sticker tegen de telefoon… (annuleren)" : "NFC-sticker beschrijven"}</button>}</div>
+      {r.data && <Field label="Adres voor een NFC-sticker (te gebruiken in elke NFC-schrijfapp, ook op iPhone)"><input readOnly value={r.data.url} onFocus={(e) => e.target.select()} /></Field>}
+      {scan && <Modal title="Sticker koppelen" onClose={() => setScan(false)}><div className="stack">
+        {nfc.state === "aan" && <div className="alert">Houd uw telefoon tegen de NFC-sticker, of scan de QR-code.</div>}
+        <QrScanner onCancel={() => setScan(false)} onResult={(txt) => { const c = parseCode(txt); if (!c) { toast("Deze QR-code wordt niet herkend", "error"); return false; } link(c); }} /></div></Modal>}
     </div>
   );
 }

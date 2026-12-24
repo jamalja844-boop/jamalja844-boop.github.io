@@ -7,6 +7,8 @@ import { addDays, fmtDate, fmtHours, fmtTime, isoDate, isoWeek, mondayOf, today,
 import { LANGS, Lang, setLang, t, useLang } from "../common/i18n";
 import { queueAdd, queueAll, queueRemove } from "../common/offline";
 import { PhotoButton, QrScanner } from "../common/qr";
+import { NfcState, parseCode, useNfc } from "../nfc";
+import { WorkBadge, WorkList, WorkRing } from "../work";
 import { Badge, DataTable, ErrorBox, Field, Link, Loading, Modal, SignaturePad, StatusBadge, errMsg, navigate, usePath, useApi, useCachedApi, useToast } from "../common/ui";
 
 function useOnline() {
@@ -27,10 +29,19 @@ function getPosition(mode: string): Promise<{ lat?: number; lon?: number; accura
     () => res({}), { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }));
 }
 
-function tokenFromQr(text: string): string | null {
-  const m = text.match(/\/scan\/([A-Za-z0-9_-]{10,})/);
-  return m ? m[1] : /^[A-Za-z0-9_-]{16,}$/.test(text) ? text : null;
-}
+const ICONS: Record<string, string> = {
+  photo: "M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7",
+  home: "M3 11.5 12 4l9 7.5M5.5 9.8V20h13V9.8M10 20v-5.5h4V20", hours: "M12 7v5l3.2 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+  plan: "M4 6h16v14H4zM4 10.5h16M8 3.5V7M16 3.5V7", leave: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  more: "M4 7h16M4 12h16M4 17h16", qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5M20 14v3M14 20h3M20 20v.01",
+  nfc: "M6 8.5a7 7 0 0 1 0 7M10 6a12 12 0 0 1 0 12M14 3.8a16.5 16.5 0 0 1 0 16.4", pin: "M12 21s7-6.3 7-11.500a7 7 0 1 0-14 0C5 14.7 12 21 12 21M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5",
+  pause: "M9 5v14M15 5v14", play: "M8 5l11 7-11 7z", stop: "M6.5 6.500h11v11h-11z", tasks: "M4 6.500l1.5 1.500L8 5.500M4 13l1.5 1.500L8 12M4 19.500l1.5 1.500L8 18.500M12 7h8M12 13.500h8M12 20h8",
+};
+const Icon = ({ n }: { n: string }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[n]} /></svg>;
+
+/** Afgevinkt werk; staat ook op het toestel zodat vinkjes zonder bereik niet verloren gaan. */
+const workKey = (id: number) => `clean_work_${id}`;
+const savedWork = (e: any): Record<string, boolean> => ({ ...e.checklist, ...JSON.parse(localStorage.getItem(workKey(e.id)) || "{}") });
 
 export function EmployeeApp() {
   const path = usePath().split("?")[0];
@@ -54,10 +65,11 @@ export function EmployeeApp() {
     } catch { /* later opnieuw */ }
   }, [toast]);
   useEffect(() => { sync(); const i = setInterval(sync, 30000); addEventListener("online", sync); return () => { clearInterval(i); removeEventListener("online", sync); }; }, [sync]);
-  const tabs: [string, string, string][] = [["/app", "⏱", t("home")], ["/app/uren", "📋", t("my_hours")], ["/app/planning", "📅", t("planning")], ["/app/verlof", "🌴", t("leave")], ["/app/meer", "☰", t("more")]];
+  const nfc = useNfc((code) => { navigator.vibrate?.(60); navigate(`/app/scan/${code}?via=nfc`); });
+  const tabs: [string, string, string][] = [["/app", "home", t("home")], ["/app/uren", "hours", t("my_hours")], ["/app/planning", "plan", t("planning")], ["/app/verlof", "leave", t("leave")], ["/app/meer", "more", t("more")]];
   let page: React.ReactNode;
   if (path === "/app" || path === "/") page = <Home pending={pending} onQueued={sync} />;
-  else if (path.startsWith("/app/scan") || path.startsWith("/scan/")) page = <Scan />;
+  else if (path.startsWith("/app/scan") || path.startsWith("/scan/")) page = <Scan key={path} nfc={nfc} />;
   else if (path === "/app/uren") page = <MyHours />;
   else if (path === "/app/planning") page = <MyPlanning />;
   else if (path === "/app/verlof") page = <Leave />;
@@ -71,7 +83,7 @@ export function EmployeeApp() {
       <div className="mobile-top"><img src="/logo-wit.png" alt="Clean" /><div style={{ flex: 1 }} />{!online && <Badge color="amber">offline</Badge>}{pending > 0 && <Badge color="amber">{pending} wachtend</Badge>}</div>
       {!online && <div className="alert amber small" style={{ borderRadius: 0 }}>{t("offline")}</div>}
       <div className="mobile">{page}</div>
-      <nav className="tabbar">{tabs.map(([to, ic, l]) => <Link key={to} to={to} className={(to === "/app" ? path === "/app" : path.startsWith(to)) ? "active" : ""}><span style={{ fontSize: 20 }}>{ic}</span>{l}</Link>)}</nav>
+      <nav className="tabbar">{tabs.map(([to, ic, l]) => <Link key={to} to={to} className={(to === "/app" ? path === "/app" : path.startsWith(to)) ? "active" : ""}><Icon n={ic} />{l}</Link>)}</nav>
     </>
   );
 }
@@ -82,59 +94,63 @@ function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) 
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState(false);
   const [out, setOut] = useState(false);
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); const f = () => s.reload(); addEventListener("clean-refresh", f); return () => { clearInterval(i); removeEventListener("clean-refresh", f); }; }, []);
+  useEffect(() => { const f = () => s.reload(); addEventListener("clean-refresh", f); return () => removeEventListener("clean-refresh", f); }, []);
   const offlineAction = async (kind: string, extra: any = {}) => {
     await queueAdd({ id: uid(), kind, at: new Date().toISOString(), ...extra });
-    toast("Offline opgeslagen; wordt verzonden zodra er verbinding is", "info");
+    toast(t("saved_offline"), "info");
     onQueued();
   };
   const act = async (path: string, body: any, kind: string) => {
     setBusy(true);
     try {
-      if (!navigator.onLine) { await offlineAction(kind, body); return; }
+      if (!navigator.onLine) { await offlineAction(kind, body); return true; }
       const pos = await getPosition(s.data?.locatiecontrole || "uit");
       await api(path, { body: { ...body, ...pos } });
+      if (kind === "clock_in" || kind === "clock_out") toast(t(kind === "clock_in" ? "clocked_in" : "clocked_out"), "ok");
       s.reload();
+      return true;
     } catch (e: any) {
-      if (e?.status === 0) await offlineAction(kind, body);
-      else toast(errMsg(e), "error");
+      if (e?.status === 0) { await offlineAction(kind, body); return true; }
+      toast(errMsg(e), "error");
+      return false;
     } finally { setBusy(false); }
   };
   if (s.loading && !s.data) return <Loading />;
   if (s.error && !s.data) return <ErrorBox error={s.error} />;
   const d = s.data;
   const a = d.actief;
-  const mins = a ? Math.max(0, Math.floor((now - new Date(a.start).getTime()) / 60000)) : 0;
   return (
-    <div className="stack">
-      <div className="card"><div className="muted small">{t("hello")}</div><h1>{d.medewerker.naam}</h1>
-        <div className="row small muted"><span>{t("hours_today")}: <b>{fmtHours(d.uren_vandaag)}</b></span><span>{t("hours_week")}: <b>{fmtHours(d.uren_week)}</b></span></div></div>
+    <div className="stack" style={{ gap: 14 }}>
+      <div className="hero">
+        {a ? <>
+          <div className="row between"><span className={`pill ${a.op_pauze ? "pause" : ""}`}>{a.op_pauze ? t("on_break") : t("at_work")}</span><span className="sub">{t("working_since")} {fmtTime(a.start)}</span></div>
+          <Timer entry={a} />
+          <b>{a.klant}</b><div className="sub">{a.locatie}{a.adres && ` · ${a.adres}`}</div>
+        </> : <><div className="sub">{t("hello")}</div><h1>{d.medewerker.naam}</h1></>}
+        <div className="kpis"><div>{t("hours_today")}<b>{fmtHours(d.uren_vandaag)}</b></div><div>{t("hours_week")}<b>{fmtHours(d.uren_week)}</b></div></div>
+      </div>
       {pending > 0 && <div className="alert amber small">{pending} actie(s) wachten op verbinding.</div>}
       {a ? (
         <>
-          <div className="card stack">
-            <div className="row between"><b>{a.klant} · {a.locatie}</b>{a.op_pauze ? <Badge color="amber">{t("on_break")}</Badge> : <Badge color="green">{t("at_work")}</Badge>}</div>
-            <div className="muted small">{t("working_since")} {fmtTime(a.start)} ({fmtHours(mins / 60)})</div>
-            {a.instructies && <div className="alert small">{a.instructies}</div>}
+          {a.instructies && <div className="alert">{a.instructies}</div>}
+          <button className="clock-btn out" disabled={busy} onClick={() => setOut(true)}><Icon n="stop" />{t("clock_out")}</button>
+          <div className="tiles">
+            <button disabled={busy} onClick={() => act(a.op_pauze ? "/api/me/break/end" : "/api/me/break/start", {}, a.op_pauze ? "break_end" : "break_start")}><Icon n={a.op_pauze ? "play" : "pause"} />{a.op_pauze ? t("break_end") : t("break_start")}</button>
+            <PhotoButton icon={<Icon n="photo" />} label={t("photo")} onFile={async (f) => { const fd = new FormData(); fd.append("file", f); try { await api(`/api/me/entries/${a.id}/photo`, { form: fd }); toast("Foto opgeslagen", "ok"); } catch (e) { toast(errMsg(e), "error"); } }} />
+            <Link to="/app/taken" className="btn"><Icon n="tasks" />{t("tasks")}</Link>
           </div>
-          <button className="big-btn red" disabled={busy} onClick={() => setOut(true)}>⏹ {t("clock_out")}</button>
-          <button disabled={busy} onClick={() => act(a.op_pauze ? "/api/me/break/end" : "/api/me/break/start", {}, a.op_pauze ? "break_end" : "break_start")} style={{ justifyContent: "center", minHeight: 56 }}>
-            ☕ {a.op_pauze ? t("break_end") : t("break_start")}</button>
-          <div className="row"><PhotoButton label={t("photo")} onFile={async (f) => { const fd = new FormData(); fd.append("file", f); try { await api(`/api/me/entries/${a.id}/photo`, { form: fd }); toast("Foto opgeslagen", "ok"); } catch (e) { toast(errMsg(e), "error"); } }} />
-            <Link to="/app/taken" className="btn">✅ {t("tasks")}</Link></div>
-          {a.checklist_items.length > 0 && <Checklist entry={a} onSaved={s.reload} />}
+          {a.checklist_items.length > 0 && !out && <div className="card"><Work key={a.id} entry={a} /></div>}
         </>
       ) : (
         <>
-          <button className="big-btn green" disabled={busy} onClick={() => navigate("/app/scan")}>▶ {t("clock_in")}</button>
-          <div className="row"><button style={{ flex: 1, justifyContent: "center" }} onClick={() => navigate("/app/scan")}>▦ {t("scan_qr")}</button>
-            <button style={{ flex: 1, justifyContent: "center" }} onClick={() => setPick(true)}>📍 Locatie kiezen</button></div>
+          <button className="clock-btn in" disabled={busy} onClick={() => navigate("/app/scan")}><Icon n="qr" />{t("clock_in")}</button>
+          <div className="tiles"><button onClick={() => navigate("/app/scan")}><Icon n="nfc" />QR / NFC</button>
+            <button onClick={() => setPick(true)}><Icon n="pin" />{t("choose_location")}</button></div>
         </>
       )}
       <div className="card stack">
-        <h3>Vandaag gepland</h3>
-        {d.diensten_vandaag.length === 0 && <div className="muted small">Geen diensten gepland.</div>}
+        <h3>{t("today_planned")}</h3>
+        {d.diensten_vandaag.length === 0 && <div className="muted small">{t("no_shifts")}</div>}
         {d.diensten_vandaag.map((x: any) => (
           <div key={x.id} className="row between"><div><b>{x.start}–{x.eind}</b> {x.klant} · {x.locatie}<div className="small muted">{x.adres} {x.taak && `· ${x.taak}`}</div></div>
             {!a && <button className="small success" disabled={busy} onClick={() => act("/api/me/clock-in", { location_id: x.location_id }, "clock_in")}>Inklokken</button>}</div>
@@ -142,83 +158,115 @@ function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) 
       </div>
       {d.locatiecontrole !== "uit" && <p className="small muted">Bij in- en uitklokken wordt eenmalig gecontroleerd of u bij de locatie bent. Uw locatie wordt niet gevolgd en niet opgeslagen.</p>}
       {pick && <PickLocation onClose={() => setPick(false)} onPick={(id) => { setPick(false); act("/api/me/clock-in", { location_id: id }, "clock_in"); }} />}
-      {out && <ClockOutModal entry={a} onClose={() => setOut(false)} onDone={async (body) => { setOut(false); await act("/api/me/clock-out", body, "clock_out"); }} />}
+      {out && a && <Modal title={t("finish")} onClose={() => setOut(false)}><Finish entry={a} busy={busy} onDone={async (body) => { if (await act("/api/me/clock-out", body, "clock_out")) { localStorage.removeItem(workKey(a.id)); setOut(false); } }} /></Modal>}
     </div>
   );
 }
 
-function Checklist({ entry, onSaved }: { entry: any; onSaved: () => void }) {
-  const [c, setC] = useState<Record<string, boolean>>(entry.checklist || {});
+function Timer({ entry }: { entry: any }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
+  const ms = (x: string | null) => (x ? new Date(x).getTime() : now);
+  const pause = entry.pauzes.reduce((n: number, p: any) => n + ms(p.eind) - ms(p.start), 0);
+  const sec = Math.max(0, Math.floor((now - ms(entry.start) - pause) / 1000));
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  return <div className="timer" role="timer">{p2(Math.floor(sec / 3600))}:{p2(Math.floor(sec / 60) % 60)}:{p2(sec % 60)}</div>;
+}
+
+function Work({ entry }: { entry: any }) {
+  const [c, setC] = useState(() => savedWork(entry));
+  const n = entry.checklist_items.filter((i: string) => c[i]).length, total = entry.checklist_items.length;
+  const toggle = (i: string) => {
+    const next = { ...c, [i]: !c[i] };
+    setC(next);
+    localStorage.setItem(workKey(entry.id), JSON.stringify(next));
+    api("/api/me/checklist", { method: "PUT", body: { checklist: next } }).catch(() => { /* gaat bij uitklokken alsnog mee */ });
+  };
   return (
-    <div className="card stack">
-      <h3>{t("checklist")}</h3>
-      {entry.checklist_items.map((i: string) => <label key={i} className="row" style={{ fontSize: "1.05rem" }}><input type="checkbox" checked={!!c[i]} onChange={async (e) => { const n = { ...c, [i]: e.target.checked }; setC(n); try { await api("/api/me/checklist", { method: "PUT", body: { checklist: n } }); } catch { /* bij uitklokken opnieuw */ } }} />{i}</label>)}
-      <div className="small muted">{Object.values(c).filter(Boolean).length} / {entry.checklist_items.length} gedaan</div>
+    <div className="stack">
+      <div className="row between" style={{ flexWrap: "nowrap" }}><div><h3>{t("worklist")}</h3><div className="small muted">{n === total ? t("all_done") : t("resume_hint")}</div></div><WorkRing done={n} total={total} /></div>
+      <WorkList items={entry.checklist_items} done={c} onToggle={toggle} />
     </div>
   );
 }
 
-function ClockOutModal({ entry, onClose, onDone }: { entry: any; onClose: () => void; onDone: (b: any) => void }) {
+/** Afronden: werklijst nalopen, opmerking, uitklokken. Zowel vanaf het startscherm als na scannen. */
+function Finish({ entry, busy, onDone }: { entry: any; busy: boolean; onDone: (b: any) => void }) {
   const [remarks, setRemarks] = useState("");
   return (
-    <Modal title={t("clock_out")} onClose={onClose}>
-      <div className="stack">
-        <p>{entry.klant} · {entry.locatie}<br /><span className="muted small">sinds {fmtTime(entry.start)}</span></p>
-        <Field label={t("remarks")}><textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Bijv. sleutel teruggelegd, voorraad bijna op" /></Field>
-        <button className="big-btn red" style={{ minHeight: 80 }} onClick={() => onDone({ remarks, checklist: entry.checklist })}>⏹ {t("clock_out")}</button>
-        <button onClick={onClose}>{t("cancel")}</button>
-      </div>
-    </Modal>
+    <div className="stack" style={{ gap: 14 }}>
+      <div><b>{entry.klant} · {entry.locatie}</b><div className="muted small">{t("working_since")} {fmtTime(entry.start)}</div></div>
+      {entry.checklist_items.length > 0 && <Work entry={entry} />}
+      <Field label={t("remarks")}><textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Bijv. sleutel teruggelegd, voorraad bijna op" /></Field>
+      <button className="clock-btn out" disabled={busy} onClick={() => onDone({ remarks, checklist: savedWork(entry) })}><Icon n="stop" />{t("clock_out")}</button>
+    </div>
   );
 }
 
 function PickLocation({ onClose, onPick }: { onClose: () => void; onPick: (id: number) => void }) {
   const l = useApi(() => api<any[]>("/api/me/locations"));
   return (
-    <Modal title="Locatie kiezen" onClose={onClose}>
+    <Modal title={t("choose_location")} onClose={onClose}>
       {l.loading ? <Loading /> : l.data?.length ? <div className="stack">{l.data.map((x) => <button key={x.id} onClick={() => onPick(x.id)} style={{ justifyContent: "flex-start" }}><div style={{ textAlign: "start" }}><b>{x.klant}</b> · {x.naam}<div className="small muted">{x.adres}</div></div></button>)}</div>
         : <p className="muted">Geen locaties in uw planning. Scan de QR-code op de locatie.</p>}
     </Modal>
   );
 }
 
-function Scan() {
+function Scan({ nfc }: { nfc: { state: NfcState; start: () => void } }) {
   const path = usePath();
   const toast = useToast();
+  const via = path.includes("via=nfc") ? "nfc" : "qr";
+  const tok = path.match(/\/scan\/([A-Za-z0-9_-]+)/)?.[1];
   const [info, setInfo] = useState<any>(null);
-  const [tok, setTok] = useState<string | null>(() => { const m = path.match(/\/scan\/([A-Za-z0-9_-]+)/); return m ? m[1] : null; });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!tok) return;
     if (!navigator.onLine) { setInfo({ offline: true }); return; }
-    api(`/api/me/scan/${tok}`).then(setInfo).catch((e) => { toast(errMsg(e), "error"); setTok(null); });
+    api(`/api/me/scan/${tok}`).then(setInfo).catch((e) => { if (e?.status === 0) setInfo({ offline: true }); else { toast(errMsg(e), "error"); navigate("/app/scan", true); } });
   }, [tok]);
-  const go = async (kind: "clock_in" | "clock_out") => {
+  const go = async (kind: "clock_in" | "clock_out", extra: any = {}) => {
     setBusy(true);
+    const offline = async () => { await queueAdd({ id: uid(), kind, at: new Date().toISOString(), qr_token: tok, ...extra }); toast(t("saved_offline"), "info"); };
     try {
-      if (!navigator.onLine) {
-        await queueAdd({ id: uid(), kind, at: new Date().toISOString(), qr_token: tok });
-        toast("Offline opgeslagen", "info");
-      } else {
+      if (info.offline || !navigator.onLine) await offline();
+      else {
         const st = await api("/api/me/status");
         const pos = await getPosition(st.locatiecontrole);
-        await api(kind === "clock_in" ? "/api/me/clock-in" : "/api/me/clock-out", { body: { qr_token: tok, ...pos } });
-        toast(kind === "clock_in" ? "Ingeklokt" : "Uitgeklokt", "ok");
+        await api(kind === "clock_in" ? "/api/me/clock-in" : "/api/me/clock-out", { body: { qr_token: tok, ...(kind === "clock_in" ? { via } : {}), ...extra, ...pos } });
+        toast(t(kind === "clock_in" ? "clocked_in" : "clocked_out"), "ok");
       }
-      navigate("/app", true);
-    } catch (e) { toast(errMsg(e), "error"); } finally { setBusy(false); }
+    } catch (e: any) {
+      if (e?.status !== 0) { toast(errMsg(e), "error"); setBusy(false); return; }
+      await offline();
+    }
+    const id = info.actief?.id;
+    if (kind === "clock_out" && id) localStorage.removeItem(workKey(id));
+    navigate("/app", true);
   };
-  if (!tok) return <div className="stack"><h2>{t("scan_qr")}</h2><QrScanner onResult={(txt) => { const x = tokenFromQr(txt); if (x) setTok(x); else toast("Dit is geen Clean-locatiecode", "error"); }} onCancel={() => navigate("/app")} /></div>;
+  if (!tok) return (
+    <div className="stack" style={{ gap: 14 }}>
+      <div><h1>{t("scan_qr")}</h1><div className="muted">{t(nfc.state === "geen" ? "scan_help_qr" : "scan_help")}</div></div>
+      {nfc.state !== "geen" && <div className="nfc-box"><Icon n="nfc" /><div>{t(nfc.state === "aan" ? "nfc_ready" : nfc.state === "uit" ? "nfc_off" : "scan_help")}</div>{nfc.state === "start" && <button className="primary" onClick={nfc.start}>{t("nfc_enable")}</button>}</div>}
+      <QrScanner onResult={(txt) => { const x = parseCode(txt); if (!x) { toast(t("unknown_code"), "error"); return false; } navigator.vibrate?.(60); navigate(`/app/scan/${x}`); }} onCancel={() => navigate("/app")} />
+    </div>
+  );
   if (!info) return <Loading />;
-  if (info.offline) return <div className="stack"><div className="alert amber">Offline: locatie kan niet worden gecontroleerd, de actie wordt later verwerkt.</div>
-    <button className="big-btn green" onClick={() => go("clock_in")}>▶ {t("clock_in")}</button><button className="big-btn red" onClick={() => go("clock_out")}>⏹ {t("clock_out")}</button></div>;
+  if (info.offline) {
+    // zonder bereik is de laatst bekende stand van het toestel het enige houvast
+    const last = JSON.parse(localStorage.getItem("clean_status") || "{}").actief;
+    return <div className="stack" style={{ gap: 14 }}><div className="alert amber">Offline: locatie kan niet worden gecontroleerd, de actie wordt later verwerkt.</div>
+      <button className="clock-btn in" disabled={busy} onClick={() => go("clock_in")}><Icon n="play" />{t("clock_in")}</button>
+      <button className="clock-btn out" disabled={busy} onClick={() => go("clock_out", last ? { checklist: savedWork(last) } : {})}><Icon n="stop" />{t("clock_out")}</button></div>;
+  }
   return (
-    <div className="stack">
-      <div className="card"><div className="muted small">{info.klant}</div><h1>{info.locatie}</h1><div className="muted">{info.adres}</div>{info.instructies && <div className="alert small" style={{ marginTop: 8 }}>{info.instructies}</div>}</div>
-      {info.actie === "inklokken" && <button className="big-btn green" disabled={busy} onClick={() => go("clock_in")}>▶ {t("clock_in")}</button>}
-      {info.actie === "uitklokken" && <button className="big-btn red" disabled={busy} onClick={() => go("clock_out")}>⏹ {t("clock_out")}</button>}
+    <div className="stack" style={{ gap: 14 }}>
+      <div className="hero"><span className="pill">{via === "nfc" ? "NFC" : "QR"}</span><h1 style={{ marginTop: 12 }}>{info.locatie}</h1><div className="sub">{info.klant}{info.adres && ` · ${info.adres}`}</div></div>
+      {info.instructies && <div className="alert">{info.instructies}</div>}
+      {info.actie === "inklokken" && <button className="clock-btn in" disabled={busy} onClick={() => go("clock_in")}><Icon n="play" />{t("clock_in")}</button>}
+      {info.actie === "uitklokken" && <div className="card"><Finish entry={info.actief} busy={busy} onDone={(b) => go("clock_out", b)} /></div>}
       {info.actie === "andere_locatie" && <div className="alert red">U bent nog ingeklokt bij {info.actief?.locatie}. Klok daar eerst uit.</div>}
-      <button onClick={() => navigate("/app")}>{t("back")}</button>
+      <button style={{ justifyContent: "center" }} onClick={() => navigate("/app")}>{t("back")}</button>
     </div>
   );
 }
@@ -236,7 +284,7 @@ function MyHours() {
         <div className="card"><div className="row between"><span>{t("total")}</span><b style={{ fontSize: "1.4rem" }}>{fmtHours(r.data.totaal.uren)}</b></div>
           {r.data.totaal.overuren > 0 && <div className="small muted">waarvan overuren {fmtHours(r.data.totaal.overuren)}</div>}</div>
         {r.data.regels.map((x: any) => (
-          <div key={x.id} className="card"><div className="row between"><b>{fmtDate(x.datum)}</b><StatusBadge s={x.status} /></div>
+          <div key={x.id} className="card"><div className="row between"><b>{fmtDate(x.datum)}</b><span className="row"><WorkBadge done={x.werk_gedaan} total={x.werk_totaal} /><StatusBadge s={x.status} /></span></div>
             <div>{x.klant} · {x.object}</div><div className="small muted">{fmtTime(x.start)}–{x.eind ? fmtTime(x.eind) : "…"} · pauze {x.pauze_min} min · <b>{fmtHours(x.uren)}</b> {x.bron === "offline" && "· offline"}</div></div>
         ))}
       </>}
@@ -368,7 +416,7 @@ function More({ onLogout }: { onLogout: () => void }) {
   return (
     <div className="stack">
       <Field label={t("language")}><select value={lang} onChange={(e) => changeLang(e.target.value as Lang)}>{Object.entries(LANGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-      <Link to="/app/taken" className="btn">✅ {t("tasks")}</Link>
+      <Link to="/app/taken" className="btn"><Icon n="tasks" />{t("tasks")}</Link>
       <Link to="/app/meldingen" className="btn">🔔 {t("notifications")}</Link>
       <Link to="/app/account" className="btn">🔐 Account, pincode en 2FA</Link>
       <button onClick={onLogout}>{t("logout")}</button>

@@ -18,8 +18,8 @@ from ..core.config import COMPANY, LOGO
 from ..core.db import get_db
 from ..core.models import User
 from ..core.security import require
-from ..models import Customer, Employee, Location, PayRate, Shift, TimeEntry, WageHistory, _qr
-from ..services import customer_or_404, emp_or_404, loc_or_404
+from ..models import Customer, Employee, Location, LocationCode, PayRate, Shift, TimeEntry, WageHistory, _qr
+from ..services import customer_or_404, emp_or_404, loc_by_code, loc_or_404
 
 router = APIRouter(prefix="/api", tags=["stamgegevens"])
 
@@ -192,6 +192,46 @@ def regenerate_qr(lid: int, user: User = Depends(require("klanten")), db: Sessio
     return {"ok": True}
 
 
+class CodeIn(BaseModel):
+    code: str = Field(pattern=r"^[A-Za-z0-9_-]{8,100}$")
+    kind: str = Field("qr", pattern="^(qr|nfc)$")
+
+
+@router.get("/locations/{lid}/codes")
+def location_codes(lid: int, user: User = Depends(require("klanten")), db: Session = Depends(get_db)):
+    """Adres voor op een NFC-sticker en de gekoppelde bestaande stickers."""
+    loc = loc_or_404(db, lid)
+    return {"url": qr_payload(loc), "codes": [{"id": c.id, "kind": c.kind, "eind": c.code[-6:], "created_at": c.created_at}
+                                              for c in db.query(LocationCode).filter_by(location_id=lid).order_by(LocationCode.id)]}
+
+
+@router.post("/locations/{lid}/codes")
+def link_code(lid: int, body: CodeIn, user: User = Depends(require("klanten")), db: Session = Depends(get_db)):
+    """Bestaande QR- of NFC-sticker koppelen; een sticker hoort altijd bij precies één locatie."""
+    loc = loc_or_404(db, lid)
+    cur = loc_by_code(db, body.code)
+    if cur:
+        raise HTTPException(409, "Deze sticker is al aan deze locatie gekoppeld" if cur.id == lid
+                            else f"Deze sticker hoort al bij {cur.customer.name} · {cur.name}")
+    c = LocationCode(location_id=loc.id, code=body.code, kind=body.kind)
+    db.add(c)
+    db.commit()
+    log(db, user.email, "sticker_gekoppeld", "location", loc.id, after={"soort": body.kind, "eind": body.code[-6:]})
+    return {"id": c.id}
+
+
+@router.delete("/locations/{lid}/codes/{cid}")
+def unlink_code(lid: int, cid: int, user: User = Depends(require("klanten")), db: Session = Depends(get_db)):
+    c = db.get(LocationCode, cid)
+    if not c or c.location_id != lid:
+        raise HTTPException(404, "Sticker niet gevonden")
+    before = {"soort": c.kind, "eind": c.code[-6:]}
+    db.delete(c)
+    db.commit()
+    log(db, user.email, "sticker_ontkoppeld", "location", lid, before=before, level="waarschuwing")
+    return {"ok": True}
+
+
 def qr_payload(loc: Location) -> str:
     return f"{settings.public_url.rstrip('/')}/scan/{loc.qr_token}"
 
@@ -222,7 +262,7 @@ def qr_pdf(lid: int, user: User = Depends(require("klanten:lezen")), db: Session
     c.drawImage(ImageReader(buf_img), (w - size) / 2, h - 105 * mm - size, width=size, height=size)
     c.setFont("Helvetica", 10)
     c.setFillColorRGB(0.3, 0.33, 0.4)
-    c.drawCentredString(w / 2, 40 * mm, "Open de app CLEAN TIJDREGISTRATIE PRO en kies 'Scan QR'.")
+    c.drawCentredString(w / 2, 40 * mm, "Open de app en scan deze code, of houd uw telefoon tegen de NFC-sticker (indien aanwezig).")
     c.drawCentredString(w / 2, 34 * mm, "Deze code is alleen geldig voor deze locatie. Niet verwijderen of kopiëren.")
     c.setFont("Helvetica", 8)
     c.drawCentredString(w / 2, 18 * mm, f"{COMPANY['name']} · {COMPANY['address']}, {COMPANY['postal']} {COMPANY['city']} · {COMPANY['phone']}")

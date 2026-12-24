@@ -1,0 +1,40 @@
+/* Medewerker-app en werklijst. Gebruikt de kleuren uit common/style.css (licht en donker). */
+.hero { background: linear-gradient(145deg, #0b2545, #17457f); color: #fff; border-radius: 22px; padding: 20px; box-shadow: 0 10px 30px rgba(11, 37, 69, .22); }
+.hero h1 { font-size: 1.45rem; letter-spacing: -.01em; }
+.hero .sub { color: #c3d3ea; font-size: .88rem; }
+.hero .timer { font-size: 2.9rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; margin: 12px 0 2px; }
+.hero .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.hero .kpis div { background: rgba(255, 255, 255, .1); border-radius: 14px; padding: 10px 14px; font-size: .8rem; color: #c3d3ea; }
+.hero .kpis b { display: block; color: #fff; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.pill { display: inline-flex; align-items: center; gap: 7px; border-radius: 99px; padding: 5px 12px; font-size: .8rem; font-weight: 600; background: rgba(255, 255, 255, .14); }
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+.pill.pause::before { background: #fbbf24; }
+.clock-btn { width: 100%; min-height: 92px; border: 0; border-radius: 20px; color: #fff; font-size: 1.3rem; font-weight: 750; letter-spacing: .03em; justify-content: center; gap: 12px; transition: transform .12s, filter .12s; }
+.clock-btn:active { transform: scale(.985); filter: brightness(.94); }
+.clock-btn.in { background: #15803d; box-shadow: 0 8px 22px rgba(21, 128, 61, .28); }
+.clock-btn.out { background: #c81e1e; box-shadow: 0 8px 22px rgba(200, 30, 30, .24); }
+.clock-btn svg { width: 28px; height: 28px; }
+.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.tiles > * { flex-direction: column; justify-content: center; text-align: center; min-height: 78px; border-radius: 16px; font-size: .84rem; font-weight: 600; padding: 10px 6px; }
+.tiles svg { width: 24px; height: 24px; color: var(--blue); }
+.icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.mobile .card { border-radius: 18px; }
+.mobile h3 { font-size: 1.05rem; margin: 0; }
+.work { display: flex; flex-direction: column; gap: 12px; }
+.work-group { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 700; color: var(--text-2); padding: 0 2px 6px; }
+.work-item { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 13px; margin-bottom: 6px; cursor: pointer; transition: background .15s, border-color .15s; }
+.work-item > span:not(.badge) { flex: 1; }
+.work-item input { appearance: none; width: 26px; height: 26px; min-height: 26px; padding: 0; margin: 0; border: 2px solid var(--text-2); border-radius: 8px; flex-shrink: 0; background: var(--surface); cursor: inherit; }
+.work-item input:checked { border-color: #15803d; background: #15803d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 20px no-repeat; }
+.work-item.done { background: var(--green-soft); border-color: transparent; }
+.work-item.fixed { cursor: default; min-height: 42px; padding: 7px 12px; }
+.ring { width: 58px; height: 58px; flex-shrink: 0; }
+.ring circle { fill: none; stroke: var(--surface-2); stroke-width: 5; }
+.ring .fill { stroke: var(--green); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset .35s ease; }
+.ring text { font-size: 12px; font-weight: 700; fill: var(--text); }
+.tabbar a .icon { width: 23px; height: 23px; }
+.nfc-box { display: flex; align-items: center; gap: 14px; border-radius: 16px; background: var(--blue-soft); padding: 14px 16px; }
+.nfc-box svg { width: 30px; height: 30px; color: var(--blue); }
+.nfc-box div { flex: 1; }
+body:has(.tabbar) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) { .clock-btn, .work-item, .ring .fill { transition: none; } }

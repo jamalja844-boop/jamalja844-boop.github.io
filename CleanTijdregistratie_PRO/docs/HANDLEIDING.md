@@ -18,11 +18,12 @@ Tweestapsverificatie (authenticator-app) is verplicht voor Eigenaar en Administr
 
 1. **Inloggen** met e-mail en wachtwoord. Daarna kunt u op uw eigen toestel een **pincode** instellen of (app)
    **vingerafdruk/Face ID** gebruiken. Na 5 foute pincodes moet u opnieuw met wachtwoord inloggen.
-2. **Inklokken**: groene knop. Kies de locatie via **QR-code scannen** (hangt op locatie) of **Locatie kiezen**.
+2. **Inklokken**: groene knop. Scan de **QR-code**, houd uw telefoon tegen de **NFC-sticker** of tik op **Locatie kiezen**.
    Staat locatiecontrole aan, dan wordt op dat moment éénmalig uw positie bepaald en alleen de afstand tot de locatie
    opgeslagen (geen coördinaten). U kunt niet twee keer tegelijk ingeklokt zijn.
 3. **Pauze**: *Pauze starten* / *Pauze beëindigen*.
-4. **Uitklokken**: rode knop. Vink de checklist af, voeg zo nodig een opmerking of foto toe.
+4. **Werklijst**: vink per ruimte aan wat u heeft gedaan. **Uitklokken**: rode knop; loop de werklijst na en voeg zo nodig een
+   opmerking toe. Wat niet is aangevinkt, ziet kantoor als *niet gedaan*.
 5. **Geen bereik?** Acties worden op het toestel bewaard (max. 72 uur, instelbaar) en verzonden zodra er weer
    verbinding is, met de oorspronkelijke tijd.
 6. **Mijn uren**: overzicht per week. **Handmatige uren** (vergeten te klokken) gaan ter goedkeuring naar de leidinggevende.
@@ -53,6 +54,25 @@ Tweestapsverificatie (authenticator-app) is verplicht voor Eigenaar en Administr
 - **Rapportages**: urenrapport en loonrapport als PDF (met logo, bedrijfsgegevens, grafiek, paginanummers,
   handtekeningruimte) en Excel (opgemaakt, filters, vastgezette koppen, formules voor totalen, aparte tabbladen).
   De totalen in PDF, Excel, dashboard en loonexport zijn gelijk (geautomatiseerd getest).
+
+## QR- en NFC-stickers
+
+Open *Klanten en locaties → Wijzigen* bij een (opgeslagen) locatie:
+
+- **Bestaande sticker koppelen**: scan met de telefoon de QR-code van een sticker die al bij de klant hangt (ook die van het
+  medewerkersportaal) of houd de telefoon tegen de NFC-sticker. Een sticker hoort bij één locatie. De sticker zelf verandert niet.
+- **NFC-sticker beschrijven**: zet het adres van deze locatie op de sticker. De oude inhoud wordt vervangen.
+- **Standaard werklijst toevoegen**: vult de werklijst met veelvoorkomende taken; pas deze per locatie aan. Schrijf `Ruimte: taak`
+  om taken per ruimte te groeperen.
+
+| Telefoon | QR-code | NFC-sticker |
+|---|---|---|
+| Android-app | live camera | ja, zolang de app open is |
+| Chrome op Android | live camera via https; anders een foto van de code | alleen via https |
+| iPhone (Safari) | live camera via https; anders een foto van de code | alleen een sticker die met het adres van de locatie is beschreven; de iPhone opent dan de app in de browser |
+
+Op het dashboard ziet kantoor per medewerker live hoeveel taken zijn afgevinkt; bij *Registraties* staat per dienst het
+uitgevoerde werk.
 
 ## Berekening van uren
 

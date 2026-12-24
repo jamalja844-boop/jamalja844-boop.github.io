@@ -72,6 +72,17 @@ class Location(Base):
     customer = relationship(Customer)
 
 
+class LocationCode(Base):
+    """Bestaande QR- of NFC-sticker (bv. van het medewerkersportaal) die ook bij deze locatie hoort."""
+    __tablename__ = "location_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    location_id: Mapped[int] = mapped_column(ForeignKey("locations.id", ondelete="CASCADE"), index=True)
+    code: Mapped[str] = mapped_column(String(100), unique=True)
+    kind: Mapped[str] = mapped_column(String(10), default="qr")  # qr|nfc
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    location = relationship(Location)
+
+
 class Shift(Base):
     """Geplande dienst. 'concept' is alleen zichtbaar voor planners; pas na 'publiceren' ziet de medewerker hem."""
     __tablename__ = "shifts"
@@ -104,7 +115,7 @@ class TimeEntry(Base):
     start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     end_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     pause_min: Mapped[int] = mapped_column(Integer, default=0)  # handmatig opgegeven pauze (naast geregistreerde pauzes)
-    source: Mapped[str] = mapped_column(String(20), default="app")  # qr|app|handmatig|offline|koppeling|correctie
+    source: Mapped[str] = mapped_column(String(20), default="app")  # qr|nfc|app|handmatig|offline|koppeling|correctie
     status: Mapped[str] = mapped_column(String(20), default="actief")  # actief|afgerond|ingediend|goedgekeurd|afgekeurd
     remarks: Mapped[str] = mapped_column(Text, default="")
     manual_reason: Mapped[str] = mapped_column(Text, default="")
