@@ -394,3 +394,44 @@ i.s2 { background: var(--chart-2); }
 .portaal:has(.p-nav) { padding-bottom: 16px; }
 body:has(.p-nav) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 body:has(.portaal) :is(.ios-hint, .install-btn) { position: static; margin: 0 16px 16px; box-shadow: none; }
+
+/* uren controleren: keuzemenu met vinkjes, telling en download */
+.uren-filter, .uren-balk { margin-bottom: 14px; }
+.uren-periode { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.uren-periode span { text-align: center; }
+.uren-periode small { display: block; color: var(--muted); }
+.uren-periode label { margin: 0; }
+.uren-keuzes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.uren-export { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; margin-top: 14px; }
+.uren-export .field { margin: 0; }
+.uren-export select { min-height: 40px; }
+.uren-knoppen { display: flex; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; }
+.uren-telling .kpis { margin-bottom: 6px; }
+.uren-extra { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; margin: 0 0 14px; }
+.uren-extra b { color: var(--text); font-variant-numeric: tabular-nums; }
+.bezig { opacity: .6; transition: opacity .2s .15s; }
+.afwijking { color: var(--warn); }
+.ms { position: relative; min-width: 0; }
+.ms-label { font-size: .8rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.ms-knop { width: 100%; display: flex; gap: 8px; align-items: center; font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; cursor: pointer; text-align: left; min-height: 40px; }
+.ms-knop:hover, .ms-knop[aria-expanded="true"], .ms-knop.aan { border-color: var(--brand-2); }
+.ms-knop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ms-knop span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-knop i { font-style: normal; color: var(--muted); }
+.ms-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: max(100%, 300px); max-width: calc(100vw - 32px); background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 12px; display: flex; flex-direction: column; gap: 8px; animation: inkomen .15s ease-out; }
+.ms-kop, .ms-acties { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .88rem; }
+.ms-acties .link:disabled { color: var(--muted); cursor: default; }
+.ms-lijst { overflow-y: auto; max-height: 280px; overscroll-behavior: contain; }
+.ms-lijst label { display: flex; gap: 10px; align-items: center; margin: 0; padding: 7px 6px; border-radius: 8px; color: var(--text); font-size: .9rem; cursor: pointer; }
+.ms-lijst label:hover { background: var(--bg-2); }
+.ms-lijst label.stil { color: var(--muted); }
+.ms-lijst span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ms-lijst small { display: block; color: var(--muted); }
+.ms-lijst em { font-style: normal; font-size: .76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ms-lijst input, .uren-filter ~ .table-wrap td input[type=checkbox], .uren-filter ~ .table-wrap th input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--brand-2); flex: none; }
+@media (max-width: 700px) {
+  .ms-menu { position: fixed; inset: auto 0 0 0; top: auto; width: 100%; max-width: none; max-height: 82vh; border-radius: 16px 16px 0 0; z-index: 60; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .ms-lijst { max-height: none; flex: 1; }
+  .ms-lijst label { padding: 11px 6px; }
+  .uren-knoppen .btn { flex: 1; justify-content: center; min-height: 44px; }
+}

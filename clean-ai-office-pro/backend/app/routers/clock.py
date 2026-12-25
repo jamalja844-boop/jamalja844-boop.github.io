@@ -1,9 +1,9 @@
 """Medewerkersportaal (/api/mijn: alleen eigen gegevens) en het kantoorgedeelte van inklokken en uren (/api/klok)."""
 import secrets
 from datetime import date, datetime, time, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -12,9 +12,8 @@ from ..config import settings
 from ..core import TZ, get_setting, log, notify, put_setting, today
 from ..db import get_db
 from ..models import Absence, ClockSession, Employee, Location, Shift, TimeEntry, User, now
-from ..security import current_user, hash_password, require
-from ..services import bookkeeping, clock, planning
-from ..services.documents import excel
+from ..security import current_user, has_scope, hash_password, require
+from ..services import clock, hours_report, planning
 
 router = APIRouter(prefix="/api", tags=["inklokken"])
 staff, admin, hr = require("personeel:basis"), require("administratie"), require("hr")
@@ -250,46 +249,72 @@ def adjust(tid: int, body: AdjustIn, u: User = Depends(admin), db: Session = Dep
     return {"ok": True}
 
 
+class Choice(BaseModel):
+    """Eén keuze voor scherm, totalen en export, zodat die altijd over dezelfde regels gaan."""
+    start: date
+    end: date
+    medewerkers: list[int] = []
+    klanten: list[int] = []
+    objecten: list[int] = []
+    statussen: list[Literal["ingediend", "goedgekeurd", "afgekeurd"]] = []
+    omvang: Literal["gefilterd", "selectie", "alles"] = "gefilterd"
+    regels: list[int] = []  # aangevinkte urenregels, alleen bij omvang 'selectie'
+
+
+def chosen(db: Session, c: Choice) -> list[dict]:
+    span(c.start, c.end)
+    return hours_report.select(clock.hours(db, c.start, c.end), c)
+
+
+@router.post("/klok/uren/overzicht")
+def overview(c: Choice, u: User = Depends(staff), db: Session = Depends(get_db)):
+    """Gefilterde regels voor de tabel, met per filter de keuzes."""
+    span(c.start, c.end)
+    data = clock.hours(db, c.start, c.end)
+    return {"regels": hours_report.select(data, c), "keuzes": hours_report.options(db, data, c),
+            "mag_beheren": has_scope(u, "administratie"), "rapporten": hours_report.catalog()}
+
+
+@router.post("/klok/uren/totalen")
+def hour_totals(c: Choice, _: User = Depends(staff), db: Session = Depends(get_db)):
+    return hours_report.totals(chosen(db, c))
+
+
 @router.post("/klok/uren/goedkeuren")
-def approve_all(p: tuple = Depends(span), u: User = Depends(admin), db: Session = Depends(get_db)):
-    """Alles zonder signaal in één keer; regels met een signaal beoordeelt u zelf."""
-    ids = [r["id"] for r in clock.hours(db, *p) if r["status"] == "ingediend" and not r["signalen"]]
+def approve_all(p: tuple = Depends(span), c: Choice | None = None, u: User = Depends(admin), db: Session = Depends(get_db)):
+    """Alles zonder signaal of afwijking in één keer; de andere regels beoordeelt u zelf."""
+    rows = chosen(db, c) if c else clock.hours(db, *p)
+    ids = [r["id"] for r in rows if hours_report.ready(r)]
     n = db.query(TimeEntry).filter(TimeEntry.id.in_(ids), TimeEntry.status == "ingediend").update({"status": "goedgekeurd"}, synchronize_session=False)
     db.commit()
     log(db, u.email, "uren_goedgekeurd", "timeentry", details={"aantal": n, "van": str(p[0]), "tot": str(p[1])})
     return {"goedgekeurd": n}
 
 
-DAGEN = ("maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag")
-BRON = {"geklokt": "klok", "zelf": "medewerker", "rooster": "rooster"}
+class ExportIn(Choice):
+    soort: Literal["xlsx", "pdf"]
+    rapport: Literal["uitgebreid", "medewerker", "klant", "eenvoudig", "loon"] = "uitgebreid"
+    kolommen: list[str] = []
+    apart: Literal["", "medewerker", "klant", "object"] = ""
+
+
+@router.post("/klok/uren/export")
+def export_hours(c: ExportIn, u: User = Depends(admin), db: Session = Depends(get_db)):
+    rows = chosen(db, c)
+    if c.omvang == "selectie" and len(rows) != len(set(c.regels)):
+        raise HTTPException(409, "De uren zijn intussen gewijzigd. Vernieuw de pagina en controleer uw selectie.")
+    try:
+        data, name, kind = hours_report.export(db, rows, c)
+    except ValueError as x:
+        raise HTTPException(400, str(x))
+    log(db, u.email, "uren_geexporteerd", details={"van": str(c.start), "tot": str(c.end), "soort": c.soort, "rapport": c.rapport, "omvang": c.omvang, "regels": len(rows)})
+    return Response(data, media_type=kind, headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @router.get("/klok/export")
-def export(soort: str, p: tuple = Depends(span), u: User = Depends(admin), db: Session = Depends(get_db)):
-    if soort not in ("xlsx", "pdf"):
-        raise HTTPException(400, "Onbekende soort")
-    data = clock.hours(db, *p)
-    rows = [["Week", "Dag", "Datum", "Medewerker", "Object", "In", "Uit", "Pauze (min)", "Tijd volgens", "Uren", "Status", "Notitie"]] + \
-           [[r["week"], DAGEN[d.weekday()], d, r["medewerker"], r["object"], r["in"] or "", r["uit"] or "", "" if r["pauze"] is None else r["pauze"],
-             BRON.get(r["tijdbron"], ""), r["uren"], r["status"], r["notitie"]] for r in data for d in [date.fromisoformat(r["datum"])]]
-    totals: dict[str, float] = {}
-    for r in data:
-        if r["status"] != "afgekeurd":
-            totals[r["medewerker"]] = totals.get(r["medewerker"], 0) + r["uren"]
-    out = settings.documents_dir / "uren" / f"uren-{p[0]}-{p[1]}.{soort}"
-    if soort == "xlsx":
-        # Vrije tekst die met = + - @ begint mag in Excel geen formule worden
-        safe = [[("'" + c if isinstance(c, str) and c[:1] in "=+-@" and c else c) for c in r] for r in rows]
-        excel({"Uren": safe, "Totaal per medewerker": [["Medewerker", "Uren"]] + [[k, round(v, 2)] for k, v in sorted(totals.items())]}, out)
-    else:
-        rows = [[str(c).replace(".", ",") if isinstance(c, float) else c for c in r] for r in rows]
-        # Op papier is minder ruimte: korte dag en korte koppen
-        rows = [["Week", "Dag", "Datum", "Medewerker", "Object", "In", "Uit", "Pauze", "Bron", *rows[0][9:]]] + [[r[0], r[1][:2], *r[2:]] for r in rows[1:]]
-        rows += [["", "", "", f"Totaal {k}", "", "", "", "", "", f"{round(v, 2):g}".replace(".", ","), "", ""] for k, v in sorted(totals.items())]
-        out.parent.mkdir(parents=True, exist_ok=True)
-        bookkeeping._pdf(db, "Urenoverzicht", *p, rows, set(), "Bron rooster: niet geklokt, tijd uit het rooster. Pauze in minuten. Afgekeurde uren tellen niet mee in de totalen.", out)
-    log(db, u.email, "uren_geexporteerd", details={"van": str(p[0]), "tot": str(p[1]), "soort": soort})
-    return FileResponse(out, filename=out.name)
+def export(soort: Literal["xlsx", "pdf"], p: tuple = Depends(span), u: User = Depends(admin), db: Session = Depends(get_db)):
+    """Bestaand adres: alle uren van de periode."""
+    return export_hours(ExportIn(start=p[0], end=p[1], soort=soort), u, db)
 
 
 @router.get("/klok/verlof")

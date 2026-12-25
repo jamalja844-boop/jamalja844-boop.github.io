@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Badge, Empty, Field, Kpi, Loading, Modal, PageHead, Tabs, useToast } from "@/components/ui";
-import { addDays, api, d, download, dt, iso, num, useApi, weekNr, weekStart } from "@/lib/api";
+import { api, d, download, dt, iso, useApi } from "@/lib/api";
+import { Controleren } from "./controleren";
 
 const MANIER: Record<string, string> = { qr: "QR-code", rooster: "Rooster", zelf_gekozen: "Zelf gekozen" };
 const duur = (r: any) => {
@@ -10,39 +11,22 @@ const duur = (r: any) => {
 };
 const Signalen = ({ l }: { l: string[] }) => <>{l.map((x) => <Badge key={x} s="waarschuwing">⚠ {x}</Badge>)}</>;
 
-const dagNaam = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "long" });
-const BRON: Record<string, string> = { geklokt: "Geklokt", zelf: "Door de medewerker ingevuld", rooster: "Volgens het rooster, niet geklokt" };
-const Tijd = ({ r, k }: { r: any; k: "in" | "uit" }) => <td title={BRON[r.tijdbron]}>{!r[k] ? "–" : r.tijdbron === "rooster" ? <i className="muted">{r[k]}</i> : <b>{r[k]}</b>}</td>;
-
 export default function Uren() {
   const [tab, setTab] = useState("nu");
-  const [ws, setWs] = useState(weekStart());
-  const [filter, setFilter] = useState("");
-  const start = iso(ws), end = iso(addDays(ws, 6)), p = `start=${start}&end=${end}`;
   const { data: nu, error: eNu, reload: rNu } = useApi<any>(tab === "nu" ? "/klok/nu" : null, 20000);
-  const { data: uren, error: eU, reload: rU } = useApi<any[]>(tab === "uren" ? `/klok/uren?${p}` : null);
   const { data: verlof, error: eV, reload: rV } = useApi<any[]>("/klok/verlof", 60000);
   const { data: obj, error: eO, reload: rO } = useApi<any>(tab === "qr" ? "/klok/objecten" : null);
   const { data: acc, error: eA, reload: rA } = useApi<any[]>(tab === "accounts" ? "/klok/accounts" : null);
   const [sluit, setSluit] = useState<any>(null);
-  const [pas, setPas] = useState<any>(null);
   const [nieuw, setNieuw] = useState<any>(null);
   const toast = useToast();
   const doe = async (f: () => Promise<any>, ok: string | ((r: any) => string), na: () => void) => {
     try { const r = await f(); toast(typeof ok === "string" ? ok : ok(r)); na(); return r; } catch (e: any) { toast(e.message); }
   };
-  const regels = (uren || []).filter((r) => !filter || String(r.employee_id) === filter);
-  const namen = [...new Map((uren || []).map((r) => [r.employee_id, r.medewerker])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  const som = (st: string) => regels.filter((r) => r.status === st).reduce((a, r) => a + r.uren, 0);
 
   return (
     <>
       <PageHead title="Inklokken & uren" sub="Wie werkt er nu, uren controleren, verlof, QR-codes en accounts voor het medewerkersportaal">
-        {tab === "uren" && <>
-          <button className="btn" aria-label="Vorige week" onClick={() => setWs(addDays(ws, -7))}>‹</button><span className="small" style={{ alignSelf: "center" }}><b>Week {weekNr(ws)}</b> · {d(start)} – {d(end)}</span><button className="btn" aria-label="Volgende week" onClick={() => setWs(addDays(ws, 7))}>›</button>
-          <button className="btn" onClick={() => download(`/klok/export?${p}&soort=xlsx`, `uren-${start}.xlsx`).catch((e) => toast(e.message))}>⬇ Excel</button>
-          <button className="btn" onClick={() => download(`/klok/export?${p}&soort=pdf`, `uren-${start}.pdf`).catch((e) => toast(e.message))}>⬇ PDF</button>
-          <button className="btn primary" onClick={() => doe(() => api(`/klok/uren/goedkeuren?${p}`, { method: "POST" }), (r) => `${r.goedgekeurd} regel(s) zonder signaal goedgekeurd`, rU)}>Alles zonder signaal goedkeuren</button></>}
         {tab === "qr" && <button className="btn primary" onClick={() => download("/klok/qr", "qr-codes-alle-objecten.pdf").catch((e) => toast(e.message))}>⬇ Alle QR-posters</button>}
       </PageHead>
       <Tabs tabs={[["nu", "Nu aan het werk"], ["uren", "Uren controleren"], ["verlof", `Verlofaanvragen${verlof?.length ? ` (${verlof.length})` : ""}`], ["qr", "QR-codes"], ["accounts", "Accounts medewerkers"]]} value={tab} onChange={setTab} />
@@ -56,22 +40,7 @@ export default function Uren() {
             <td><button className="btn sm" onClick={() => { const x = new Date(); setSluit({ ...r, datum: iso(x), tijd: x.toTimeString().slice(0, 5) }); }}>Uitklokken</button></td></tr>)}</tbody></table>}</div>
       </>)}
 
-      {tab === "uren" && (!uren ? <Loading error={eU} /> : <>
-        <div className="kpis"><Kpi v={num(som("ingediend"), 2)} l="Uren te controleren" /><Kpi v={num(som("goedgekeurd"), 2)} l="Uren goedgekeurd" /><Kpi v={regels.filter((r) => r.status === "ingediend" && r.signalen.length).length} l="Regels met een signaal" /></div>
-        <div className="card table-wrap">
-          <div className="row head"><h3>Uren per dag</h3><select aria-label="Medewerker" style={{ width: 220 }} value={filter} onChange={(e) => setFilter(e.target.value)}><option value="">Alle medewerkers</option>{namen.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></div>
-          {!regels.length ? <Empty>Geen uren in deze week</Empty> : <table>
-            <thead><tr><th>Week</th><th>Dag</th><th>Datum</th><th>Medewerker</th><th>Object</th><th>In</th><th>Uit</th><th className="r">Pauze</th><th className="r">Uren</th><th>Bijzonderheden</th><th>Status</th><th></th></tr></thead>
-            <tbody>{regels.map((r) => <tr key={r.id}><td>{r.week}</td><td>{dagNaam(r.datum)}</td><td style={{ whiteSpace: "nowrap" }}>{d(r.datum)}</td><td><b>{r.medewerker}</b></td><td>{r.object}</td><Tijd r={r} k="in" /><Tijd r={r} k="uit" /><td className="r" style={{ whiteSpace: "nowrap" }}>{r.pauze == null ? "–" : `${r.pauze} min`}</td><td className="r">{num(r.uren, 2)}</td>
-              <td className="small"><Signalen l={r.signalen} /><div className="muted">{r.notitie.replace(/^(Geklokt|Zelf ingevuld) [\d:]+-[\d:]+(, pauze \d+ min)?(\. |$)/, "")}</div>{r.taken.length > 0 && <details><summary>Taken {r.taken.filter((x: any) => x.klaar).length}/{r.taken.length}</summary>{r.taken.map((x: any, i: number) => <div key={i}>{x.klaar ? "✅" : "⬜"} {x.ruimte}: {x.taak}</div>)}</details>}</td>
-              <td><Badge s={r.status === "afgekeurd" ? "afgewezen" : r.status === "ingediend" ? "wachtend" : r.status}>{r.status}</Badge></td>
-              <td><div className="row" style={{ flexWrap: "nowrap" }}>{r.status === "ingediend" ? <>
-                <button className="btn sm ok" onClick={() => doe(() => api(`/timesheets/${r.id}?status=goedgekeurd`, { method: "PATCH" }), "Goedgekeurd", rU)}>Goedkeuren</button>
-                {!r.extern && <button className="btn sm" onClick={() => setPas({ ...r, reden: "" })}>Aanpassen</button>}
-                <button className="btn sm" onClick={() => doe(() => api(`/timesheets/${r.id}?status=afgekeurd`, { method: "PATCH" }), "Afgekeurd", rU)}>Afkeuren</button></>
-                : !r.extern && <button className="btn sm ghost" onClick={() => doe(() => api(`/timesheets/${r.id}?status=ingediend`, { method: "PATCH" }), "Staat weer open voor controle", rU)}>Heropenen</button>}</div></td></tr>)}</tbody></table>}
-          {regels.some((r) => r.tijdbron === "rooster") && <p className="small muted" style={{ marginTop: 10 }}><i>Grijs en schuin</i>: niet geklokt, dit is de tijd uit het rooster. Vet: echt in- en uitgeklokt of door de medewerker ingevuld.</p>}
-        </div></>)}
+      {tab === "uren" && <Controleren doe={doe} />}
 
       {tab === "verlof" && (!verlof ? <Loading error={eV} /> : <div className="card table-wrap"><h3>Wacht op uw antwoord</h3>{!verlof.length ? <Empty>Geen openstaande verlofaanvragen</Empty> : <table><tbody>{verlof.map((a) => <tr key={a.id}><td><b>{a.medewerker}</b></td><td>{d(a.start_date)} – {d(a.end_date)}</td>
         <td><div className="row">{[["goedgekeurd", "Goedkeuren"], ["afgewezen", "Afwijzen"]].map(([st, l]) => <button key={st} className={`btn sm ${st === "goedgekeurd" ? "ok" : ""}`} onClick={() => doe(() => api(`/hr/absences/${a.id}?status=${st}`, { method: "PATCH" }), `Verlof ${st}`, rV)}>{l}</button>)}</div></td></tr>)}</tbody></table>}
@@ -95,11 +64,6 @@ export default function Uren() {
         <p>Ingeklokt op {dt(sluit.start)} bij {sluit.object}. Vul de echte eindtijd in; de uren komen daarna bij Uren controleren met een signaal.</p>
         <div className="form-grid"><Field label="Datum"><input aria-label="Datum" type="date" value={sluit.datum} onChange={(e) => setSluit({ ...sluit, datum: e.target.value })} /></Field><Field label="Eindtijd"><input aria-label="Eindtijd" type="time" value={sluit.tijd} onChange={(e) => setSluit({ ...sluit, tijd: e.target.value })} /></Field></div>
         <button className="btn primary" disabled={!sluit.tijd || !sluit.datum} onClick={() => doe(() => api(`/klok/sessies/${sluit.id}/uitklokken`, { method: "POST", json: { datum: sluit.datum, tijd: sluit.tijd } }), "Uitgeklokt", () => { setSluit(null); rNu(); })}>Uitklokken</button></Modal>}
-      {pas && <Modal title="Uren aanpassen" onClose={() => setPas(null)}>
-        <p>{pas.medewerker} · {pas.object} · {d(pas.datum)}</p>
-        <Field label="Uren"><input aria-label="Uren" type="number" step="0.25" min="0.25" max="14" value={pas.uren} onChange={(e) => setPas({ ...pas, uren: e.target.value })} /></Field>
-        <Field label="Reden (de medewerker kan de aanpassing zien)"><input aria-label="Reden" value={pas.reden} onChange={(e) => setPas({ ...pas, reden: e.target.value })} /></Field>
-        <button className="btn primary" disabled={!(Number(pas.uren) > 0) || pas.reden.trim().length < 3} onClick={() => doe(() => api(`/klok/uren/${pas.id}/aanpassen`, { method: "POST", json: { uren: Number(pas.uren), reden: pas.reden } }), "Aangepast", () => { setPas(null); rU(); })}>Opslaan</button></Modal>}
       {nieuw && <Modal title={`Account voor ${nieuw.medewerker}`} onClose={() => { setNieuw(null); rA(); }}>
         {!nieuw.klaar ? <><Field label="E-mailadres (inlognaam)"><input aria-label="E-mailadres" type="email" value={nieuw.email} onChange={(e) => setNieuw({ ...nieuw, email: e.target.value })} /></Field>
           <p className="small muted">U krijgt een tijdelijk wachtwoord te zien. Er wordt niets verstuurd; geef het zelf door.{nieuw.account && " Het huidige wachtwoord werkt daarna niet meer."}</p>

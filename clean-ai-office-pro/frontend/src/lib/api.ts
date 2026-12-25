@@ -82,12 +82,12 @@ export function useApi<T = any>(path: string | null, pollMs = 0) {
   return { data, error, loading, reload: load, setData };
 }
 
-export async function download(path: string, filename: string) {
-  const blob = await api<Blob>(path);
+export async function download(path: string, filename: string | ((b: Blob) => string), json?: unknown) {
+  const blob = await api<Blob>(path, json ? { method: "POST", json } : {});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filename;
+  a.download = typeof filename === "string" ? filename : filename(blob);
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }

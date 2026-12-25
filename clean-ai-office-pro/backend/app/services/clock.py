@@ -1,6 +1,7 @@
 """Medewerkersportaal: in- en uitklokken, pauze, taken, QR-codes en uren ter goedkeuring."""
 import re
 import secrets
+from collections import Counter
 from datetime import date, datetime, time, timedelta
 from io import BytesIO
 
@@ -15,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from ..config import LOGO_PATH, settings
 from ..core import TZ, get_setting, log, today
-from ..models import ClockSession, Employee, Location, Shift, TimeEntry, now
+from ..models import ActivityLog, ClockSession, Customer, Employee, Location, Shift, TimeEntry, now
 from . import documents, planning, projects  # documents registreert het lettertype
 
 MAX_HOURS = 14  # zelfde grens als bij handmatig ingevoerde uren
@@ -223,18 +224,81 @@ def times(db: Session, rows: list[TimeEntry]) -> dict[int, dict]:
     return out
 
 
-def hours(db: Session, start: date, end: date) -> list[dict]:
-    cfg = get_setting(db, "inklokken")
-    emps = {e.id: e.name for e in db.query(Employee)}
-    locs = {l.id: l.name for l in db.query(Location)}
-    rows = db.query(TimeEntry).filter(TimeEntry.date >= start, TimeEntry.date <= end).order_by(TimeEntry.date, TimeEntry.id).all()
-    ses = {s.time_entry_id: s for s in db.query(ClockSession).filter(ClockSession.time_entry_id.in_([t.id for t in rows]))}
-    clocked, out = times(db, rows), []
+METHODS = {"qr": "Geklokt met QR-code", "rooster": "Geklokt vanuit het rooster", "zelf_gekozen": "Geklokt, object zelf gekozen"}
+MARGIN = 0.25  # uur: kleinere verschillen met de planning zijn geen afwijking
+
+
+def labels(rows) -> dict[int, str]:
+    """Namen per id. Bij gelijke namen komt het nummer erachter, anders tellen twee personen of objecten als één."""
+    rows = [(r.id, r.name) for r in rows]
+    seen = Counter(n.casefold().strip() for _, n in rows)
+    return {i: f"{n} (nr. {i})" if seen[n.casefold().strip()] > 1 else n for i, n in rows}
+
+
+def planned(db: Session, rows: list[TimeEntry], ses: dict[int, ClockSession]) -> dict[int, float]:
+    """Geplande uren per urenregel. Iedere dienst telt één keer; is niet te zeggen welke dienst erbij hoort, dan niets."""
+    if not rows:
+        return {}
+    days = [t.date for t in rows]
+    shifts = {s.id: s for s in db.query(Shift).filter(Shift.date >= min(days), Shift.date <= max(days), Shift.status == "definitief").order_by(Shift.start_time)}
+    out, loose = {}, {}
     for t in rows:
-        s = ses.get(t.id)
-        out.append({**clocked[t.id], "week": t.date.isocalendar().week, "id": t.id, "datum": t.date.isoformat(), "employee_id": t.employee_id, "medewerker": emps.get(t.employee_id), "object": locs.get(t.location_id),
-                    "uren": t.hours, "status": t.status, "notitie": t.note, "signalen": flags(cfg, s, t),
-                    "taken": s.tasks if s else [], "manier": s.method if s else None, "extern": bool(t.external_id)})
+        if t.status == "afgekeurd":
+            continue
+        s = shifts.pop(ses[t.id].shift_id, None) if t.id in ses else None
+        if s:
+            out[t.id] = planning.shift_hours(s)
+        else:
+            loose.setdefault((t.employee_id, t.location_id, t.date), []).append(t.id)
+    rest: dict[tuple, list[float]] = {}
+    for s in shifts.values():
+        rest.setdefault((s.employee_id, s.location_id, s.date), []).append(planning.shift_hours(s))
+    for key, ids in loose.items():
+        plan = rest.get(key, [])
+        if len(ids) == 1 and plan:
+            out[ids[0]] = round(sum(plan), 2)
+        elif len(ids) == len(plan):
+            out.update(zip(ids, plan))
+    return out
+
+
+def deviations(t: dict) -> list[str]:
+    """Alleen waarschuwingen: er wordt nooit iets aangepast."""
+    nl, out = lambda v: f"{v:.2f}".replace(".", ","), []
+    calc = t["geklokt"]
+    if t["tijdbron"] == "zelf":
+        a, b = (int(x[:2]) * 60 + int(x[3:]) for x in (t["in"], t["uit"]))
+        calc = round(((b - a) % 1440 - t["pauze"]) / 60, 2)
+    if calc is not None and t["gecorrigeerd"] is None and abs(calc - t["uren"]) > 0.02:
+        out.append(f"begin, einde en pauze geven {nl(calc)} uur, geregistreerd is {nl(t['uren'])} uur")
+    if t["gepland"] is not None and abs(t["uren"] - t["gepland"]) > MARGIN:
+        out.append(f"{nl(abs(t['uren'] - t['gepland']))} uur {'meer' if t['uren'] > t['gepland'] else 'minder'} dan gepland")
+    return out
+
+
+def hours(db: Session, start: date, end: date) -> list[dict]:
+    """Alle urenregels in de periode. Het scherm en iedere export gebruiken deze regels."""
+    cfg = get_setting(db, "inklokken")
+    emps, custs = labels(db.query(Employee)), labels(db.query(Customer))
+    places = db.query(Location).all()
+    locs, owner = labels(places), {l.id: l.customer_id for l in places}
+    rows = db.query(TimeEntry).filter(TimeEntry.date >= start, TimeEntry.date <= end).order_by(TimeEntry.date, TimeEntry.id).all()
+    ids = {t.id for t in rows}
+    ses = {s.time_entry_id: s for s in db.query(ClockSession).filter(ClockSession.time_entry_id.in_(ids))}
+    fixed = {l.entity_id for l in db.query(ActivityLog).filter(ActivityLog.action == "uren_aangepast", ActivityLog.entity == "timeentry") if l.entity_id in ids}
+    clocked, plan, out = times(db, rows), planned(db, rows, ses), []
+    for t in rows:
+        s, own = ses.get(t.id), clocked[t.id]
+        r = {**own, "week": t.date.isocalendar().week, "id": t.id, "datum": t.date.isoformat(), "employee_id": t.employee_id,
+             "medewerker": emps.get(t.employee_id, ""), "object": locs.get(t.location_id, ""), "location_id": t.location_id,
+             "customer_id": owner.get(t.location_id), "klant": custs.get(owner.get(t.location_id), ""),
+             "uren": round(t.hours, 2), "status": t.status, "notitie": t.note, "signalen": flags(cfg, s, t),
+             "taken": s.tasks if s else [], "manier": s.method if s else None, "extern": bool(t.external_id),
+             "methode": METHODS.get(s.method, "Geklokt") if s else "Ingevuld door de medewerker" if own["tijdbron"] == "zelf"
+             else "Clean Tijdregistratie" if t.external_id else "Ingevoerd zonder klok",
+             "gepland": plan.get(t.id), "gecorrigeerd": round(t.hours, 2) if t.id in fixed else None,
+             "geklokt": round((s.ended_at - s.started_at).total_seconds() / 3600 - s.break_minutes / 60, 2) if s else None}
+        out.append({**r, "afwijkingen": deviations(r)})
     return out
 
 

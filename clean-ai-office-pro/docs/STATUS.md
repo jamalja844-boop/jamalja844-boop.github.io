@@ -1,4 +1,13 @@
-# Eerlijk statusoverzicht (versie 1.5)
+# Eerlijk statusoverzicht (versie 1.6)
+
+## Nieuw in 1.6: uren kiezen en downloaden (25-12-2026)
+
+Meerkeuzefilters, vinkjes per regel, vijf rapporten, totalen en afwijkingen bij Inklokken & uren. Handleiding: [MEDEWERKERSPORTAAL.md](MEDEWERKERSPORTAAL.md).
+
+**Getest:** 160 backendtests, waarvan 16 nieuw. Voor acht combinaties van filters zijn scherm, Excel en PDF vergeleken; LibreOffice rekende de Excelformules na.
+In een echte browser: alle filters, downloads en rapporten op computerformaat, weergave op telefoon- en tabletformaat. Met 8.000 regels: Excel 1 seconde, PDF 15 seconden.
+
+**Niet getest:** Microsoft Excel zelf, een echte telefoon en uw eigen urengegevens.
 
 ## Nieuw in 1.5: medewerkersportaal, inklokken en uren (25-12-2026)
 

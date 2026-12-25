@@ -5,7 +5,7 @@
 | Tabblad | Wat u daar doet |
 |---|---|
 | Nu aan het werk | Zien wie is ingeklokt, wie had moeten beginnen (15 minuten na de begintijd) en iemand uitklokken die het vergat |
-| Uren controleren | Per week goedkeuren, aanpassen met een reden, afkeuren, heropenen, en downloaden als Excel of PDF |
+| Uren controleren | Kiezen op periode, medewerkers, klanten, objecten en status; goedkeuren, aanpassen met een reden, afkeuren, heropenen, en precies die keuze downloaden als Excel of PDF |
 | Verlofaanvragen | Goedkeuren of afwijzen; goedgekeurd verlof telt direct mee in de planning |
 | QR-codes | Een poster per object printen, een nieuwe code maken en de regels voor inklokken instellen |
 | Accounts medewerkers | Een account maken, een nieuw tijdelijk wachtwoord geven of de toegang blokkeren |
@@ -40,3 +40,21 @@ De knop *Alles zonder signaal goedkeuren* slaat deze regels over. Goedgekeurde u
 - Er is internet nodig om in en uit te klokken. De aparte app Clean Tijdregistratie blijft bestaan. Gebruik per medewerker één van de twee, anders staan uren dubbel;
   de urenimport slaat een dag over als er in dit programma al uren van dezelfde medewerker op hetzelfde object staan.
 - Werkprogramma's worden getoond in de taal waarin u ze invoert.
+
+## Uren kiezen en downloaden (1.6)
+
+1. Kies een periode: vandaag, week, maand, vierwekelijkse periode, jaar of eigen datums. Met ‹ en › gaat u een periode terug of vooruit.
+   Vierwekelijkse periode 1 is week 1 t/m 4; periode 13 loopt tot het einde van het weekjaar (week 52, of 53 zoals in 2026).
+2. Kies bij Medewerkers, Klanten, Objecten en Status één of meer namen. Niets gekozen betekent: alles. Filters gelden samen.
+3. Vink eventueel losse regels aan. **Wat downloaden** springt dan op "Geselecteerde uren".
+4. Kies rapport, verdeling (apart per medewerker, klant of object) en kolommen, en klik op Excel of PDF.
+
+De cijfers boven de tabel gaan altijd over precies wat er in het bestand komt. Afgekeurde uren staan er wel in, maar tellen niet mee.
+
+**Afwijkingen** zijn alleen waarschuwingen: begin, einde en pauze die niet bij de uren passen, of meer dan een kwartier verschil met het rooster.
+Er wordt nooit iets vanzelf aangepast. "Zonder signaal goedkeuren" slaat deze regels over; los goedkeuren vraagt eerst om bevestiging.
+
+**Loonadministratie** telt alleen goedgekeurde uren. "Boven contract" zijn de uren per week boven de contracturen van de medewerker; of dat overuren
+met een toeslag zijn, bepaalt uw cao. Zaterdag- en zondaguren staan apart als basis voor een toeslag. Percentages en bedragen rekent het programma niet uit.
+
+Bekijken mag met een account voor planning, HR, administratie of directie. Downloaden en goedkeuren mag alleen administratie en directie. De server controleert dit.
