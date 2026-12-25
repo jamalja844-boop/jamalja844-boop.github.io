@@ -6,10 +6,10 @@ Clean Schoonmaakbedrijf B.V. · 25 december 2026
 
 | App | Versie | Windows | Android | iPhone en iPad |
 |---|---|---|---|---|
-| **Clean Business PRO** (kantoor en medewerkersportaal) | 1.6.1 | EXE, plus aparte testversie | APK en AAB | IPA gebouwd, nog niet ondertekend |
-| **Clean Tijdregistratie** (inklokken met NFC, QR en knop) | 1.4.0 | EXE | APK en AAB | IPA gebouwd, nog niet ondertekend |
-| **Clean Rittenregistratie** | 1.0.2 | EXE | APK en AAB | IPA gebouwd, nog niet ondertekend |
-| **Clean SMTP** (e-mail versturen) | 1.0.1 | EXE | APK en AAB | IPA gebouwd, nog niet ondertekend |
+| **Clean Business PRO** (kantoor en medewerkersportaal) | 1.6.1 | EXE, plus aparte testversie | APK en AAB | bouw loopt, nog geen bestand |
+| **Clean Tijdregistratie** (inklokken met NFC, QR en knop) | 1.4.0 | EXE | APK en AAB | bouw loopt, nog geen bestand |
+| **Clean Rittenregistratie** | 1.0.2 | EXE | APK en AAB | bouw loopt, nog geen bestand |
+| **Clean SMTP** (e-mail versturen) | 1.0.1 | EXE | APK en AAB | bouw loopt, nog geen bestand |
 
 De winkelstatus van alle apps is: **niet gepubliceerd**.
 
@@ -46,10 +46,12 @@ Uitgevoerd op testcomputers van GitHub, met alleen fictieve gegevens.
 
 | Onderdeel | Resultaat |
 |---|---|
-| Windows: Clean Business PRO en de testversie | installeren, starten, inloggen, uren naar Excel en PDF, bijwerken met behoud van gegevens, verwijderen: geslaagd |
+| Windows: Clean Business PRO en de testversie (eindcontrole van 1.6.1 loopt nog) | installeren, starten, inloggen, uren naar Excel en PDF, bijwerken met behoud van gegevens, verwijderen: geslaagd |
 | Android: Clean Tijdregistratie | 14 van 14 geslaagd: inloggen, in- en uitklokken, gps, camera, QR-code, foto, video, scan zonder bereik en later verzenden |
-@@ANDROID@@
-| iPhone en iPad (gesimuleerd) | @@IOS@@ |
+| Android: Clean SMTP | installeren, inloggen en overzicht openen: geslaagd |
+| Android: Clean Rittenregistratie | installeren en inloggen: geslaagd; gps-rit op de telefoon: test loopt nog |
+| Android: Clean Business PRO | installeren en starten: geslaagd; inloggen op de telefoon nog niet getest |
+| iPhone en iPad (gesimuleerd) | test loopt nog |
 | Server (Linux met https) | alle vier de apps installeren, inloggen, gescheiden databases, bijwerken, back-up maken en terugzetten: geslaagd |
 
 ## Wat een echt toestel nodig heeft
