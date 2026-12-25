@@ -29,6 +29,6 @@ echo "databases zijn gescheiden"
 if curl -s -m 3 http://127.0.0.1:5432 >/dev/null 2>&1 || nc -z 127.0.0.1 5432; then echo "FOUT: database van buitenaf bereikbaar"; exit 1; fi
 sudo CADDY_OPTIE=local_certs bash install.sh | tail -1 >/dev/null   # bijwerken: maakt eerst een back-up
 [ "$(pw office data/EERSTE_WACHTWOORD.txt | wc -c)" -gt 5 ] && echo "bijwerken met behoud van gegevens"
-b=$(sudo ls -d /var/backups/clean/20* | head -1); sudo ls -la "$b"
+b=/var/backups/clean/$(sudo ls /var/backups/clean | head -1); sudo ls -la "$b"
 sudo cat "$b/clean_tijd.dump" | docker compose exec -T db sh -c 'createdb -U postgres hersteltest && pg_restore -U postgres --no-owner -d hersteltest && psql -U postgres -d hersteltest -tc "select count(*) from users"'
 echo "back-up is terug te zetten"
