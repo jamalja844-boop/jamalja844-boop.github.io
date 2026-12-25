@@ -50,7 +50,7 @@ TARGETS = {
 
 
 def render_packaging(proj: Path, v: dict):
-    v = {"LINUX_EXTRA": "", "LINUX_EXTRA_NAMES": "", "WIN_EXTRA": "", "DIR": proj.name, **v}
+    v = {"LINUX_EXTRA": "", "WEB_EXTRA": "", "LINUX_EXTRA_NAMES": "", "WIN_EXTRA": "", "DIR": proj.name, **v}
     v = {k: val for k, val in v.items()}
     for src, dst in TARGETS.items():
         data = (PACK / src).read_bytes().decode("utf-8")

@@ -4,6 +4,7 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
+COPY tests/rit-scenarios.json /src/tests/
 RUN npm run build
 
 FROM python:3.13-slim
