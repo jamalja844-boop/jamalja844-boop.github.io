@@ -47,6 +47,8 @@ function Zoek-Python {
 Write-Host "CLEAN BUSINESS PRO - installatie" -ForegroundColor Green
 Write-Host "Clean Schoonmaakbedrijf B.V., Zeist"
 
+& (Join-Path $PSScriptRoot "stoppen.ps1") 3000,8000   # bij bijwerken: anders houdt het draaiende programma bestanden vast
+
 Stap "Python controleren"
 $Py = Zoek-Python
 if (-not $Py) { Installeer-Met-Winget "Python.Python.3.12" "Python 3.12"; $Py = Zoek-Python }

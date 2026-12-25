@@ -29,7 +29,7 @@ def ensure_admin(db: Session) -> str | None:
         settings.data_dir.mkdir(parents=True, exist_ok=True)
         (settings.data_dir / "EERSTE_WACHTWOORD.txt").write_text(
             f"Gebruiker: {settings.admin_email}\nWachtwoord: {pw}\n\nWijzig dit wachtwoord na de eerste keer inloggen "
-            "(Instellingen → Gebruikers) en verwijder dit bestand.\n", encoding="utf-8")
+            "(Instellingen, Gebruikers) en verwijder dit bestand.\n", encoding="utf-8")
     return pw
 
 

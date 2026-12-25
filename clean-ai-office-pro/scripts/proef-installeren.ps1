@@ -36,6 +36,8 @@ if ($env:APP_ENV -ne "proef") { Fout "Start dit via 'TESTOMGEVING installeren.ba
 Write-Host "CLEAN BUSINESS PRO - TESTOMGEVING" -ForegroundColor Green
 Write-Host "Fictieve gegevens. Er kan vanuit deze omgeving niets echt worden verstuurd."
 
+& (Join-Path $PSScriptRoot "stoppen.ps1") 3100,8100   # bij bijwerken: anders houdt het draaiende programma bestanden vast
+
 Stap "Python controleren"
 $Py = Zoek-Python
 if (-not $Py) { Installeer "Python.Python.3.12" "Python 3.12"; $Py = Zoek-Python }

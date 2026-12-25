@@ -67,10 +67,6 @@ Var Mcp
 !endif
 
 Section "CLEAN BUSINESS PRO (server en webinterface)" SecApp
-  ${If} ${FileExists} "$INSTDIR\Stop CLEAN AI OFFICE PRO.bat"
-    nsExec::Exec '"$SYSDIR\cmd.exe" /c "$INSTDIR\Stop CLEAN AI OFFICE PRO.bat"'
-    Pop $0
-  ${EndIf}
   SetOutPath "$INSTDIR"
   ; Programmabestanden. backend\.env en backend\data zitten niet in het pakket en blijven dus onaangeroerd.
   File /r /x ".venv" /x "node_modules" /x ".next" /x "data" /x ".env" /x "__pycache__" "${SRC}\*.*"
@@ -164,6 +160,8 @@ FunctionEnd
 !endif
 
 Section "Uninstall"
+  nsExec::Exec '"$SYSDIR\cmd.exe" /c "$INSTDIR\Stop CLEAN AI OFFICE PRO.bat"'
+  Pop $0
   ; Alleen eigen items: MCP-item 'clean_business' (met reservekopie) en de koppelsleutel van deze pc.
   ${If} ${FileExists} "$INSTDIR\connector\CleanAIConnector.exe"
     nsExec::ExecToLog '"$INSTDIR\connector\CleanAIConnector.exe" mcp uninstall codex --yes'
