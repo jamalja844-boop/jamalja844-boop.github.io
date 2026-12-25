@@ -6,10 +6,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "CLEAN AI OFFICE PRO",
   description: "Digitaal kantoor met AI-medewerkers voor Clean Schoonmaakbedrijf B.V.",
-  applicationName: "Clean Office",
+  applicationName: "Clean Business PRO",
   manifest: "/manifest.webmanifest",
   icons: { icon: [{ url: "/favicon.svg" }, { url: "/icons/icon-192.png", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "Clean Office", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Clean Business PRO", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#13517C", viewportFit: "cover" };

@@ -13,12 +13,12 @@ if (serverUrl && !serverUrl.startsWith("https://")) {
 
 const config: CapacitorConfig = {
   appId: "nl.cleanschoonmaakbedrijf.office",
-  appName: "Clean Office",
+  appName: "Clean Business PRO",
   webDir: "www",
   backgroundColor: "#13517C",
   server: serverUrl
-    ? { url: serverUrl, cleartext: false, allowNavigation: [new URL(serverUrl).hostname] }
-    : { cleartext: false, allowNavigation: ["*"] },
+    ? { url: serverUrl, cleartext: false, allowNavigation: [new URL(serverUrl).hostname], errorPath: "geen-verbinding.html" }
+    : { cleartext: false, allowNavigation: ["*"], errorPath: "geen-verbinding.html" },
   android: { allowMixedContent: false, webContentsDebuggingEnabled: false },
   ios: { contentInset: "automatic", limitsNavigationsToAppBoundDomains: false },
 };

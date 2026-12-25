@@ -1,5 +1,5 @@
 ; CleanBusinessPRO_Setup.exe - installatieprogramma voor Windows 10/11
-; Bouwen: makensis /DVERSION=1.2.0 /DSRC=<map met programmabestanden> /DCONNECTOR=<pad naar CleanAIConnector.exe> CleanBusinessPRO.nsi
+; Bouwen: makensis /DVERSION=1.5.2 /DSRC=<map met programmabestanden> /DCONNECTOR=<pad naar CleanAIConnector.exe> CleanBusinessPRO.nsi
 ;
 ; - Installeert per gebruiker (geen beheerdersrechten nodig) in %LOCALAPPDATA%\Programs\CleanBusinessPRO.
 ; - Behoudt bestaande software en instellingen: backend\.env, backend\data (database-instellingen, documenten,
@@ -14,14 +14,12 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.2.0"
+  !define VERSION "1.5.2"
 !endif
 !ifndef SRC
   !define SRC "..\build\app"
 !endif
-!ifndef CONNECTOR
-  !define CONNECTOR "..\build\CleanAIConnector.exe"
-!endif
+; Zonder /DCONNECTOR wordt het onderdeel CleanAIConnector weggelaten (de .exe is alleen op Windows te bouwen).
 !ifndef OUTFILE
   !define OUTFILE "CleanBusinessPRO_Setup.exe"
 !endif
@@ -40,13 +38,17 @@ VIAddVersionKey "FileDescription" "CLEAN BUSINESS PRO installatie"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Clean Schoonmaakbedrijf B.V."
 
+!define MUI_ICON "..\branding\app.ico"
+!define MUI_UNICON "..\branding\app.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "CLEAN BUSINESS PRO installeren"
-!define MUI_WELCOMEPAGE_TEXT "Dit installeert CLEAN BUSINESS PRO en (optioneel) CleanAIConnector, de lokale koppeling met Codex, Claude Desktop, Claude Code en Ollama op deze pc.$\r$\n$\r$\nBestaande instellingen, de database en documenten blijven behouden.$\r$\n$\r$\nEr is geen OpenAI- of Anthropic-API-sleutel nodig: u gebruikt uw eigen abonnement in de officiële apps."
+!define MUI_WELCOMEPAGE_TEXT "Dit installeert CLEAN BUSINESS PRO op deze pc.$\r$\n$\r$\nBestaande instellingen, de database en documenten blijven behouden.$\r$\n$\r$\nEr is geen OpenAI- of Anthropic-API-sleutel nodig: u gebruikt uw eigen abonnement in de officiële apps."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
+!ifdef CONNECTOR
 Page custom AiPage AiPageLeave
+!endif
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TEXT "De installatie is voltooid.$\r$\n$\r$\nHeeft u CLEAN BUSINESS PRO geselecteerd, dan is zojuist het installatievenster voor database en webinterface gestart. Volg de stappen in dat venster.$\r$\n$\r$\nAI-koppelingen beheert u daarna in het programma onder Beheer > AI-koppelingen."
 !insertmacro MUI_PAGE_FINISH
@@ -54,6 +56,7 @@ Page custom AiPage AiPageLeave
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Dutch"
 
+!ifdef CONNECTOR
 Var Dlg
 Var hServer
 Var hCode
@@ -61,20 +64,22 @@ Var hMcp
 Var Server
 Var Code
 Var Mcp
+!endif
 
 Section "CLEAN BUSINESS PRO (server en webinterface)" SecApp
   SetOutPath "$INSTDIR"
   ; Programmabestanden. backend\.env en backend\data zitten niet in het pakket en blijven dus onaangeroerd.
   File /r /x ".venv" /x "node_modules" /x ".next" /x "data" /x ".env" /x "__pycache__" "${SRC}\*.*"
   WriteRegStr HKCU "Software\CleanBusinessPRO" "InstallDir" "$INSTDIR"
-  CreateShortCut "$DESKTOP\CLEAN BUSINESS PRO.lnk" "$INSTDIR\Start CLEAN AI OFFICE PRO.bat" "" "$SYSDIR\shell32.dll" 13
+  CreateShortCut "$DESKTOP\CLEAN BUSINESS PRO.lnk" "$INSTDIR\Start CLEAN AI OFFICE PRO.bat" "" "$INSTDIR\branding\app.ico"
   CreateDirectory "$SMPROGRAMS\CLEAN BUSINESS PRO"
-  CreateShortCut "$SMPROGRAMS\CLEAN BUSINESS PRO\CLEAN BUSINESS PRO starten.lnk" "$INSTDIR\Start CLEAN AI OFFICE PRO.bat"
+  CreateShortCut "$SMPROGRAMS\CLEAN BUSINESS PRO\CLEAN BUSINESS PRO starten.lnk" "$INSTDIR\Start CLEAN AI OFFICE PRO.bat" "" "$INSTDIR\branding\app.ico"
   CreateShortCut "$SMPROGRAMS\CLEAN BUSINESS PRO\CLEAN BUSINESS PRO stoppen.lnk" "$INSTDIR\Stop CLEAN AI OFFICE PRO.bat"
   ; Database, Python-pakketten en webinterface: het bestaande, interactieve installatiescript (vraagt zelf om bevestiging)
   Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\scripts\installeren.ps1"'
 SectionEnd
 
+!ifdef CONNECTOR
 Section "CleanAIConnector (AI op deze pc)" SecConn
   SetOutPath "$INSTDIR\connector"
   File "${CONNECTOR}"
@@ -102,6 +107,7 @@ Section "CleanAIConnector (AI op deze pc)" SecConn
   ${EndIf}
   Exec '"$INSTDIR\connector\CleanAIConnector.exe" run'
 SectionEnd
+!endif
 
 Section "-Verwijderprogramma"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -114,9 +120,12 @@ SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "De bedrijfssoftware: database, server en webinterface. Kies dit op de computer die als kantoorserver dient."
+!ifdef CONNECTOR
   !insertmacro MUI_DESCRIPTION_TEXT ${SecConn} "Lokale koppeling met Codex (ChatGPT-account), Claude Desktop / Claude Code (MCP) en Ollama. Alleen uitgaande verbindingen."
+!endif
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
+!ifdef CONNECTOR
 Function AiPage
   ${IfNot} ${SectionIsSelected} ${SecConn}
     Abort
@@ -147,6 +156,7 @@ Function AiPageLeave
   ${NSD_GetText} $hCode $Code
   ${NSD_GetState} $hMcp $Mcp
 FunctionEnd
+!endif
 
 Section "Uninstall"
   ; Alleen eigen items: MCP-item 'clean_business' (met reservekopie) en de koppelsleutel van deze pc.
@@ -167,6 +177,7 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\frontend"
   RMDir /r "$INSTDIR\mobile"
   RMDir /r "$INSTDIR\docs"
+  RMDir /r "$INSTDIR\branding"
   RMDir /r "$INSTDIR\scripts"
   ; backend: programmacode weg, maar .env en data (database-instellingen, documenten, back-ups) blijven staan
   RMDir /r "$INSTDIR\backend\app"

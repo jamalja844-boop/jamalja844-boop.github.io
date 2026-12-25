@@ -1,12 +1,12 @@
 ; CleanBusinessPRO_Test_Setup.exe - TESTOMGEVING voor Windows 10/11, naast de bestaande installatie.
-; Bouwen: makensis /DVERSION=1.5.1 /DSRC=<map met programmabestanden, inclusief connector> CleanBusinessPRO-Test.nsi
+; Bouwen: makensis /DVERSION=1.5.2 /DSRC=<map met programmabestanden, inclusief connector> CleanBusinessPRO-Test.nsi
 ; Eigen map, register, snelkoppelingen, database (SQLite), poorten (3100/8100) en AI-koppeling.
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.5.1"
+  !define VERSION "1.5.2"
 !endif
 !ifndef SRC
   !define SRC "..\build\proef"
@@ -31,6 +31,8 @@ VIAddVersionKey "FileDescription" "${NAAM} installatie"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "Clean Schoonmaakbedrijf B.V."
 
+!define MUI_ICON "..\branding\app.ico"
+!define MUI_UNICON "..\branding\app.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Testomgeving installeren"
 !define MUI_WELCOMEPAGE_TEXT "Dit installeert een afzonderlijke testomgeving van CLEAN BUSINESS PRO met het AI-team en fictieve gegevens.$\r$\n$\r$\nUw bestaande CLEAN BUSINESS PRO en database worden niet gebruikt en niet gewijzigd. Vanuit de testomgeving kan niets echt worden verstuurd.$\r$\n$\r$\nNodig: internet tijdens de installatie. Python en Node.js worden zo nodig, na uw akkoord, gratis geïnstalleerd."
@@ -50,9 +52,9 @@ Section "Testomgeving"
   SetOutPath "$INSTDIR"
   File /r "${SRC}\*.*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortCut "$DESKTOP\${NAAM}.lnk" "$INSTDIR\TESTOMGEVING starten.bat" "" "$SYSDIR\shell32.dll" 13
+  CreateShortCut "$DESKTOP\${NAAM}.lnk" "$INSTDIR\TESTOMGEVING starten.bat" "" "$INSTDIR\branding\app.ico"
   CreateDirectory "$SMPROGRAMS\${NAAM}"
-  CreateShortCut "$SMPROGRAMS\${NAAM}\Starten.lnk" "$INSTDIR\TESTOMGEVING starten.bat"
+  CreateShortCut "$SMPROGRAMS\${NAAM}\Starten.lnk" "$INSTDIR\TESTOMGEVING starten.bat" "" "$INSTDIR\branding\app.ico"
   CreateShortCut "$SMPROGRAMS\${NAAM}\Stoppen.lnk" "$INSTDIR\TESTOMGEVING stoppen.bat"
   CreateShortCut "$SMPROGRAMS\${NAAM}\AI-koppeling.lnk" "$INSTDIR\TESTOMGEVING AI-koppeling.bat"
   CreateShortCut "$SMPROGRAMS\${NAAM}\Handleiding.lnk" "$SYSDIR\notepad.exe" "$INSTDIR\docs\TESTOMGEVING.md"

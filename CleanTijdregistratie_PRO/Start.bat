@@ -6,7 +6,9 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-start "" http://localhost:8120
+rem Eigen programmavenster via Microsoft Edge; anders de standaardbrowser
+set "EDGE=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
+if exist "%EDGE%" (start "" "%EDGE%" --app=http://localhost:8120) else (start "" http://localhost:8120)
 title CLEAN TIJDREGISTRATIE PRO (dit venster open laten)
 echo Serveradres voor de telefoon-app (telefoon op hetzelfde wifi-netwerk):
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\serveradres.ps1" -Port 8120

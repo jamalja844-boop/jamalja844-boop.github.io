@@ -26,15 +26,32 @@ function Installeer-Met-Winget($id, $naam) {
   Vernieuw-Path
 }
 
-Write-Host "CLEAN AI OFFICE PRO - installatie" -ForegroundColor Green
+# Echt proefdraaien: een beschadigde Python meldt wel een versie, maar mist onderdelen (bijv. string.templatelib in 3.14)
+$PyTest = "import sys, ssl, sqlite3, ctypes, venv, ensurepip; v = sys.version_info[:2]; v >= (3, 14) and __import__('string.templatelib'); print('OK|' + sys.executable if (3, 11) <= v <= (3, 14) and sys.maxsize > 2**32 else '')"
+function Test-Python($exe, $extra = @()) {
+  $ErrorActionPreference = "Continue"   # een melding op stderr is hier geen fout
+  try { $r = & $exe @extra -c $PyTest 2>$null } catch { return }
+  $ok = @($r) -match '^OK\|' | Select-Object -Last 1
+  if ($ok) { return $ok.Substring(3).Trim() }
+}
+function Zoek-Python {
+  # Geeft het pad van een werkende 64-bits Python (3.11 t/m 3.14), of niets
+  if (Heeft "py") { $r = Test-Python "py" @("-3"); if ($r) { return $r } }
+  if (Heeft "python") { $r = Test-Python "python"; if ($r) { return $r } }
+  $mappen = @("$env:LOCALAPPDATA\Programs\Python\Python3*", "$env:LOCALAPPDATA\Python\pythoncore-3*", "$env:ProgramW6432\Python3*")
+  foreach ($exe in (Get-ChildItem -Path ($mappen | ForEach-Object { "$_\python.exe" }) -ErrorAction SilentlyContinue)) {
+    $r = Test-Python $exe.FullName; if ($r) { return $r }
+  }
+}
+
+Write-Host "CLEAN BUSINESS PRO - installatie" -ForegroundColor Green
 Write-Host "Clean Schoonmaakbedrijf B.V., Zeist"
 
 Stap "Python controleren"
-$Py = $null
-if (Heeft "py") { try { & py -3 --version | Out-Null; $Py = "py -3" } catch {} }
-if (-not $Py -and (Heeft "python")) { $v = & python --version 2>&1; if ($v -match "Python 3\.(1[1-9])") { $Py = "python" } }
-if (-not $Py) { Installeer-Met-Winget "Python.Python.3.12" "Python 3.12"; $Py = "py -3" }
-Write-Host (Invoke-Expression "$Py --version")
+$Py = Zoek-Python
+if (-not $Py) { Installeer-Met-Winget "Python.Python.3.12" "Python 3.12"; $Py = Zoek-Python }
+if (-not $Py) { Fout "Python is nog niet gevonden. Start de computer opnieuw op en voer de installatie nogmaals uit." }
+Write-Host $Py
 
 Stap "Node.js controleren"
 if (-not (Heeft "node")) { Installeer-Met-Winget "OpenJS.NodeJS.LTS" "Node.js LTS" }
@@ -74,7 +91,13 @@ if (Test-Path $EnvFile) {
 
 Stap "Python-omgeving en pakketten installeren"
 Push-Location $Backend
-if (-not (Test-Path ".venv")) { Invoke-Expression "$Py -m venv .venv" }
+$VPy = Join-Path $Backend ".venv\Scripts\python.exe"
+if ((Test-Path ".venv") -and -not ((Test-Path $VPy) -and (Test-Python $VPy))) {
+  Write-Host "Eerdere, onvolledige Python-omgeving wordt vernieuwd."
+  Remove-Item ".venv" -Recurse -Force
+}
+if (-not (Test-Path ".venv")) { & $Py -m venv .venv }
+if (-not (Test-Path $VPy)) { Pop-Location; Fout "De Python-omgeving kon niet worden gemaakt." }
 & .\.venv\Scripts\python.exe -m pip install --upgrade pip --quiet
 & .\.venv\Scripts\python.exe -m pip install -r requirements.txt --quiet
 if ($LASTEXITCODE -ne 0) { Fout "Installatie van Python-pakketten mislukt." }
@@ -96,15 +119,15 @@ Pop-Location
 
 Stap "Snelkoppeling op het bureaublad"
 $Wsh = New-Object -ComObject WScript.Shell
-$Lnk = $Wsh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "CLEAN AI OFFICE PRO.lnk"))
+$Lnk = $Wsh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "CLEAN BUSINESS PRO.lnk"))
 $Lnk.TargetPath = Join-Path $Root "Start CLEAN AI OFFICE PRO.bat"
 $Lnk.WorkingDirectory = $Root
-$Lnk.IconLocation = "$env:SystemRoot\System32\shell32.dll,13"
+$Lnk.IconLocation = (Join-Path $Root "branding\app.ico")
 $Lnk.Save()
 
 Write-Host ""
 Write-Host "Installatie voltooid." -ForegroundColor Green
 $pwFile = Join-Path $Backend "data\EERSTE_WACHTWOORD.txt"
 if (Test-Path $pwFile) { Write-Host "Uw eerste wachtwoord staat in: $pwFile" -ForegroundColor Yellow; Write-Host "Wijzig het direct na het inloggen (Instellingen -> Wachtwoord)." }
-Write-Host "Start het programma via de snelkoppeling 'CLEAN AI OFFICE PRO' op het bureaublad."
+Write-Host "Start het programma via de snelkoppeling 'CLEAN BUSINESS PRO' op het bureaublad."
 Read-Host "Druk op Enter om af te sluiten"

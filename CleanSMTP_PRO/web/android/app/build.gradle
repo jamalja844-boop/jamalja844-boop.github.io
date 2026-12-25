@@ -14,8 +14,8 @@ android {
         applicationId "nl.cleanschoonmaakbedrijf.smtp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -23,8 +23,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    buildTypes {
+    signingConfigs {
+        // uploadsleutel voor Google Play: alleen via omgevingsvariabelen, nooit in het project
         release {
+            if (System.getenv("CLEAN_KEYSTORE")) {
+                storeFile file(System.getenv("CLEAN_KEYSTORE"))
+                storePassword System.getenv("CLEAN_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CLEAN_KEY_ALIAS")
+                keyPassword System.getenv("CLEAN_KEY_PASSWORD") ?: System.getenv("CLEAN_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        // testversie: mag ook de server op het eigen wifi-netwerk gebruiken (http)
+        debug { manifestPlaceholders += [cleartext: "true"] }
+        release {
+            // winkelversie: uitsluitend https
+            manifestPlaceholders += [cleartext: "false"]
+            if (System.getenv("CLEAN_KEYSTORE")) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

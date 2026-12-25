@@ -51,6 +51,26 @@ AUTO_IOS = {
 }
 GPLAY_LOCATION = 'implementation "com.google.android.gms:play-services-location:21.3.0"'
 
+GRADLE_RELEASE = '''    signingConfigs {
+        // uploadsleutel voor Google Play: alleen via omgevingsvariabelen, nooit in het project
+        release {
+            if (System.getenv("CLEAN_KEYSTORE")) {
+                storeFile file(System.getenv("CLEAN_KEYSTORE"))
+                storePassword System.getenv("CLEAN_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CLEAN_KEY_ALIAS")
+                keyPassword System.getenv("CLEAN_KEY_PASSWORD") ?: System.getenv("CLEAN_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        // testversie: mag ook de server op het eigen wifi-netwerk gebruiken (http)
+        debug { manifestPlaceholders += [cleartext: "true"] }
+        release {
+            // winkelversie: uitsluitend https
+            manifestPlaceholders += [cleartext: "false"]
+            if (System.getenv("CLEAN_KEYSTORE")) signingConfig signingConfigs.release
+'''
+
 SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 
 
@@ -61,7 +81,7 @@ def android(web: Path, icon, auto: bool = False):
     var.write_text(re.sub(r"targetSdkVersion = \d+", "targetSdkVersion = 36", var.read_text(encoding="utf-8")), encoding="utf-8")
     man = web / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
     s = man.read_text(encoding="utf-8")
-    s = s.replace('android:allowBackup="true"', 'android:allowBackup="false"\n        android:usesCleartextTraffic="true"')
+    s = s.replace('android:allowBackup="true"', 'android:allowBackup="false"\n        android:usesCleartextTraffic="${cleartext}"')
     for p in PERMS:
         if p not in s:
             s = s.replace('<uses-permission android:name="android.permission.INTERNET" />',
@@ -75,6 +95,9 @@ def android(web: Path, icon, auto: bool = False):
     if "targetSdkVersion" not in g:
         g = g.replace("        minSdkVersion rootProject.ext.minSdkVersion\n",
                       "        minSdkVersion rootProject.ext.minSdkVersion\n        targetSdkVersion rootProject.ext.targetSdkVersion\n", 1)
+        app.write_text(g, encoding="utf-8")
+    if "cleartext:" not in g:  # testversie mag http op eigen wifi, winkelversie alleen https en eigen uploadsleutel
+        g = g.replace("    buildTypes {\n        release {\n", GRADLE_RELEASE, 1)
         app.write_text(g, encoding="utf-8")
     if auto:
         for line in AUTO_PERMS:

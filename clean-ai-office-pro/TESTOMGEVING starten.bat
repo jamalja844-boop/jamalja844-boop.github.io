@@ -21,7 +21,9 @@ pause
 exit /b 1
 
 :klaar
-start "" http://localhost:3100/commandocentrum
+rem Eigen programmavenster via Microsoft Edge; anders de standaardbrowser
+set "EDGE=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
+if exist "%EDGE%" (start "" "%EDGE%" --app=http://localhost:3100/commandocentrum) else (start "" http://localhost:3100/commandocentrum)
 echo.
 echo De testomgeving draait op http://localhost:3100
 if exist "backend\proefdata\EERSTE_WACHTWOORD.txt" type "backend\proefdata\EERSTE_WACHTWOORD.txt"

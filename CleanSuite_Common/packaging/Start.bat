@@ -6,7 +6,9 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-start "" http://localhost:@@PORT@@
+rem Eigen programmavenster via Microsoft Edge; anders de standaardbrowser
+set "EDGE=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
+if exist "%EDGE%" (start "" "%EDGE%" --app=http://localhost:@@PORT@@) else (start "" http://localhost:@@PORT@@)
 title @@NAME@@ (dit venster open laten)
 echo Serveradres voor de telefoon-app (telefoon op hetzelfde wifi-netwerk):
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\serveradres.ps1" -Port @@PORT@@

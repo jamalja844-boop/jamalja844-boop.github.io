@@ -21,7 +21,9 @@ set /a n+=1
 powershell -NoProfile -Command "try { (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3000/api/health -TimeoutSec 2) | Out-Null; exit 0 } catch { exit 1 }"
 if errorlevel 1 if %n% lss 45 goto wacht
 
-start "" http://localhost:3000
+rem Eigen programmavenster via Microsoft Edge; anders de standaardbrowser
+set "EDGE=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
+if exist "%EDGE%" (start "" "%EDGE%" --app=http://localhost:3000) else (start "" http://localhost:3000)
 echo.
 echo Het programma draait. Sluit dit venster NIET als u ermee werkt;
 echo gebruik "Stop CLEAN AI OFFICE PRO.bat" om te stoppen.
