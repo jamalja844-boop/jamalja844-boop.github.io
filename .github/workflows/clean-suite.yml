@@ -16,7 +16,7 @@ on:
       onderdeel:
         description: Wat uitvoeren
         type: choice
-        options: [alles, android, ios, server, testflight]
+        options: [alles, windows, android, ios, server, testflight]
         default: alles
 
 permissions:
@@ -40,7 +40,7 @@ jobs:
 
   test:
     needs: apps
-    if: ${{ contains(fromJSON('["", "alles"]'), inputs.onderdeel || '') }}
+    if: ${{ contains(fromJSON('["", "alles", "windows"]'), inputs.onderdeel || '') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

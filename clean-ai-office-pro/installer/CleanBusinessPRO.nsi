@@ -1,5 +1,5 @@
 ; CleanBusinessPRO_Setup.exe - installatieprogramma voor Windows 10/11
-; Bouwen: makensis /DVERSION=1.6.0 /DSRC=<map met programmabestanden> /DCONNECTOR=<pad naar CleanAIConnector.exe> CleanBusinessPRO.nsi
+; Bouwen: makensis /DVERSION=1.6.1 /DSRC=<map met programmabestanden> /DCONNECTOR=<pad naar CleanAIConnector.exe> CleanBusinessPRO.nsi
 ;
 ; - Installeert per gebruiker (geen beheerdersrechten nodig) in %LOCALAPPDATA%\Programs\CleanBusinessPRO.
 ; - Behoudt bestaande software en instellingen: backend\.env, backend\data (database-instellingen, documenten,
@@ -14,7 +14,7 @@ Unicode true
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.6.0"
+  !define VERSION "1.6.1"
 !endif
 !ifndef SRC
   !define SRC "..\build\app"

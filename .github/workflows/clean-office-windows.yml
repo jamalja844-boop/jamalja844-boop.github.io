@@ -55,14 +55,13 @@ jobs:
           }
       - name: CleanBusinessPRO_Setup.exe bouwen
         run: |
-          $ver = "1.2.${{ github.run_number }}"
-          makensis /V2 "/DVERSION=$ver" "/DSRC=$PWD\build\app" "/DCONNECTOR=$PWD\build\CleanAIConnector.exe" "/DOUTFILE=$PWD\build\CleanBusinessPRO_Setup.exe" clean-ai-office-pro\installer\CleanBusinessPRO.nsi
+          makensis /V2 "/DSRC=$PWD\build\app" "/DCONNECTOR=$PWD\build\CleanAIConnector.exe" "/DOUTFILE=$PWD\build\CleanBusinessPRO_Setup.exe" clean-ai-office-pro\installer\CleanBusinessPRO.nsi
           Get-Item build\CleanBusinessPRO_Setup.exe | Format-List Name, Length
       - name: Testomgeving-installer bouwen
         shell: bash
         run: |
           sh clean-ai-office-pro/installer/verzamel.sh "$PWD/build/proef"
-          MSYS2_ARG_CONV_EXCL='*' makensis /V2 "/DVERSION=1.3.${{ github.run_number }}" "/DSRC=$(cygpath -w "$PWD/build/proef")" "/DOUTFILE=$(cygpath -w "$PWD/build/CleanBusinessPRO_Test_Setup.exe")" clean-ai-office-pro/installer/CleanBusinessPRO-Test.nsi
+          MSYS2_ARG_CONV_EXCL='*' makensis /V2 "/DSRC=$(cygpath -w "$PWD/build/proef")" "/DOUTFILE=$(cygpath -w "$PWD/build/CleanBusinessPRO_Test_Setup.exe")" clean-ai-office-pro/installer/CleanBusinessPRO-Test.nsi
       - uses: actions/upload-artifact@v4
         with:
           name: CleanBusinessPRO-windows
