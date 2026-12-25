@@ -84,6 +84,10 @@ def test_klokken_pauze_taken(client, world, db):
     assert a.get("/api/mijn/overzicht").json()["diensten"][0]["gedaan"]
     row = next(x for x in client.get("/api/klok/uren", params={"start": today() - timedelta(days=1), "end": today()}).json() if x["employee_id"] == eid)
     assert row["status"] == "ingediend" and "pauze 30 min" in row["notitie"] and row["signalen"] == ["12,2 km van het object"]
+    db.expire_all()
+    s = db.query(ClockSession).filter_by(time_entry_id=row["id"]).one()
+    assert (row["in"], row["uit"], row["pauze"], row["tijdbron"]) == (*(f"{x.astimezone(TZ):%H:%M}" for x in (s.started_at, s.ended_at)), 30, "geklokt")
+    assert row["week"] == date.fromisoformat(row["datum"]).isocalendar().week
     # Signaal: niet mee met 'alles goedkeuren'; aanpassen en daarna los goedkeuren
     span = {"start": today() - timedelta(days=1), "end": today()}
     client.post("/api/klok/uren/goedkeuren", params=span)
@@ -142,6 +146,20 @@ def test_zelf_ingevuld(client, world, db):
     assert a.post("/api/mijn/uren", json=body).json()["detail"] == "al_uren"
     row = next(x for x in clock.hours(db, date.fromisoformat(d), date.fromisoformat(d)) if x["employee_id"] == world["emps"][0])
     assert row["signalen"] == ["zelf ingevuld"]
+    assert (row["in"], row["uit"], row["pauze"], row["tijdbron"]) == ("22:00", "01:30", 30, "zelf")
+    # Zonder kloktijd: de tijd uit het rooster, herkenbaar aan de bron; zonder rooster niets
+    dag, e, l2 = today() - timedelta(days=9), world["emps"][0], world["locs"][1]
+    entry = TimeEntry(employee_id=e, location_id=l2, date=dag, hours=2, status="ingediend")
+    db.add(entry)
+    db.commit()
+    assert clock.times(db, [entry])[entry.id] == {"in": None, "uit": None, "pauze": None, "tijdbron": None}
+    shift = Shift(employee_id=e, location_id=l2, date=dag, start_time=time(17), end_time=time(19), status="definitief")
+    db.add(shift)
+    db.commit()
+    assert clock.times(db, [entry])[entry.id] == {"in": "17:00", "uit": "19:00", "pauze": None, "tijdbron": "rooster"}
+    db.delete(entry)
+    db.delete(shift)
+    db.commit()
 
 
 def test_qr(client, world, db):

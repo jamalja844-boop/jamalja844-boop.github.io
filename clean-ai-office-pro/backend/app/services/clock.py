@@ -1,4 +1,5 @@
 """Medewerkersportaal: in- en uitklokken, pauze, taken, QR-codes en uren ter goedkeuring."""
+import re
 import secrets
 from datetime import date, datetime, time, timedelta
 from io import BytesIO
@@ -199,16 +200,39 @@ def live(db: Session) -> dict:
             "te_laat": late, "straks": planned, "klaar": len([s for s in today_sessions if s.ended_at])}
 
 
+def times(db: Session, rows: list[TimeEntry]) -> dict[int, dict]:
+    """Begin- en eindtijd per urenregel. Zonder kloktijd de tijd uit het rooster, met bron 'rooster', zodat het verschil zichtbaar blijft."""
+    ses = {s.time_entry_id: s for s in db.query(ClockSession).filter(ClockSession.time_entry_id.in_([t.id for t in rows]))}
+    plan: dict[tuple, list[Shift]] = {}
+    if rows:
+        days = [t.date for t in rows]
+        for s in db.query(Shift).filter(Shift.date >= min(days), Shift.date <= max(days), Shift.status == "definitief"):
+            plan.setdefault((s.employee_id, s.location_id, s.date), []).append(s)
+    out = {}
+    for t in rows:
+        s, own = ses.get(t.id), re.match(r"Zelf ingevuld (\d\d:\d\d)-(\d\d:\d\d)(?:, pauze (\d+) min)?", t.note or "")
+        shifts = plan.get((t.employee_id, t.location_id, t.date), [])
+        a = b = src = pause = None
+        if s:
+            a, b, src, pause = f"{s.started_at.astimezone(TZ):%H:%M}", f"{s.ended_at.astimezone(TZ):%H:%M}", "geklokt", round(s.break_minutes)
+        elif own:
+            a, b, src, pause = own[1], own[2], "zelf", int(own[3] or 0)
+        elif len(shifts) == 1:  # bij twee diensten op één dag is niet te zeggen welke het was
+            a, b, src = f"{shifts[0].start_time:%H:%M}", f"{shifts[0].end_time:%H:%M}", "rooster"
+        out[t.id] = {"in": a, "uit": b, "pauze": pause, "tijdbron": src}
+    return out
+
+
 def hours(db: Session, start: date, end: date) -> list[dict]:
     cfg = get_setting(db, "inklokken")
     emps = {e.id: e.name for e in db.query(Employee)}
     locs = {l.id: l.name for l in db.query(Location)}
     rows = db.query(TimeEntry).filter(TimeEntry.date >= start, TimeEntry.date <= end).order_by(TimeEntry.date, TimeEntry.id).all()
     ses = {s.time_entry_id: s for s in db.query(ClockSession).filter(ClockSession.time_entry_id.in_([t.id for t in rows]))}
-    out = []
+    clocked, out = times(db, rows), []
     for t in rows:
         s = ses.get(t.id)
-        out.append({"id": t.id, "datum": t.date.isoformat(), "employee_id": t.employee_id, "medewerker": emps.get(t.employee_id), "object": locs.get(t.location_id),
+        out.append({**clocked[t.id], "week": t.date.isocalendar().week, "id": t.id, "datum": t.date.isoformat(), "employee_id": t.employee_id, "medewerker": emps.get(t.employee_id), "object": locs.get(t.location_id),
                     "uren": t.hours, "status": t.status, "notitie": t.note, "signalen": flags(cfg, s, t),
                     "taken": s.tasks if s else [], "manier": s.method if s else None, "extern": bool(t.external_id)})
     return out

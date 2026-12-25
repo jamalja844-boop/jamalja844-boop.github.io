@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import QrScanner from "@/components/QrScanner";
 import { Badge, Field, Loading, Modal, useToast } from "@/components/ui";
-import { addDays, api, iso, TOKEN_KEY, useApi, weekStart } from "@/lib/api";
+import { addDays, api, iso, TOKEN_KEY, useApi, weekNr, weekStart } from "@/lib/api";
 import { TALEN, vertaler } from "@/lib/portaal-i18n";
 
 const qrUit = (s: string) => { try { return new URL(s).searchParams.get("qr"); } catch { return null; } };
@@ -152,11 +152,11 @@ function Uren({ t, dag, getal, kort, locaties, doe, bezig, vandaag }: any) {
   const zet = (k: string) => (e: any) => setN({ ...n, [k]: e.target.value });
   return <>
     <section className="p-kaart">
-      <div className="p-titel"><button className="btn" aria-label={t("vorige")} onClick={() => setWs(addDays(ws, -7))}>‹</button><h2>{kort(ws)} – {kort(addDays(ws, 6))}</h2><button className="btn" aria-label={t("volgende")} onClick={() => setWs(addDays(ws, 7))}>›</button></div>
+      <div className="p-titel"><button className="btn" aria-label={t("vorige")} onClick={() => setWs(addDays(ws, -7))}>‹</button><h2>{t("week")} {weekNr(ws)}<small>{kort(ws)} – {kort(addDays(ws, 6))}</small></h2><button className="btn" aria-label={t("volgende")} onClick={() => setWs(addDays(ws, 7))}>›</button></div>
       {!data ? <Loading error={error} /> : <>
         <div className="p-totaal"><b>{getal(data.totaal)}</b> {t("uur")}<small>{t("contract")}: {getal(data.contract)} {t("uur")}</small></div>
         {!data.regels.length && <p className="muted">{t("geen_uren")}</p>}
-        {data.regels.map((r: any) => <div key={r.id} className="p-dienst"><div><b>{r.object}</b><small>{dag(r.datum)}</small></div><div className="p-rechts"><b>{getal(r.uren)}</b><Badge s={r.status === "afgekeurd" ? "afgewezen" : r.status === "ingediend" ? "wachtend" : r.status}>{t(r.status)}</Badge></div></div>)}
+        {data.regels.map((r: any) => <div key={r.id} className="p-dienst"><div><b>{r.object}</b><small>{dag(r.datum)}{r.in && r.tijdbron !== "rooster" && <> · <bdi style={{ whiteSpace: "nowrap" }}>{r.in} – {r.uit}</bdi></>}</small></div><div className="p-rechts"><b>{getal(r.uren)}</b><Badge s={r.status === "afgekeurd" ? "afgewezen" : r.status === "ingediend" ? "wachtend" : r.status}>{t(r.status)}</Badge></div></div>)}
       </>}
       {locaties.length > 0 && <button className="p-knop licht" onClick={() => setN({ location_id: "", datum: vandaag, start: "", eind: "", pauze: 0, reden: "" })}>+ {t("uren_toevoegen")}</button>}
     </section>

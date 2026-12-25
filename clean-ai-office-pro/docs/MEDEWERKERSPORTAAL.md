@@ -13,6 +13,9 @@
 **Beginnen:** voeg de medewerker toe bij Personeel & HR, maak daarna bij Accounts medewerkers een account en geef het webadres,
 het e-mailadres en het tijdelijke wachtwoord zelf door. Het programma verstuurt niets. Bij de eerste keer inloggen kiest de medewerker een eigen wachtwoord.
 
+**Tijden:** per regel ziet u week, dag, datum, in, uit en pauze, ook in Excel en PDF. Grijs en schuin is de tijd uit het rooster: er is dan niet geklokt.
+Uren uit de aparte app Clean Tijdregistratie komen zonder kloktijden binnen; die staan in dat programma.
+
 **Signalen** bij de uren: ver van het object, niet ingeroosterd, langer dan 12 uur, eindtijd zelf ingevuld, uitgeklokt door kantoor of helemaal zelf ingevuld.
 De knop *Alles zonder signaal goedkeuren* slaat deze regels over. Goedgekeurde uren gaan zoals altijd naar Administratie en de facturen.
 

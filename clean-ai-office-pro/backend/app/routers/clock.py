@@ -142,7 +142,8 @@ def my_hours(start: date, e: Employee = Depends(me), db: Session = Depends(get_d
     locs = {l.id: l.name for l in db.query(Location)}
     rows = db.query(TimeEntry).filter(TimeEntry.employee_id == e.id, TimeEntry.date >= start,
                                       TimeEntry.date < start + timedelta(days=7)).order_by(TimeEntry.date, TimeEntry.id).all()
-    return {"regels": [{"id": t.id, "datum": t.date.isoformat(), "object": locs.get(t.location_id), "uren": t.hours, "status": t.status,
+    clocked = clock.times(db, rows)
+    return {"regels": [{**clocked[t.id], "id": t.id, "datum": t.date.isoformat(), "object": locs.get(t.location_id), "uren": t.hours, "status": t.status,
                         "notitie": t.note} for t in rows],
             "totaal": round(sum(t.hours for t in rows if t.status != "afgekeurd"), 2), "contract": e.contract_hours_week}
 
@@ -259,13 +260,18 @@ def approve_all(p: tuple = Depends(span), u: User = Depends(admin), db: Session 
     return {"goedgekeurd": n}
 
 
+DAGEN = ("maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag")
+BRON = {"geklokt": "klok", "zelf": "medewerker", "rooster": "rooster"}
+
+
 @router.get("/klok/export")
 def export(soort: str, p: tuple = Depends(span), u: User = Depends(admin), db: Session = Depends(get_db)):
     if soort not in ("xlsx", "pdf"):
         raise HTTPException(400, "Onbekende soort")
     data = clock.hours(db, *p)
-    rows = [["Datum", "Medewerker", "Object", "Uren", "Status", "Notitie"]] + \
-           [[date.fromisoformat(r["datum"]), r["medewerker"], r["object"], r["uren"], r["status"], r["notitie"]] for r in data]
+    rows = [["Week", "Dag", "Datum", "Medewerker", "Object", "In", "Uit", "Pauze (min)", "Tijd volgens", "Uren", "Status", "Notitie"]] + \
+           [[r["week"], DAGEN[d.weekday()], d, r["medewerker"], r["object"], r["in"] or "", r["uit"] or "", "" if r["pauze"] is None else r["pauze"],
+             BRON.get(r["tijdbron"], ""), r["uren"], r["status"], r["notitie"]] for r in data for d in [date.fromisoformat(r["datum"])]]
     totals: dict[str, float] = {}
     for r in data:
         if r["status"] != "afgekeurd":
@@ -277,9 +283,11 @@ def export(soort: str, p: tuple = Depends(span), u: User = Depends(admin), db: S
         excel({"Uren": safe, "Totaal per medewerker": [["Medewerker", "Uren"]] + [[k, round(v, 2)] for k, v in sorted(totals.items())]}, out)
     else:
         rows = [[str(c).replace(".", ",") if isinstance(c, float) else c for c in r] for r in rows]
-        rows += [["", f"Totaal {k}", "", f"{round(v, 2):g}".replace(".", ","), "", ""] for k, v in sorted(totals.items())]
+        # Op papier is minder ruimte: korte dag en korte koppen
+        rows = [["Week", "Dag", "Datum", "Medewerker", "Object", "In", "Uit", "Pauze", "Bron", *rows[0][9:]]] + [[r[0], r[1][:2], *r[2:]] for r in rows[1:]]
+        rows += [["", "", "", f"Totaal {k}", "", "", "", "", "", f"{round(v, 2):g}".replace(".", ","), "", ""] for k, v in sorted(totals.items())]
         out.parent.mkdir(parents=True, exist_ok=True)
-        bookkeeping._pdf(db, "Urenoverzicht", *p, rows, set(), "Afgekeurde uren tellen niet mee in de totalen.", out)
+        bookkeeping._pdf(db, "Urenoverzicht", *p, rows, set(), "Bron rooster: niet geklokt, tijd uit het rooster. Pauze in minuten. Afgekeurde uren tellen niet mee in de totalen.", out)
     log(db, u.email, "uren_geexporteerd", details={"van": str(p[0]), "tot": str(p[1]), "soort": soort})
     return FileResponse(out, filename=out.name)
 

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Badge, Empty, Field, Kpi, Loading, Modal, PageHead, Tabs, useToast } from "@/components/ui";
-import { addDays, api, d, download, dt, iso, num, useApi, weekStart } from "@/lib/api";
+import { addDays, api, d, download, dt, iso, num, useApi, weekNr, weekStart } from "@/lib/api";
 
 const MANIER: Record<string, string> = { qr: "QR-code", rooster: "Rooster", zelf_gekozen: "Zelf gekozen" };
 const duur = (r: any) => {
@@ -9,6 +9,10 @@ const duur = (r: any) => {
   return `${Math.floor(Math.max(0, min) / 60)} u ${String(Math.floor(Math.max(0, min) % 60)).padStart(2, "0")}`;
 };
 const Signalen = ({ l }: { l: string[] }) => <>{l.map((x) => <Badge key={x} s="waarschuwing">⚠ {x}</Badge>)}</>;
+
+const dagNaam = (s: string) => new Date(s + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "long" });
+const BRON: Record<string, string> = { geklokt: "Geklokt", zelf: "Door de medewerker ingevuld", rooster: "Volgens het rooster, niet geklokt" };
+const Tijd = ({ r, k }: { r: any; k: "in" | "uit" }) => <td title={BRON[r.tijdbron]}>{!r[k] ? "–" : r.tijdbron === "rooster" ? <i className="muted">{r[k]}</i> : <b>{r[k]}</b>}</td>;
 
 export default function Uren() {
   const [tab, setTab] = useState("nu");
@@ -35,7 +39,7 @@ export default function Uren() {
     <>
       <PageHead title="Inklokken & uren" sub="Wie werkt er nu, uren controleren, verlof, QR-codes en accounts voor het medewerkersportaal">
         {tab === "uren" && <>
-          <button className="btn" aria-label="Vorige week" onClick={() => setWs(addDays(ws, -7))}>‹</button><span className="small">{d(start)} – {d(end)}</span><button className="btn" aria-label="Volgende week" onClick={() => setWs(addDays(ws, 7))}>›</button>
+          <button className="btn" aria-label="Vorige week" onClick={() => setWs(addDays(ws, -7))}>‹</button><span className="small" style={{ alignSelf: "center" }}><b>Week {weekNr(ws)}</b> · {d(start)} – {d(end)}</span><button className="btn" aria-label="Volgende week" onClick={() => setWs(addDays(ws, 7))}>›</button>
           <button className="btn" onClick={() => download(`/klok/export?${p}&soort=xlsx`, `uren-${start}.xlsx`).catch((e) => toast(e.message))}>⬇ Excel</button>
           <button className="btn" onClick={() => download(`/klok/export?${p}&soort=pdf`, `uren-${start}.pdf`).catch((e) => toast(e.message))}>⬇ PDF</button>
           <button className="btn primary" onClick={() => doe(() => api(`/klok/uren/goedkeuren?${p}`, { method: "POST" }), (r) => `${r.goedgekeurd} regel(s) zonder signaal goedgekeurd`, rU)}>Alles zonder signaal goedkeuren</button></>}
@@ -57,15 +61,16 @@ export default function Uren() {
         <div className="card table-wrap">
           <div className="row head"><h3>Uren per dag</h3><select aria-label="Medewerker" style={{ width: 220 }} value={filter} onChange={(e) => setFilter(e.target.value)}><option value="">Alle medewerkers</option>{namen.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></div>
           {!regels.length ? <Empty>Geen uren in deze week</Empty> : <table>
-            <thead><tr><th>Datum</th><th>Medewerker</th><th>Object</th><th className="r">Uren</th><th>Bijzonderheden</th><th>Status</th><th></th></tr></thead>
-            <tbody>{regels.map((r) => <tr key={r.id}><td style={{ whiteSpace: "nowrap" }}>{d(r.datum)}</td><td><b>{r.medewerker}</b></td><td>{r.object}</td><td className="r">{num(r.uren, 2)}</td>
-              <td className="small"><Signalen l={r.signalen} /><div className="muted">{r.notitie}</div>{r.taken.length > 0 && <details><summary>Taken {r.taken.filter((x: any) => x.klaar).length}/{r.taken.length}</summary>{r.taken.map((x: any, i: number) => <div key={i}>{x.klaar ? "✅" : "⬜"} {x.ruimte}: {x.taak}</div>)}</details>}</td>
+            <thead><tr><th>Week</th><th>Dag</th><th>Datum</th><th>Medewerker</th><th>Object</th><th>In</th><th>Uit</th><th className="r">Pauze</th><th className="r">Uren</th><th>Bijzonderheden</th><th>Status</th><th></th></tr></thead>
+            <tbody>{regels.map((r) => <tr key={r.id}><td>{r.week}</td><td>{dagNaam(r.datum)}</td><td style={{ whiteSpace: "nowrap" }}>{d(r.datum)}</td><td><b>{r.medewerker}</b></td><td>{r.object}</td><Tijd r={r} k="in" /><Tijd r={r} k="uit" /><td className="r" style={{ whiteSpace: "nowrap" }}>{r.pauze == null ? "–" : `${r.pauze} min`}</td><td className="r">{num(r.uren, 2)}</td>
+              <td className="small"><Signalen l={r.signalen} /><div className="muted">{r.notitie.replace(/^(Geklokt|Zelf ingevuld) [\d:]+-[\d:]+(, pauze \d+ min)?(\. |$)/, "")}</div>{r.taken.length > 0 && <details><summary>Taken {r.taken.filter((x: any) => x.klaar).length}/{r.taken.length}</summary>{r.taken.map((x: any, i: number) => <div key={i}>{x.klaar ? "✅" : "⬜"} {x.ruimte}: {x.taak}</div>)}</details>}</td>
               <td><Badge s={r.status === "afgekeurd" ? "afgewezen" : r.status === "ingediend" ? "wachtend" : r.status}>{r.status}</Badge></td>
               <td><div className="row" style={{ flexWrap: "nowrap" }}>{r.status === "ingediend" ? <>
                 <button className="btn sm ok" onClick={() => doe(() => api(`/timesheets/${r.id}?status=goedgekeurd`, { method: "PATCH" }), "Goedgekeurd", rU)}>Goedkeuren</button>
                 {!r.extern && <button className="btn sm" onClick={() => setPas({ ...r, reden: "" })}>Aanpassen</button>}
                 <button className="btn sm" onClick={() => doe(() => api(`/timesheets/${r.id}?status=afgekeurd`, { method: "PATCH" }), "Afgekeurd", rU)}>Afkeuren</button></>
                 : !r.extern && <button className="btn sm ghost" onClick={() => doe(() => api(`/timesheets/${r.id}?status=ingediend`, { method: "PATCH" }), "Staat weer open voor controle", rU)}>Heropenen</button>}</div></td></tr>)}</tbody></table>}
+          {regels.some((r) => r.tijdbron === "rooster") && <p className="small muted" style={{ marginTop: 10 }}><i>Grijs en schuin</i>: niet geklokt, dit is de tijd uit het rooster. Vet: echt in- en uitgeklokt of door de medewerker ingevuld.</p>}
         </div></>)}
 
       {tab === "verlof" && (!verlof ? <Loading error={eV} /> : <div className="card table-wrap"><h3>Wacht op uw antwoord</h3>{!verlof.length ? <Empty>Geen openstaande verlofaanvragen</Empty> : <table><tbody>{verlof.map((a) => <tr key={a.id}><td><b>{a.medewerker}</b></td><td>{d(a.start_date)} – {d(a.end_date)}</td>

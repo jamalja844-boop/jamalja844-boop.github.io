@@ -104,6 +104,13 @@ export function iso(date: Date) {
   const z = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return z.toISOString().slice(0, 10);
 }
+/** ISO-weeknummer: de week van de donderdag */
+export function weekNr(date: Date) {
+  const x = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7));
+  return Math.ceil(((x.getTime() - Date.UTC(x.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+}
+
 export function weekStart(date = new Date()) {
   const x = new Date(date);
   const day = (x.getDay() + 6) % 7;

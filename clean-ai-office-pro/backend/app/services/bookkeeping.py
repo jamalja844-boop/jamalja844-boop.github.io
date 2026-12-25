@@ -371,7 +371,7 @@ def _pdf(db: Session, title: str, start: date, end: date, rows: list[list], mone
         return eur(v) if i + 1 in money and v != "" else Paragraph(esc(v), small)
     n = len(rows[0])
     mw = 2.9 * cm
-    longest = [max([4] + [min(len(str(r[i])), 45) for r in rows]) for i in range(n)]
+    longest = [max(min(len(str(r[i])), 25) for r in rows) + 5 for i in range(n)]  # +5: celmarge, anders breken korte kolommen af
     rest = width - mw * len(money)
     tot = sum(longest[i] for i in range(n) if i + 1 not in money)
     widths = [mw if i + 1 in money else rest * longest[i] / tot for i in range(n)]
