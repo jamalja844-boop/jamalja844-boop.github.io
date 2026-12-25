@@ -27,6 +27,7 @@ APPS = {
                                  "SETUP": "CleanTijdregistratie_PRO_Setup", "LABEL": "UREN"},
     "CleanRittenregistratie_PRO": {
         "NAME": "CLEAN RITTENREGISTRATIE PRO", "DB": "clean_ritten", "PORT": "8130", "SETUP": "CleanRittenregistratie_PRO_Setup", "LABEL": "RITTEN",
+        "WEB_EXTRA": "COPY tests/rit-scenarios.json /src/tests/\n",  # de bouw test de rittenherkenning
         "LINUX_EXTRA": " tesseract-ocr tesseract-ocr-nld tesseract-ocr-eng", "LINUX_EXTRA_NAMES": ", Tesseract OCR",
         "WIN_EXTRA": (
             'Stap "Tesseract OCR controleren (voor foto-herkenning van km-stand, kenteken en bonnen)"\n'

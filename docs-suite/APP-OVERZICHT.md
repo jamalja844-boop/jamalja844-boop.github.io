@@ -7,8 +7,8 @@ Clean Schoonmaakbedrijf B.V. · 25 december 2026
 | App | Versie | Windows | Android | iPhone en iPad |
 |---|---|---|---|---|
 | **Clean Business PRO** (kantoor en medewerkersportaal) | 1.6.0 | EXE, plus aparte testversie | APK en AAB | broncode klaar, niet gebouwd |
-| **Clean Tijdregistratie** (inklokken met NFC, QR en knop) | 1.3.2 | EXE | APK en AAB | broncode klaar, niet gebouwd |
-| **Clean Rittenregistratie** | 1.0.1 | EXE | APK en AAB | broncode klaar, niet gebouwd |
+| **Clean Tijdregistratie** (inklokken met NFC, QR en knop) | 1.4.0 | EXE | APK en AAB | broncode klaar, niet gebouwd |
+| **Clean Rittenregistratie** | 1.0.2 | EXE | APK en AAB | broncode klaar, niet gebouwd |
 | **Clean SMTP** (e-mail versturen) | 1.0.1 | EXE | APK en AAB | broncode klaar, niet gebouwd |
 
 De winkelstatus van alle apps is: **niet gepubliceerd**.
