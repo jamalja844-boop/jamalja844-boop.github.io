@@ -30,7 +30,7 @@ privé-app en bij Apple voor TestFlight of een niet-vermelde app. Dat past beter
 - Korte omschrijving: Klok in en uit met NFC, QR-code of één druk op de knop.
 - Omschrijving: Met Clean Tijdregistratie leggen medewerkers hun werktijd vast op locatie. Houd de telefoon tegen de NFC-tag, scan de QR-code of
   gebruik de knop. Vink de werklijst af, bekijk uw planning en uren en vraag verlof aan. Zonder bereik worden registraties bewaard en later verzonden.
-- Rechten: NFC, camera (QR-code en werkfoto's), locatie (alleen bij in- en uitklokken als kantoor dit aanzet), meldingen, trillen,
+- Rechten: NFC, camera (QR-code, werkfoto's en -video's), microfoon (alleen iPhone, voor geluid bij video's), locatie (alleen bij in- en uitklokken als kantoor dit aanzet), meldingen, trillen,
   vingerafdruk of gezichtsherkenning.
 
 ## Clean Rittenregistratie
@@ -59,6 +59,7 @@ privé-app en bij Apple voor TestFlight of een niet-vermelde app. Dat past beter
 | Telefoonnummer | ja | ja | ja | nee |
 | Locatie | bij klokken | bij klokken, als dit aanstaat | tijdens ritten | nee |
 | Foto's | ja | ja | ja | nee |
+| Video's | nee | ja | nee | nee |
 | Werkuren of ritten | ja | ja | ja | nee |
 | Ziekmelding (alleen datums) | ja | ja | nee | nee |
 | Financiële gegevens | ja (facturen en loon, alleen kantoor) | ja (loon, alleen kantoor) | ja (kosten) | nee |

@@ -8,7 +8,7 @@ Clean Rittenregistratie en Clean SMTP. Vragen: info@cleanschoonmaakbedrijf.nl of
 ## Welke gegevens gebruiken wij en waarom
 
 - **Account:** naam, e-mailadres, telefoonnummer en rol, om in te loggen en u te bereiken.
-- **Werk:** diensten, begin- en eindtijden, pauzes, werklijsten, opmerkingen en foto's die u zelf maakt, voor planning, loon en facturen.
+- **Werk:** diensten, begin- en eindtijden, pauzes, werklijsten, opmerkingen en foto's en video's die u zelf maakt, voor planning, loon en facturen.
 - **Verlof en ziekte:** soort en datums. Wij vragen niet naar de oorzaak van ziekte.
 - **Locatie bij klokken:** alleen op het moment van in- of uitklokken. Wij bewaren alleen de afstand tot het werkadres.
 - **Ritten:** kilometerstanden, adressen, kosten en, als u gps aanzet, de route van zakelijke ritten. Automatische herkenning werkt alleen als u die zelf
@@ -23,7 +23,7 @@ bij een goede planning en administratie. Nieuwsbrieven sturen wij aan mensen die
 
 ## Hoe lang bewaren wij gegevens
 
-Standaard: urenregistraties 7 jaar, werkfoto's 365 dagen, ziekmeldingen 730 dagen, gps-routes 90 dagen en de laatste live positie 2 dagen.
+Standaard: urenregistraties 7 jaar, werkfoto's en -video's 365 dagen, ziekmeldingen 730 dagen, gps-routes 90 dagen en de laatste live positie 2 dagen.
 [Controleer of deze termijnen op uw server zo zijn ingesteld]
 
 ## Met wie delen wij gegevens

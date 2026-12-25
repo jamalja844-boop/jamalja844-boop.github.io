@@ -2,8 +2,9 @@
 
 ## Windows: welke kiest u?
 
-- **Verder testen:** `CleanBusinessPRO_Test_Setup_1.6.0.exe`. Dit werkt uw bestaande testversie bij. Uw testgegevens blijven staan.
-- **Echt gebruiken op kantoor:** `CleanBusinessPRO_Setup_1.6.0.exe`. Deze heeft PostgreSQL (gratis database) nodig; de installatie helpt daarbij.
+- **Verder testen:** `CleanBusinessPRO_Test_Setup_1.6.1.exe`. Dit werkt uw bestaande testversie bij. Uw testgegevens blijven staan.
+- **Op meer apparaten werken:** zet de apps op een server, zie *Alle apps op uw eigen server*.
+- **Echt gebruiken op kantoor:** `CleanBusinessPRO_Setup_1.6.1.exe`. Deze heeft PostgreSQL (gratis database) nodig; de installatie helpt daarbij.
   Kies bij PostgreSQL zelf een wachtwoord en bewaar dat goed.
 
 Zo installeert u:
@@ -22,11 +23,12 @@ Verwijderen kan via **Instellingen, Apps**. Uw gegevens blijven dan staan.
 2. Sta "Installeren uit deze bron" eenmalig toe.
 3. Vul bij de eerste start het serveradres in dat u van kantoor krijgt.
 
-Clean Tijdregistratie 1.3.2 installeert u over versie 1.3 heen. De AAB-bestanden zijn alleen voor Google Play; die kunt u niet op een telefoon openen.
+Clean Tijdregistratie 1.4.0 installeert u over versie 1.3 heen. De AAB-bestanden zijn alleen voor Google Play; die kunt u niet op een telefoon openen.
 
 ## iPhone en iPad
 
-Er is nog geen installatiebestand. Zodra de server op https draait, werkt het zonder winkel zo: open het adres in Safari, tik op **Deel** en kies
+De IPA-bestanden zijn nog niet door Apple ondertekend en kunt u daarom **niet** op een iPhone zetten. Dat kan na aanmelding bij Apple; zie
+*iPhone en iPad naar TestFlight*. Zodra de server op https draait, werkt het al zonder winkel zo: open het adres in Safari, tik op **Deel** en kies
 **Zet op beginscherm**.
 
 ## NFC eerst zelf testen

@@ -6,10 +6,10 @@ Clean Schoonmaakbedrijf B.V. · 25 december 2026
 
 | App | Versie | Windows | Android | iPhone en iPad |
 |---|---|---|---|---|
-| **Clean Business PRO** (kantoor en medewerkersportaal) | 1.6.0 | EXE, plus aparte testversie | APK en AAB | broncode klaar, niet gebouwd |
-| **Clean Tijdregistratie** (inklokken met NFC, QR en knop) | 1.4.0 | EXE | APK en AAB | broncode klaar, niet gebouwd |
-| **Clean Rittenregistratie** | 1.0.2 | EXE | APK en AAB | broncode klaar, niet gebouwd |
-| **Clean SMTP** (e-mail versturen) | 1.0.1 | EXE | APK en AAB | broncode klaar, niet gebouwd |
+| **Clean Business PRO** (kantoor en medewerkersportaal) | 1.6.1 | EXE, plus aparte testversie | APK en AAB | IPA gebouwd, nog niet ondertekend |
+| **Clean Tijdregistratie** (inklokken met NFC, QR en knop) | 1.4.0 | EXE | APK en AAB | IPA gebouwd, nog niet ondertekend |
+| **Clean Rittenregistratie** | 1.0.2 | EXE | APK en AAB | IPA gebouwd, nog niet ondertekend |
+| **Clean SMTP** (e-mail versturen) | 1.0.1 | EXE | APK en AAB | IPA gebouwd, nog niet ondertekend |
 
 De winkelstatus van alle apps is: **niet gepubliceerd**.
 
@@ -40,26 +40,41 @@ niet vanzelf in de ander. Kies er één voor het dagelijks werk.
 
 Van de Android-bestanden zijn naam, versie, rechten en ondertekening gecontroleerd. De winkelversies staan alleen beveiligde verbindingen (https) toe.
 
-## Wat is niet getest
+## Installatietests op echte systemen
 
-- **NFC, gps, camera en vingerafdruk op een echte telefoon.** NFC is alleen met nagebootste scans getest en geldt dus nog niet als werkend bewezen.
-- De Windows-installaties van deze versies op een echte Windows-pc.
-- De iPhone- en iPad-apps: deze versies zijn niet gebouwd.
-- Een server op internet met https.
+Uitgevoerd op testcomputers van GitHub, met alleen fictieve gegevens.
+
+| Onderdeel | Resultaat |
+|---|---|
+| Windows: Clean Business PRO en de testversie | installeren, starten, inloggen, uren naar Excel en PDF, bijwerken met behoud van gegevens, verwijderen: geslaagd |
+| Android: Clean Tijdregistratie | 14 van 14 geslaagd: inloggen, in- en uitklokken, gps, camera, QR-code, foto, video, scan zonder bereik en later verzenden |
+@@ANDROID@@
+| iPhone en iPad (gesimuleerd) | @@IOS@@ |
+| Server (Linux met https) | alle vier de apps installeren, inloggen, gescheiden databases, bijwerken, back-up maken en terugzetten: geslaagd |
+
+## Wat een echt toestel nodig heeft
+
+- **NFC.** De app verwerkt een scan goed zoals Android die doorgeeft, maar er is nog geen echte tag gelezen of beschreven. NFC geldt dus nog niet als bewezen.
+- **NFC op de iPhone.** Dat vraagt een ondertekende app en een echte iPhone.
+- Vingerafdruk en gezichtsherkenning.
+- Gps tijdens het rijden, met de telefoon op slot, en autoherkenning via Bluetooth.
+- Uw eigen server en uw eigen gegevens.
 
 ## Wat er niet is, en waarom
 
 | Onderdeel | Reden | Wat is nodig |
 |---|---|---|
-| Expo-builds en Expo-links | Er is geen Expo-project. De apps zijn met Capacitor gemaakt. Overzetten naar Expo betekent alle schermen opnieuw bouwen | Advies: Capacitor houden. Expo is niet nodig voor Google Play of de App Store |
-| IPA voor iPhone en iPad | Kan alleen op een Mac worden gebouwd | Toestemming om de code naar GitHub te sturen; daar staat een Mac-bouwstraat klaar. Voor TestFlight ook een Apple Developer-account |
+| Expo-builds en Expo-links | Er is geen Expo-project; de apps zijn met Capacitor gemaakt. De Expo-bouwdienst (EAS) is bedoeld voor Expo en React Native | Capacitor houden. De iPhone-apps worden op een Mac bij GitHub gebouwd, dus Expo is niet nodig |
+| TestFlight-links en installeren op een iPhone | Apple staat dit alleen toe met een ondertekende app | Apple Developer-account (ongeveer € 99 per jaar). De stappen staan in *iPhone en iPad naar TestFlight* |
 | MSI voor Windows | Het EXE-bestand installeert per gebruiker zonder beheerdersrechten; een MSI voegt voor uw pc niets toe | Alleen nodig bij centraal beheer van veel pc's |
 | Draagbare versie | De programma's hebben een database en achtergrondprogramma nodig | Niet geschikt |
-| Automatisch bijwerken | Updates moeten ergens veilig worden aangeboden | Uw server (VPS) met https. Tot die tijd: nieuwe EXE over de oude installeren, gegevens blijven staan |
+| Automatisch bijwerken | Updates moeten ergens veilig worden aangeboden | Uw server (VPS) met https; de installatie daarvoor is klaar. Tot die tijd: nieuwe EXE over de oude installeren, gegevens blijven staan |
 | Meldingen op afstand (push) | Vraagt sleutels van Google en Apple | Google Firebase-project en Apple Developer-account |
 
 ## Eén centrale server
 
-De apps zijn voorbereid op een server met https; het serveradres vult u bij de eerste start in. In de winkelversies staat geen vast lokaal adres.
-Clean Business PRO op de telefoon werkt **alleen** met een https-server. De test-APK's van de andere drie werken ook op uw eigen wifi.
-Houd test en productie gescheiden: de testversie van Clean Business PRO heeft een eigen map, database en poorten.
+Er is een installatiepakket dat alle vier de apps op één Linux-server zet, met https, een eigen database per app en een dagelijkse back-up. Zo werken
+de apps ook als uw computer uitstaat. De handleiding is *Alle apps op uw eigen server*. Het pakket is getest, maar nog niet op uw eigen server geplaatst.
+
+De telefoon-apps bevatten geen vast lokaal adres; het serveradres vult u bij de eerste start in. Clean Business PRO op de telefoon werkt **alleen** met https.
+De test-APK's van de andere drie werken ook op uw eigen wifi. Uren in Tijdregistratie komen niet vanzelf in Clean Business PRO; de apps hebben elk een eigen database.
