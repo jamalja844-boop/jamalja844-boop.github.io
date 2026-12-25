@@ -14,7 +14,7 @@ APP = {
     "key": "smtp",
     "name": "CLEAN SMTP PRO",
     "short": "SMTP",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "permissions_policy": "geolocation=(), camera=()",
     "api_scopes": {
         "verzenden": "Transactionele e-mail verzenden via /api/v1/send (rapporten, facturen, systeemberichten)",

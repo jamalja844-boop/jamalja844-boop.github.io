@@ -14,7 +14,7 @@ APP = {
     "key": "tijd",
     "name": "CLEAN TIJDREGISTRATIE PRO",
     "short": "Tijdregistratie",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "permissions_policy": "geolocation=(self), camera=(self)",
     "api_scopes": {
         "registraties:lezen": "Uren en registraties lezen (bv. CLEAN BUSINESS PRO)",

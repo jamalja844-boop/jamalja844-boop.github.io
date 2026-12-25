@@ -20,6 +20,8 @@ IOS_KEYS = {
     "NSLocalNetworkUsageDescription": "Nodig om de server van uw bedrijf op het eigen (wifi-)netwerk te bereiken.",
     "NSFaceIDUsageDescription": "Face ID wordt gebruikt om snel en veilig in te loggen op dit toestel.",
 }
+# Clean SMTP heeft geen camera- of locatiefunctie: winkels keuren ongebruikte rechten af.
+ZONDER_CAMERA_LOCATIE = "CleanSMTP_PRO"
 # Extra's per app (alleen Rittenregistratie gebruikt achtergronddiensten voor automatische ritten).
 AUTO_APP = "CleanRittenregistratie_PRO"
 AUTO_PERMS = ['<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
@@ -74,7 +76,7 @@ GRADLE_RELEASE = '''    signingConfigs {
 SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 
 
-def android(web: Path, icon, auto: bool = False):
+def android(web: Path, icon, auto: bool = False, smal: bool = False):
     # Gericht op Android 16 (API 36): apps die op 37 richten, mogen op Android 17 standaard niet meer bij het lokale
     # netwerk (ACCESS_LOCAL_NETWORK) en zouden de server op kantoor dan niet vinden.
     var = web / "android" / "variables.gradle"
@@ -82,11 +84,11 @@ def android(web: Path, icon, auto: bool = False):
     man = web / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
     s = man.read_text(encoding="utf-8")
     s = s.replace('android:allowBackup="true"', 'android:allowBackup="false"\n        android:usesCleartextTraffic="${cleartext}"')
-    for p in PERMS:
+    for p in PERMS[3:] if smal else PERMS:
         if p not in s:
             s = s.replace('<uses-permission android:name="android.permission.INTERNET" />',
                           f'<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="{p}" />')
-    if "android.hardware.camera" not in s:
+    if not smal and "android.hardware.camera" not in s:
         s = s.replace("</manifest>", '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n'
                                      '    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>')
     # zonder deze regel neemt Gradle stilletjes compileSdk als doelversie
@@ -145,11 +147,11 @@ def _android_plugin(web: Path):
         gradle.write_text(g, encoding="utf-8")
 
 
-def ios(web: Path, icon, auto: bool = False):
+def ios(web: Path, icon, auto: bool = False, smal: bool = False):
     plist = web / "ios" / "App" / "App" / "Info.plist"
     s = plist.read_text(encoding="utf-8")
     add = ""
-    keys = dict(IOS_KEYS)
+    keys = {k: v for k, v in IOS_KEYS.items() if not smal or k not in ("NSCameraUsageDescription", "NSLocationWhenInUseUsageDescription")}
     if auto:
         keys.update(AUTO_IOS)
         # oudere tekst ("nooit op de achtergrond") vervangen: klopt niet meer als de bestuurder automatisch registreren aanzet
@@ -178,10 +180,10 @@ def main(name: str):
     web = REPO / name / "web"
     icon = make_icon(APPS[name]["LABEL"])
     if (web / "android").exists():
-        android(web, icon, name == AUTO_APP)
+        android(web, icon, name == AUTO_APP, name == ZONDER_CAMERA_LOCATIE)
         print("android aangepast")
     if (web / "ios").exists():
-        ios(web, icon, name == AUTO_APP)
+        ios(web, icon, name == AUTO_APP, name == ZONDER_CAMERA_LOCATIE)
         print("ios aangepast")
 
 

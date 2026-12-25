@@ -64,7 +64,7 @@ cd backend && python -m venv .venv && .venv/bin/pip install -r requirements.txt
   in het eigen wifi-netwerk). Gebruik buiten het eigen netwerk altijd HTTPS.
 
 Android ondertekenen: `keytool -genkey -v -keystore clean.jks -alias clean -keyalg RSA -keysize 2048 -validity 10000`,
-daarna in Android Studio *Build → Generate Signed App Bundle*.
+zet daarna `CLEAN_KEYSTORE`, `CLEAN_KEYSTORE_PASSWORD` en `CLEAN_KEY_ALIAS` als omgevingsvariabelen en voer in `web/android` uit: `./gradlew bundleRelease`.
 
 ### NFC-tags die de app vanzelf openen
 
