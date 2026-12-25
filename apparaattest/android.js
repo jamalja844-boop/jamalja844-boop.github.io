@@ -148,7 +148,7 @@ const schermen = () => adb("shell", "dumpsys", "activity", "activities").include
       console.log(JSON.stringify(velden));
       const adres = page.locator("label:has-text('Vertrekadres') input, .field:has-text('Vertrekadres') input").first();
       await adres.fill("Testlaan 1, Teststad");
-      await page.locator("button:has-text('Start rit')").click(); await wacht(4000);
+      await page.locator("form button:has-text('Start rit')").click(); await wacht(4000);
       let s = await mij("/api/me/status");
       ok("Rit starten met gps na eigen keuze", s.actief && s.actief.gps === true);
       for (let i = 1; i <= 20; i++) { gps(52.09 + i * 0.002, 5.23 + i * 0.002); await wacht(2200); }
