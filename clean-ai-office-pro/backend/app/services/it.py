@@ -37,7 +37,7 @@ def backup(db: Session, actor: str = "it") -> Backup:
             for table in Base.metadata.sorted_tables:
                 rows = conn.execute(table.select()).mappings().all()
                 data[table.name] = [{k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in r.items()} for r in rows]
-        path.write_text(json.dumps(data, ensure_ascii=False, default=str))
+        path.write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
     b = Backup(path=str(path), kind=kind, size=path.stat().st_size, status="ok", message=msg + "Back-up gemaakt.")
     db.add(b)
     db.commit()

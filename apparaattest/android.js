@@ -40,8 +40,10 @@ const schermen = () => adb("shell", "dumpsys", "activity", "activities").include
 
   if (app === "business") {
     ok("Starten", schermen());
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml");
-    const xml = adb("shell", "cat", "/sdcard/ui.xml");
+    let xml = "";
+    // de eerste keer zet Android de toegankelijkheidsinformatie van de webpagina pas aan
+    for (let i = 0; i < 6 && !/EditText/.test(xml); i++) { await wacht(4000); try { adb("shell", "uiautomator", "dump", "/sdcard/ui.xml"); xml = adb("shell", "cat", "/sdcard/ui.xml"); } catch (e) { console.log(String(e).slice(0, 200)); } }
+    console.log((xml.match(/(?:class|text|hint)="[^"]+"/g) || []).join(" ").slice(0, 1500));
     ok("Instelscherm voor serveradres", /server/i.test(xml) && /EditText/.test(xml));
   } else {
     owner = (await api("/api/auth/login", { email: "eigenaar@test.local", password: "Eigenaar-Test-123" }, null)).token;
@@ -70,7 +72,16 @@ const schermen = () => adb("shell", "dumpsys", "activity", "activities").include
     await page.locator('input[type="email"]').fill(mail);
     await page.locator('input[type="password"]').fill(pw);
     await page.locator("form button.primary").click();
-    await page.locator('input[type="password"]').waitFor({ state: "detached", timeout: 20000 });
+    await wacht(4000);
+    // een nieuw account moet eerst een eigen wachtwoord kiezen
+    const pwv = page.locator('input[type="password"]');
+    if ((await pwv.count()) === 3) {
+      await foto("2-eigen-wachtwoord");
+      await pwv.nth(0).fill(pw); pw = "Eigen-Wachtwoord-2";
+      await pwv.nth(1).fill(pw); await pwv.nth(2).fill(pw);
+      await page.locator("form button.primary").click();
+    }
+    await page.locator('input[type="password"]').first().waitFor({ state: "detached", timeout: 20000 });
     await wacht(3000);
     ok("Inloggen op de server vanaf de telefoon", true);
     await foto("2-ingelogd");

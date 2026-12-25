@@ -509,3 +509,14 @@ def test_accept_quote_creates_customer_location_and_invoice(client, db):
     # tweede acceptatie maakt geen tweede klant
     again = client.post(f"/api/quotes/{qid}/accept", json={"create_customer": True, "create_invoice": False}).json()
     assert not again["klant_nieuw"] and again["customer"]["id"] == out["customer"]["id"]
+
+
+def test_bestanden_opslaan_werkt_met_windows_tekencodering():
+    """Windows gebruikt standaard cp1252; zonder vaste codering mislukt opslaan bij → of Poolse/Arabische namen."""
+    import ast
+    from pathlib import Path
+    app = Path(__file__).resolve().parents[1] / "app"
+    fout = [f"{p.relative_to(app)}:{n.lineno}" for p in app.rglob("*.py") for n in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "write_text"
+            and "token_urlsafe" not in ast.unparse(n) and not any(k.arg == "encoding" for k in n.keywords)]
+    assert not fout, fout

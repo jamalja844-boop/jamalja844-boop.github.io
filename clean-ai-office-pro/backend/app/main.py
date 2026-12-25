@@ -66,7 +66,7 @@ def backup_before_upgrade() -> None:
     meta.reflect(engine)
     with engine.connect() as conn:
         data = {t.name: [dict(r) for r in conn.execute(t.select()).mappings()] for t in meta.sorted_tables}
-    base.with_suffix(".json").write_text(json.dumps(data, ensure_ascii=False, default=str))
+    base.with_suffix(".json").write_text(json.dumps(data, ensure_ascii=False, default=str), encoding="utf-8")
 
 
 def upgrade_schema() -> None:
