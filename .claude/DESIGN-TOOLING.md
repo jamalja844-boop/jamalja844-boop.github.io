@@ -21,11 +21,11 @@ Stand: 25 december 2026.
 - `.claude/skills/premium-design/`: de verdeling, plus `scripts/install-design-plugins.sh`.
 - `CLAUDE.md`: projectregels. `DESIGN.md`: ontwerpregels van Loopwave.
 
-Op een nieuwe computer eenmalig: `bash .claude/skills/premium-design/scripts/install-design-plugins.sh user`
+De cloudomgeving installeert de plugins met een setupscript in elke nieuwe container. Op een nieuwe computer eenmalig: `bash .claude/skills/premium-design/scripts/install-design-plugins.sh user`
 
 ## 21st.dev verbinden
 
-Op je eigen computer: open Claude Code, typ `/mcp`, kies 21st en log in. In een cloudsessie moet `21st.dev` in de netwerkinstellingen van de omgeving staan en hoort de API-sleutel bij de netwerkgeheimen (header `x-api-key`). Zet de sleutel nooit in deze repository; die is openbaar.
+Op je eigen computer: open Claude Code, typ `/mcp`, kies 21st en log in. In de cloudomgeving is `21st.dev` toegestaan. Maak een sleutel op https://21st.dev/settings/api-keys en bewaar die bij de netwerkgeheimen van de omgeving (host `21st.dev`, header `x-api-key`). Zet de sleutel nooit in deze repository; die is openbaar.
 
 ## Testresultaten
 
@@ -35,7 +35,7 @@ Op je eigen computer: open Claude Code, typ `/mcp`, kies 21st en log in. In een 
 | Automatisch kiezen: website, CRM, mobiele app, vraag zonder interface | elke keer de juiste skill, bij de laatste terecht geen |
 | Unslop, eigen tests | 31 geslaagd; de videotest `story` haalde de tijdslimiet van 100 s niet |
 | 21st-CLI `check` | werkt |
-| 21st-MCP | nog niet verbonden: netwerktoegang en aanmelding nodig |
+| 21st-MCP | server bereikbaar vanuit de cloudomgeving; aanmelding ontbreekt nog (antwoord 401) |
 | Dashboard van begin tot eind, licht en donker | 25 van 25, gelijk aan de oude versie |
 | Contrast, focus, labels, minder beweging | geen fouten in beide thema's |
 | Studio: scènes, afspelen, video exporteren | geslaagd |
