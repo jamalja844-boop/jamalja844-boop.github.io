@@ -508,6 +508,15 @@ def test_photo_upload_and_access_control(client, owner, make_employee, location)
     assert client.get(f"/api/files/{fid}", headers=owner).status_code == 200
     from app.core.crypto import files_dir
     assert not any(data[:8] in f.read_bytes() for f in files_dir().glob("*.bin"))  # versleuteld op schijf
+    film = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * (21 * 1024 * 1024)  # groter dan de grens voor foto's
+    url = f"/api/me/entries/{eid}/photo"
+    r = client.post(url, headers=h1, files={"file": ("werk.mp4", film, "video/mp4")})
+    assert r.status_code == 200, r.text
+    v = client.get(f"/api/files/{r.json()['id']}", headers=owner)
+    assert v.content == film and v.headers["content-type"] == "video/mp4"
+    assert client.get(f"/api/me/files/{r.json()['id']}", headers=h2).status_code == 404
+    assert client.post(url, headers=h1, files={"file": ("groot.mp4", film + b"\x00" * (80 * 1024 * 1024), "video/mp4")}).status_code == 413
+    assert client.post(url, headers=h1, files={"file": ("x.pdf", b"%PDF-1.4 x", "application/pdf")}).status_code == 415
     client.post("/api/me/clock-out", headers=h1, json={})
 
 

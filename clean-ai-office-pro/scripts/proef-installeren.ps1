@@ -6,7 +6,7 @@ $Backend = Join-Path $Root "backend"
 $Frontend = Join-Path $Root "frontend"
 
 function Stap($t) { Write-Host ""; Write-Host "==> $t" -ForegroundColor Cyan }
-function Fout($t) { Write-Host "FOUT: $t" -ForegroundColor Red; Read-Host "Druk op Enter om af te sluiten"; exit 1 }
+function Fout($t) { Write-Host "FOUT: $t" -ForegroundColor Red; if (-not $env:CLEAN_UNATTENDED) { Read-Host "Druk op Enter om af te sluiten" }; exit 1 }
 function Heeft($cmd) { return [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
 function Installeer($id, $naam) {
   if (-not (Heeft "winget")) { Fout "$naam ontbreekt en winget is niet beschikbaar. Installeer $naam handmatig (zie docs\TESTOMGEVING.md)." }
@@ -79,4 +79,4 @@ Write-Host "De testomgeving is klaar." -ForegroundColor Green
 $pw = Join-Path $Backend "proefdata/EERSTE_WACHTWOORD.txt"
 if (Test-Path $pw) { Get-Content $pw }
 Write-Host "Starten: 'TESTOMGEVING starten.bat' of de snelkoppeling op het bureaublad."
-Read-Host "Druk op Enter om af te sluiten"
+if (-not $env:CLEAN_UNATTENDED) { Read-Host "Druk op Enter om af te sluiten" }

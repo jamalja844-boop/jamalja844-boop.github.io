@@ -1,0 +1,79 @@
+# Alle vier de Clean-apps op één server, achter https. Installeren: sudo bash deploy-vps/install.sh
+name: clean
+x-app: &app
+  restart: unless-stopped
+  depends_on: {db: {condition: service_healthy}}
+x-suite: &suite
+  ENABLE_SCHEDULER: "true"
+  ADMIN_EMAIL: ${ADMIN_EMAIL:?}
+  CORS_ORIGINS: capacitor://localhost,https://localhost
+  FORWARDED_ALLOW_IPS: "*"   # alleen Caddy kan deze containers bereiken
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD:?}
+      OFFICE_DB_PASSWORD: ${OFFICE_DB_PASSWORD:?}
+      TIJD_DB_PASSWORD: ${TIJD_DB_PASSWORD:?}
+      RITTEN_DB_PASSWORD: ${RITTEN_DB_PASSWORD:?}
+      SMTP_DB_PASSWORD: ${SMTP_DB_PASSWORD:?}
+    volumes:
+      - db:/var/lib/postgresql
+      - ./databases.sh:/docker-entrypoint-initdb.d/databases.sh:ro
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U clean_smtp -d clean_smtp"], interval: 5s, retries: 30}
+
+  office:
+    <<: *app
+    build: {context: ../clean-ai-office-pro, dockerfile: backend/Dockerfile}
+    environment:
+      DATABASE_URL: postgresql+psycopg://cleanoffice:${OFFICE_DB_PASSWORD}@db:5432/cleanoffice
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      DRY_RUN: ${DRY_RUN:-true}
+      SEED_DEMO_DATA: "false"
+      ENABLE_SCHEDULER: "true"
+      PUBLIC_URL: https://office.${DOMAIN:?}
+      CORS_ORIGINS: https://office.${DOMAIN}
+      FORWARDED_ALLOW_IPS: "*"
+    volumes: [office:/app/backend/data]
+  office-web:
+    build: {context: ../clean-ai-office-pro/frontend, args: {BACKEND_URL: "http://office:8000"}}
+    restart: unless-stopped
+    depends_on: [office]
+  tijd:
+    <<: *app
+    build: ../CleanTijdregistratie_PRO
+    environment:
+      <<: *suite
+      DATABASE_URL: postgresql+psycopg://clean_tijd:${TIJD_DB_PASSWORD}@db:5432/clean_tijd
+      PUBLIC_URL: https://uren.${DOMAIN}
+    volumes: [tijd:/data]
+  ritten:
+    <<: *app
+    build: ../CleanRittenregistratie_PRO
+    environment:
+      <<: *suite
+      DATABASE_URL: postgresql+psycopg://clean_ritten:${RITTEN_DB_PASSWORD}@db:5432/clean_ritten
+      PUBLIC_URL: https://ritten.${DOMAIN}
+    volumes: [ritten:/data]
+  smtp:
+    <<: *app
+    build: ../CleanSMTP_PRO
+    environment:
+      <<: *suite
+      DATABASE_URL: postgresql+psycopg://clean_smtp:${SMTP_DB_PASSWORD}@db:5432/clean_smtp
+      PUBLIC_URL: https://mail.${DOMAIN}
+    volumes: [smtp:/data]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      CADDY_OPTIE: ${CADDY_OPTIE:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [office-web, tijd, ritten, smtp]
+volumes: {db: {}, office: {}, tijd: {}, ritten: {}, smtp: {}, caddy: {}}

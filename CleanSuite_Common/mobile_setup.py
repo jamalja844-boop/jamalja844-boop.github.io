@@ -160,6 +160,8 @@ def ios(web: Path, icon, auto: bool = False, smal: bool = False):
             add += "\t<key>UIBackgroundModes</key>\n\t<array>\n\t\t<string>location</string>\n\t</array>\n"
         src = web.parent / "native" / "ios" / "CapacitorView.swift"
         (web / "ios" / "App" / "App" / "CapacitorView.swift").write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    if web.parent.name == "CleanTijdregistratie_PRO":  # video opnemen; zonder deze tekst sluit iOS de app af
+        keys["NSMicrophoneUsageDescription"] = "De microfoon wordt alleen gebruikt voor het geluid bij een video die u zelf opneemt."
     for k, v in keys.items():
         if k not in s:
             add += f"\t<key>{k}</key>\n\t<string>{v}</string>\n"

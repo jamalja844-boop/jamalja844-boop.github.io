@@ -7,7 +7,7 @@ een (aangepaste) app iets anders zou sturen:
   eindstand); geen adres, geen coördinaten, geen route en geen live-positie;
 - km-standen die niet zijn afgelezen heten 'berekend' (vorige eindstand + GPS-afstand), nooit 'gemeten'.
 """
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from fastapi import HTTPException
 from sqlalchemy import or_
@@ -275,7 +275,10 @@ def set_live(db: Session, d: Driver, status: str, lat=None, lon=None, speed_kmh=
 
 
 def visited_today(db: Session, driver_id: int, day: date) -> list[dict]:
-    rows = db.query(Trip).filter(Trip.driver_id == driver_id, Trip.trip_date == day, Trip.status == "afgerond",
+    # op aankomst: een rit die voor middernacht begon, telt bij de dag waarop de klant is bezocht
+    begin = datetime.combine(day, time.min, TZ)
+    rows = db.query(Trip).filter(Trip.driver_id == driver_id, Trip.end_at >= begin,
+                                 Trip.end_at < datetime.combine(day + timedelta(days=1), time.min, TZ), Trip.status == "afgerond",
                                  Trip.fiscal == "zakelijk", Trip.end_place_id.isnot(None)).order_by(Trip.end_at).all()
     out = []
     for r in rows:

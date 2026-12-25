@@ -7,7 +7,9 @@
 	<key>NFCReaderUsageDescription</key>
 	<string>NFC wordt gebruikt om in en uit te klokken met de tag op de werklocatie en om tags te programmeren.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>De camera wordt alleen gebruikt als u zelf een QR-code scant of een foto maakt.</string>
+	<string>De camera wordt alleen gebruikt als u zelf een QR-code scant of een foto of video maakt.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>De microfoon wordt alleen gebruikt voor het geluid bij een video die u zelf opneemt.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Uw locatie wordt alleen bepaald op het moment dat u zelf een actie uitvoert (in-/uitklokken of een actieve rit), nooit op de achtergrond.</string>
 	<key>NSFaceIDUsageDescription</key>

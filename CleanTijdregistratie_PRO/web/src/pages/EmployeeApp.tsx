@@ -31,6 +31,7 @@ function getPosition(mode: string): Promise<{ lat?: number; lon?: number; accura
 }
 
 const ICONS: Record<string, string> = {
+  video: "M3 6h12v12H3zM15 10l6-3v10l-6-3",
   photo: "M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7",
   home: "M3 11.5 12 4l9 7.5M5.5 9.8V20h13V9.8M10 20v-5.5h4V20", hours: "M12 7v5l3.2 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
   plan: "M4 6h16v14H4zM4 10.5h16M8 3.5V7M16 3.5V7", leave: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
@@ -157,6 +158,15 @@ function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) 
       return false;
     } finally { setBusy(false); }
   };
+  const upload = async (id: number, f: File, ok: string) => {
+    const video = f.type.startsWith("video/");
+    if (f.size > (video ? 100 : 20) * 1024 * 1024) { toast(`Dit bestand is te groot (maximaal ${video ? 100 : 20} MB)`, "error"); return; }
+    setBusy(true);
+    toast("Bezig met verzenden…", "info");
+    try { const fd = new FormData(); fd.append("file", f); await api(`/api/me/entries/${id}/photo`, { form: fd }); toast(ok, "ok"); }
+    catch (e) { toast(errMsg(e), "error"); }
+    finally { setBusy(false); }
+  };
   if (s.loading && !s.data) return <Loading />;
   if (s.error && !s.data) return <ErrorBox error={s.error} />;
   const d = s.data;
@@ -179,7 +189,8 @@ function Home({ pending, onQueued }: { pending: number; onQueued: () => void }) 
           <QrButton disabled={busy} onClick={() => navigate("/app/scan")} />
           <div className="tiles">
             <button disabled={busy} onClick={() => act(a.op_pauze ? "/api/me/break/end" : "/api/me/break/start", {}, a.op_pauze ? "break_end" : "break_start")}><Icon n={a.op_pauze ? "play" : "pause"} />{a.op_pauze ? t("break_end") : t("break_start")}</button>
-            <PhotoButton icon={<Icon n="photo" />} label={t("photo")} onFile={async (f) => { const fd = new FormData(); fd.append("file", f); try { await api(`/api/me/entries/${a.id}/photo`, { form: fd }); toast("Foto opgeslagen", "ok"); } catch (e) { toast(errMsg(e), "error"); } }} />
+            <PhotoButton icon={<Icon n="photo" />} label={t("photo")} onFile={(f) => upload(a.id, f, "Foto opgeslagen")} />
+            <PhotoButton video icon={<Icon n="video" />} label={t("video")} onFile={(f) => upload(a.id, f, "Video opgeslagen")} />
             <Link to="/app/taken" className="btn"><Icon n="tasks" />{t("tasks")}</Link>
           </div>
           {a.checklist_items.length > 0 && !out && <div className="card"><Work key={a.id} entry={a} /></div>}

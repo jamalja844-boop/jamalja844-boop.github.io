@@ -1,6 +1,6 @@
 """Bouwt de leverbare bestanden van een of alle applicaties.
 
-    python CleanSuite_Common/build_release.py [CleanTijdregistratie_PRO ...] [--version 1.0.0] [--no-web]
+    python CleanSuite_Common/build_release.py [CleanTijdregistratie_PRO ...] [--version x.y.z] [--no-web]
 
 Per applicatie in dist/:
   - <App>.zip                  bron + gebouwde webinterface + installatiescripts + handleidingen (zonder .env/data)
@@ -10,6 +10,7 @@ En CleanSoftwareSuite_PRO_compleet.zip met alle applicaties en CleanSuite_Common
 Er wordt niets geüpload of verzonden.
 """
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -89,14 +90,14 @@ def build_app(name: str, version: str, web: bool):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("apps", nargs="*")
-    ap.add_argument("--version", default="1.0.0")
+    ap.add_argument("--version", help="standaard: de versie van de app zelf")
     ap.add_argument("--no-web", action="store_true")
     ap.add_argument("--no-complete", action="store_true")
     a = ap.parse_args()
     apps = a.apps or [p for p in ("CleanSMTP_PRO", "CleanTijdregistratie_PRO", "CleanRittenregistratie_PRO") if (REPO / p).exists()]
     DIST.mkdir(exist_ok=True)
     for name in apps:
-        build_app(name, a.version, not a.no_web)
+        build_app(name, a.version or json.loads((REPO / name / "web" / "package.json").read_text())["version"], not a.no_web)
     if not a.no_complete:
         stage = BUILD / "compleet"
         if stage.exists():

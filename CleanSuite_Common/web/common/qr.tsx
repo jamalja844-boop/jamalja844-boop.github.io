@@ -123,12 +123,12 @@ export function QrButton({ onClick, disabled }: { onClick: () => void; disabled?
   );
 }
 
-/** Foto maken of kiezen. Op telefoons opent dit direct de camera. */
-export function PhotoButton({ label, onFile, className, icon = "📷" }: { label: string; onFile: (f: File) => void; className?: string; icon?: React.ReactNode }) {
+/** Foto of video (video) maken of kiezen. Op telefoons opent dit direct de camera. */
+export function PhotoButton({ label, onFile, className, icon = "📷", video }: { label: string; onFile: (f: File) => void; className?: string; icon?: React.ReactNode; video?: boolean }) {
   return (
     <label className={`btn ${className || ""}`}>
       {icon} {label}
-      <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
+      <input type="file" accept={video ? "video/*" : "image/*"} capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
     </label>
   );
 }

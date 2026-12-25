@@ -12,12 +12,18 @@ on:
     paths: ["CleanSuite_Common/**", "CleanSMTP_PRO/**", "CleanTijdregistratie_PRO/**", "CleanRittenregistratie_PRO/**",
             ".github/workflows/clean-suite.yml"]
   workflow_dispatch:
+    inputs:
+      onderdeel:
+        description: Wat uitvoeren
+        type: choice
+        options: [alles, android, ios, server, testflight]
+        default: alles
 
 permissions:
   contents: read
 
 concurrency:
-  group: clean-suite-${{ github.ref }}
+  group: clean-suite-${{ github.ref }}-${{ inputs.onderdeel }}
   cancel-in-progress: true
 
 jobs:
@@ -34,6 +40,7 @@ jobs:
 
   test:
     needs: apps
+    if: ${{ contains(fromJSON('["", "alles"]'), inputs.onderdeel || '') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -86,7 +93,7 @@ jobs:
         run: |
           sudo apt-get install -y -q nsis
           for a in $(echo '${{ needs.apps.outputs.list }}' | tr ',' ' ' | tr -d '[]"' ); do pip install -q -r $a/backend/requirements.txt; done
-          python CleanSuite_Common/build_release.py --version "1.0.${{ github.run_number }}"
+          python CleanSuite_Common/build_release.py
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
@@ -127,6 +134,7 @@ jobs:
 
   android:
     needs: apps
+    if: ${{ contains(fromJSON('["", "alles", "android"]'), inputs.onderdeel || '') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -156,6 +164,7 @@ jobs:
 
   ios:
     needs: apps
+    if: ${{ contains(fromJSON('["", "alles", "ios"]'), inputs.onderdeel || '') }}
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -195,6 +204,9 @@ jobs:
           rm -rf Payload && mkdir Payload && cp -R build/dev/Build/Products/Release-iphoneos/App.app Payload/
           zip -qry "$GITHUB_WORKSPACE/ios-out/${{ matrix.app }}-ios-niet-ondertekend.ipa" Payload
           ls -la "$GITHUB_WORKSPACE/ios-out"
+      - name: Installeren en starten op gesimuleerde iPhone en iPad
+        working-directory: ${{ github.workspace }}
+        run: bash apparaattest/ios-simulator.sh "${{ matrix.app }}/web/ios/App/build/sim/Build/Products/Release-iphonesimulator/App.app" "ios-out/${{ matrix.app }}"
       - name: Ondertekende .ipa (alleen als de Apple-secrets zijn ingesteld)
         if: env.IOS_CERT_P12_BASE64 != '' && env.IOS_PROFILE_BASE64 != '' && env.IOS_TEAM_ID != ''
         run: |
@@ -235,7 +247,102 @@ jobs:
           cp "$RUNNER_TEMP/export/"*.ipa "$GITHUB_WORKSPACE/ios-out/${{ matrix.app }}-ios-ondertekend.ipa"
           security delete-keychain "$KC" || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ${{ matrix.app }}-ios
           path: ios-out/*
           if-no-files-found: ignore
+
+  # Installeert de zojuist gebouwde APK op een gesimuleerde telefoon en bedient de app (zie apparaattest/).
+  android-telefoon:
+    needs: [apps, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {app: tijd, map: CleanTijdregistratie_PRO, db: clean_tijd, poort: 8120}
+          - {app: ritten, map: CleanRittenregistratie_PRO, db: clean_ritten, poort: 8130}
+          - {app: smtp, map: CleanSMTP_PRO, db: clean_smtp, poort: 8110}
+    services:
+      postgres:
+        image: postgres:18
+        env: {POSTGRES_USER: clean, POSTGRES_PASSWORD: clean, POSTGRES_DB: "${{ matrix.db }}"}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - uses: actions/download-artifact@v5
+        with: {name: "${{ matrix.map }}-android-apk", path: apk}
+      - name: Testserver met fictieve gegevens
+        working-directory: ${{ matrix.map }}/backend
+        env:
+          DATABASE_URL: postgresql+psycopg://clean:clean@localhost:5432/${{ matrix.db }}
+          DATA_DIR: ${{ runner.temp }}/data
+          ENABLE_SCHEDULER: "false"
+          ADMIN_EMAIL: eigenaar@test.local
+          ADMIN_PASSWORD: Eigenaar-Test-123
+        run: |
+          pip install -q -r requirements.txt
+          python -m app.manage init-db
+          nohup python -m uvicorn app.main:app --host 0.0.0.0 --port ${{ matrix.poort }} > "$RUNNER_TEMP/server.log" 2>&1 &
+      - name: Telefoon starten en app bedienen
+        run: bash apparaattest/emulator.sh ${{ matrix.app }} apk/*.apk
+      - if: failure()
+        run: tail -60 "$RUNNER_TEMP/server.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "telefoontest-${{ matrix.app }}", path: telefoon/}
+
+  # Zet alle vier de apps op een lege Linux-server, zoals op de VPS (certificaat van een eigen testautoriteit).
+  server:
+    needs: apps
+    if: ${{ contains(fromJSON('["", "alles", "server"]'), inputs.onderdeel || '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash deploy-vps/test.sh
+
+  # Ondertekend naar TestFlight. Alleen handmatig, en alleen met de App Store Connect-sleutel van de eigenaar.
+  testflight:
+    needs: apps
+    if: ${{ inputs.onderdeel == 'testflight' }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        map: [CleanTijdregistratie_PRO/web, CleanRittenregistratie_PRO/web, CleanSMTP_PRO/web, clean-ai-office-pro/mobile]
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+    defaults:
+      run: {working-directory: "${{ matrix.map }}"}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 24}
+      - name: Apple-gegevens controleren
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 IOS_TEAM_ID; do [ -n "${!v}" ] || { echo "::error::Secret $v ontbreekt (zie docs-suite/APPLE.md)"; exit 1; }; done
+      - run: npm ci --no-audit --no-fund && npm run build --if-present && npx cap sync ios
+      - name: Ondertekenen en naar TestFlight
+        run: |
+          set -o pipefail
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          trap 'rm -f "$RUNNER_TEMP/asc.p8"' EXIT
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/asc.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          printf '%s' '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>'"$IOS_TEAM_ID"'</string><key>signingStyle</key><string>automatic</string></dict></plist>' > "$RUNNER_TEMP/export.plist"
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$IOS_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" "${auth[@]}" archive | tail -30
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" "${auth[@]}" | tail -20

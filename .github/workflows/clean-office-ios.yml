@@ -30,10 +30,23 @@ jobs:
           cache-dependency-path: clean-ai-office-pro/mobile/package-lock.json
       - run: npm ci
       - run: npx cap sync ios
-      - name: Bouwen voor simulator (zonder ondertekening)
+      - name: Bouwen voor simulator en iPhone/iPad (zonder ondertekening)
         working-directory: clean-ai-office-pro/mobile/ios/App
         run: |
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tail -40
-          test "${PIPESTATUS[0]}" -eq 0
+          set -o pipefail
+          mkdir -p "$GITHUB_WORKSPACE/ios-out"
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build | tail -20
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build/dev \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -20
+          rm -rf Payload && mkdir Payload && cp -R build/dev/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/ios-out/CleanBusinessPRO-ios-niet-ondertekend.ipa" Payload
+      - name: Installeren en starten op gesimuleerde iPhone en iPad
+        run: bash apparaattest/ios-simulator.sh clean-ai-office-pro/mobile/ios/App/build/sim/Build/Products/Release-iphonesimulator/App.app ios-out/CleanBusinessPRO
+        working-directory: ${{ github.workspace }}
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: CleanBusinessPRO-ios
+          path: ios-out/*

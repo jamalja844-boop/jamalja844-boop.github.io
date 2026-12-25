@@ -111,8 +111,9 @@ function EntryDetail({ id, onClose }: { id: number; onClose: () => void }) {
   const toast = useToast();
   const [f, setF] = useState<any>(null);
   const [photos, setPhotos] = useState<Record<number, string>>({});
+  const load = async (p: any) => { try { const u = await blobUrl(`/api/files/${p.id}`); setPhotos((x) => ({ ...x, [p.id]: u })); } catch (e) { toast(errMsg(e), "error"); } };
   useEffect(() => {
-    d.data?.fotos?.forEach(async (p: any) => { const u = await blobUrl(`/api/files/${p.id}`); setPhotos((x) => ({ ...x, [p.id]: u })); });
+    d.data?.fotos?.filter((p: any) => !p.mime.startsWith("video/")).forEach(load);
   }, [d.data]);
   if (!d.data) return <Modal title="Registratie" onClose={onClose}><Loading /></Modal>;
   const x = d.data;
@@ -127,7 +128,8 @@ function EntryDetail({ id, onClose }: { id: number; onClose: () => void }) {
           {x.manual_reason && <div>Reden handmatig: {x.manual_reason}</div>}
           {x.remarks && <div className="alert">{x.remarks}</div>}
           {work.length > 0 && <><div className="row between"><h3 style={{ margin: 0 }}>Uitgevoerd werk</h3><WorkBadge done={work.filter((k) => x.checklist[k]).length} total={work.length} /></div><WorkList items={work} done={x.checklist} /></>}
-          <div className="row">{x.fotos.map((p: any) => photos[p.id] && <a key={p.id} href={photos[p.id]} target="_blank" rel="noreferrer"><img src={photos[p.id]} alt={p.filename} style={{ height: 90, borderRadius: 8 }} /></a>)}</div>
+          <div className="row">{x.fotos.map((p: any) => p.mime.startsWith("video/") ? (photos[p.id] ? <video key={p.id} src={photos[p.id]} controls playsInline style={{ maxWidth: "100%", height: 200, borderRadius: 8 }} />
+            : <button key={p.id} className="small" onClick={() => load(p)}>▶ Video bekijken ({Math.max(1, Math.round(p.size / 1e6))} MB)</button>) : photos[p.id] && <a key={p.id} href={photos[p.id]} target="_blank" rel="noreferrer"><img src={photos[p.id]} alt={p.filename} style={{ height: 90, borderRadius: 8 }} /></a>)}</div>
           {x.status === "ingediend" && can("goedkeuren") && <div className="row">
             <button className="success" onClick={async () => { await api(`/api/entries/${id}/decide`, { body: { approve: true } }); toast("Goedgekeurd", "ok"); onClose(); }}>Goedkeuren</button>
             <button className="danger" onClick={async () => { const reason = prompt("Reden van afkeuren?") || ""; await api(`/api/entries/${id}/decide`, { body: { approve: false, reason } }); onClose(); }}>Afkeuren</button></div>}

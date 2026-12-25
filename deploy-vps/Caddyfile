@@ -1,0 +1,26 @@
+{
+	{$CADDY_OPTIE}
+}
+(app) {
+	encode gzip
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 110MB
+	}
+}
+office.{$DOMAIN} {
+	import app
+	reverse_proxy office-web:3000
+}
+uren.{$DOMAIN} {
+	import app
+	reverse_proxy tijd:8120
+}
+ritten.{$DOMAIN} {
+	import app
+	reverse_proxy ritten:8130
+}
+mail.{$DOMAIN} {
+	import app
+	reverse_proxy smtp:8110
+}

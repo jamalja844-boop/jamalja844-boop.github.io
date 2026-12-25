@@ -67,6 +67,10 @@ Var Mcp
 !endif
 
 Section "CLEAN BUSINESS PRO (server en webinterface)" SecApp
+  ${If} ${FileExists} "$INSTDIR\Stop CLEAN AI OFFICE PRO.bat"
+    nsExec::Exec '"$SYSDIR\cmd.exe" /c "$INSTDIR\Stop CLEAN AI OFFICE PRO.bat"'
+    Pop $0
+  ${EndIf}
   SetOutPath "$INSTDIR"
   ; Programmabestanden. backend\.env en backend\data zitten niet in het pakket en blijven dus onaangeroerd.
   File /r /x ".venv" /x "node_modules" /x ".next" /x "data" /x ".env" /x "__pycache__" "${SRC}\*.*"
@@ -76,6 +80,7 @@ Section "CLEAN BUSINESS PRO (server en webinterface)" SecApp
   CreateShortCut "$SMPROGRAMS\CLEAN BUSINESS PRO\CLEAN BUSINESS PRO starten.lnk" "$INSTDIR\Start CLEAN AI OFFICE PRO.bat" "" "$INSTDIR\branding\app.ico"
   CreateShortCut "$SMPROGRAMS\CLEAN BUSINESS PRO\CLEAN BUSINESS PRO stoppen.lnk" "$INSTDIR\Stop CLEAN AI OFFICE PRO.bat"
   ; Database, Python-pakketten en webinterface: het bestaande, interactieve installatiescript (vraagt zelf om bevestiging)
+  IfSilent +2
   Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\scripts\installeren.ps1"'
 SectionEnd
 
@@ -188,5 +193,5 @@ Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CleanBusinessPRO"
   DeleteRegKey HKCU "Software\CleanBusinessPRO"
-  MessageBox MB_ICONINFORMATION "CLEAN BUSINESS PRO is verwijderd. Uw database en de map $INSTDIR\backend\data (documenten, back-ups, .env) zijn bewaard."
+  MessageBox MB_ICONINFORMATION "CLEAN BUSINESS PRO is verwijderd. Uw database en de map $INSTDIR\backend\data (documenten, back-ups, .env) zijn bewaard." /SD IDOK
 SectionEnd

@@ -15,7 +15,7 @@ APP = {
     "key": "ritten",
     "name": "CLEAN RITTENREGISTRATIE PRO",
     "short": "Rittenregistratie",
-    "version": "1.0.1",
+    "version": "1.0.2",
     # locatie alleen voor de eigen pagina (tijdens een actieve rit), camera voor km-stand/bonnen
     "permissions_policy": "geolocation=(self), camera=(self)",
     # chauffeurs blijven op een vertrouwd toestel ingelogd: anders stopt automatisch registreren na elke verlopen sessie

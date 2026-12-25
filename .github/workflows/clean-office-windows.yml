@@ -71,3 +71,23 @@ jobs:
             build/CleanBusinessPRO_Test_Setup.exe
             build/CleanAIConnector.exe
           if-no-files-found: error
+
+  # Installeert beide programma's echt op Windows, start ze en controleert de pagina en de aanmelding.
+  installeren:
+    needs: windows
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {setup: CleanBusinessPRO_Test_Setup.exe, map: CleanBusinessPRO-Test, installeren: "TESTOMGEVING installeren.bat", starten: "TESTOMGEVING starten.bat", stoppen: "TESTOMGEVING stoppen.bat", poort: 3100}
+          - {setup: CleanBusinessPRO_Setup.exe, map: CleanBusinessPRO, installeren: "Installeren.bat", starten: "Start CLEAN AI OFFICE PRO.bat", stoppen: "Stop CLEAN AI OFFICE PRO.bat", poort: 3000}
+    env: {CLEAN_UNATTENDED: "1", CLEAN_PG_SUPERPASS: root}
+    defaults:
+      run: {shell: pwsh}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: {name: CleanBusinessPRO-windows, path: setup}
+      - name: Installeren, starten, controleren, stoppen en verwijderen
+        run: ./apparaattest/windows-installatie.ps1 -Setup "setup/${{ matrix.setup }}" -Map "${{ matrix.map }}" -Installeren "${{ matrix.installeren }}" -Starten "${{ matrix.starten }}" -Stoppen "${{ matrix.stoppen }}" -Poort ${{ matrix.poort }}

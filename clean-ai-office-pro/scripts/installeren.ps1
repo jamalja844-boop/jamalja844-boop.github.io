@@ -6,7 +6,7 @@ $Backend = Join-Path $Root "backend"
 $Frontend = Join-Path $Root "frontend"
 
 function Stap($t) { Write-Host ""; Write-Host "==> $t" -ForegroundColor Cyan }
-function Fout($t) { Write-Host "FOUT: $t" -ForegroundColor Red; Read-Host "Druk op Enter om af te sluiten"; exit 1 }
+function Fout($t) { Write-Host "FOUT: $t" -ForegroundColor Red; if (-not $env:CLEAN_UNATTENDED) { Read-Host "Druk op Enter om af te sluiten" }; exit 1 }
 function Heeft($cmd) { return [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
 function Vernieuw-Path { $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User") }
 function Willekeurig($n) { -join ((48..57) + (65..90) + (97..122) | Get-Random -Count $n | ForEach-Object { [char]$_ }) }
@@ -73,8 +73,11 @@ $EnvFile = Join-Path $Backend ".env"
 if (Test-Path $EnvFile) {
   Write-Host "backend\.env bestaat al; database-instellingen blijven ongewijzigd."
 } else {
-  $PgPw = Read-Host "Wachtwoord van de PostgreSQL-beheerder 'postgres'" -AsSecureString
-  $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($PgPw))
+  if ($env:CLEAN_PG_SUPERPASS) { $env:PGPASSWORD = $env:CLEAN_PG_SUPERPASS }  # onbeheerde installatie
+  else {
+    $PgPw = Read-Host "Wachtwoord van de PostgreSQL-beheerder 'postgres'" -AsSecureString
+    $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($PgPw))
+  }
   $DbPw = Willekeurig 24
   $bestaat = & psql -U postgres -h localhost -tAc "SELECT 1 FROM pg_roles WHERE rolname='cleanoffice'"
   if ($LASTEXITCODE -ne 0) { Fout "Kan niet inloggen op PostgreSQL. Controleer het wachtwoord." }
@@ -130,4 +133,4 @@ Write-Host "Installatie voltooid." -ForegroundColor Green
 $pwFile = Join-Path $Backend "data\EERSTE_WACHTWOORD.txt"
 if (Test-Path $pwFile) { Write-Host "Uw eerste wachtwoord staat in: $pwFile" -ForegroundColor Yellow; Write-Host "Wijzig het direct na het inloggen (Instellingen -> Wachtwoord)." }
 Write-Host "Start het programma via de snelkoppeling 'CLEAN BUSINESS PRO' op het bureaublad."
-Read-Host "Druk op Enter om af te sluiten"
+if (-not $env:CLEAN_UNATTENDED) { Read-Host "Druk op Enter om af te sluiten" }

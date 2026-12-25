@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from .. import calc
 from ..core.audit import log
 from ..core.db import TZ, get_db, now
-from ..core.files import file_response, save_bytes, save_upload
+from ..core.files import file_response, remove_file, save_bytes, save_upload
 from ..core.models import StoredFile, User
 from ..core.security import require
 from ..models import (ClientAction, Employee, LeaveRequest, Location, Notification, Shift, Task, TimeEntry, WeekSheet)
@@ -262,11 +262,10 @@ async def entry_photo(eid: int, file: UploadFile = File(...), note: str = Form("
     e = db.get(TimeEntry, eid)
     if not e or e.employee_id != emp.id:
         raise HTTPException(404, "Registratie niet gevonden")
-    f = await save_upload(db, file, "time_entry", e.id, "werkfoto", user.email, note[:500])
-    if not f.mime.startswith("image/"):
-        db.delete(f)
-        db.commit()
-        raise HTTPException(415, "Alleen foto's")
+    f = await save_upload(db, file, "time_entry", e.id, "werkfoto", user.email, note[:500], video=True)
+    if not f.mime.startswith(("image/", "video/")):
+        remove_file(db, f)
+        raise HTTPException(415, "Alleen foto's en video's")
     return {"id": f.id, "filename": f.filename}
 
 
