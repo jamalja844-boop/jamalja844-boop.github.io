@@ -6,15 +6,17 @@
 <title>TikTok Video Maker</title>
 <style>
   :root {
-    --bg: #0f0f12;
-    --panel: #18181d;
-    --panel-2: #222229;
-    --line: #2e2e37;
-    --text: #f2f2f5;
-    --muted: #9a9aa6;
-    --accent: #fe2c55;
-    --accent-2: #25f4ee;
+    color-scheme: light dark;
+    --bg: #f1f3f2; --panel: #ffffff; --panel-2: #e6eae8; --line: rgba(21,25,26,.14); --edge: #7f888a;
+    --text: #15191a; --muted: #5f676a; --on-text: #f1f3f2;
   }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101415; --panel: #181d1f; --panel-2: #242b2d; --line: rgba(233,237,236,.14); --edge: #6d7779;
+      --text: #e9edec; --muted: #8f999b; --on-text: #101415;
+    }
+  }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -28,8 +30,7 @@
     padding: 14px 20px; border-bottom: 1px solid var(--line);
     gap: 12px; flex-wrap: wrap;
   }
-  header h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
-  header h1 span { color: var(--accent); }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
   header a { color: var(--muted); text-decoration: none; font-size: 14px; }
   main {
     display: grid;
@@ -42,49 +43,51 @@
   }
   .card {
     background: var(--panel); border: 1px solid var(--line);
-    border-radius: 14px; padding: 14px;
+    border-radius: 12px; padding: 16px;
   }
-  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 12px; }
+  .card h2 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
   .stack > * + * { margin-top: 14px; }
   button, .btn {
     font: inherit; color: var(--text); background: var(--panel-2);
-    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 40px;
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
-  button:hover, .btn:hover { border-color: #4a4a57; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-  button.primary:hover { filter: brightness(1.08); }
+  button:hover, .btn:hover { border-color: var(--edge); }
+  button.primary { background: var(--text); border-color: var(--text); color: var(--on-text); font-weight: 600; min-height: 44px; }
   button:disabled { opacity: .5; cursor: not-allowed; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .row > .grow { flex: 1; }
   label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
   input[type=text], input[type=number], textarea, select {
-    width: 100%; font: inherit; color: var(--text); background: var(--panel-2);
-    border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px;
+    width: 100%; font: inherit; color: var(--text); background: var(--panel);
+    border: 1px solid var(--edge); border-radius: 8px; padding: 8px 12px; min-height: 40px;
   }
   textarea { resize: vertical; min-height: 70px; }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=range] { width: 100%; accent-color: var(--text); }
   input[type=color] { width: 44px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 2px; }
-  input[type=file] { display: none; }
-  .scenes { list-style: none; margin: 0; padding: 0; }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .card { position: relative; }
+  .card:has(#fileMedia:focus-visible) [for=fileMedia], .card:has(#fileMusic:focus-visible) [for=fileMusic] { outline: 2px solid var(--text); outline-offset: 2px; }
+  .scenes { list-style: none; margin: 12px 0 0; padding: 0; }
   .scene {
     display: flex; gap: 10px; align-items: center; padding: 8px;
     border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2);
     cursor: pointer; margin-bottom: 8px;
   }
-  .scene.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .scene.active { border-color: var(--text); box-shadow: 0 0 0 1px var(--text) inset; }
   .scene canvas { width: 40px; height: 71px; border-radius: 6px; background: #000; flex-shrink: 0; }
   .scene .meta { flex: 1; min-width: 0; }
   .scene .meta b { display: block; font-size: 14px; }
   .scene .meta small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
   .scene .tools { display: flex; flex-direction: column; gap: 4px; }
-  .scene .tools button { padding: 2px 7px; font-size: 12px; border-radius: 6px; }
+  .scene .tools button { padding: 0 8px; min-height: 28px; min-width: 32px; font-size: 13px; border-radius: 6px; background: var(--panel); }
+  .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .empty { color: var(--muted); font-size: 14px; text-align: center; padding: 18px 6px; border: 1px dashed var(--line); border-radius: 10px; }
   .stage { display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .phone {
     position: relative; width: min(360px, 100%); aspect-ratio: 9 / 16;
     border-radius: 26px; overflow: hidden; background: #000;
-    border: 6px solid #26262e; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    border: 6px solid #15191a;
   }
   .phone canvas { width: 100%; height: 100%; display: block; }
   .safe {
@@ -97,20 +100,21 @@
   .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 92px; text-align: right; }
   .progress { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin-top: 8px; display: none; }
   .progress.show { display: block; }
-  .progress div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s; }
+  .progress div { height: 100%; width: 0; background: var(--text); }
   .status { font-size: 13px; color: var(--muted); min-height: 18px; text-align: center; }
-  .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
-  .dl { color: var(--accent-2); font-weight: 600; }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .dl { color: var(--text); font-weight: 600; }
   .seg { display: flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
   .seg button { flex: 1; border: 0; border-radius: 0; background: var(--panel-2); padding: 7px 4px; font-size: 13px; }
-  .seg button.on { background: var(--accent); color: #fff; }
+  .seg button.on { background: var(--text); color: var(--on-text); }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 <header>
-  <h1><span>●</span> TikTok Video Maker</h1>
-  <a href="index.html">← Terug naar home</a>
+  <h1>TikTok Video Maker</h1>
+  <a href="index.html">Terug naar home</a>
 </header>
 
 <main>
@@ -127,17 +131,17 @@
 
     <h2 style="margin-top:22px">Muziek</h2>
     <div class="row">
-      <label class="btn grow" for="fileMusic" style="margin:0">♫ Muziek kiezen</label>
-      <button id="removeMusic" disabled>✕</button>
+      <label class="btn grow" for="fileMusic" style="margin:0">Muziek kiezen</label>
+      <button id="removeMusic" disabled>Weghalen</button>
     </div>
     <input type="file" id="fileMusic" accept="audio/*">
     <div id="musicName" class="hint">Geen muziek gekozen.</div>
     <div>
-      <label>Volume muziek: <span id="musicVolVal">80</span>%</label>
+      <label for="musicVol">Volume muziek: <span id="musicVolVal">80</span>%</label>
       <input type="range" id="musicVol" min="0" max="100" value="80">
     </div>
     <div>
-      <label>Volume video-geluid: <span id="clipVolVal">100</span>%</label>
+      <label for="clipVol">Volume video-geluid: <span id="clipVolVal">100</span>%</label>
       <input type="range" id="clipVol" min="0" max="100" value="100">
     </div>
     <p class="hint">Gebruik alleen muziek waarvoor je rechten hebt. Je kunt ook later in de TikTok-app een geluid toevoegen.</p>
@@ -146,7 +150,7 @@
   <!-- MIDDEN: preview -->
   <section class="stage">
     <div class="phone">
-      <canvas id="canvas" width="1080" height="1920"></canvas>
+      <canvas id="canvas" role="img" aria-label="Voorbeeld van je video" width="1080" height="1920"></canvas>
       <div id="safe" class="safe">
         <div class="zone" style="left:0;right:0;top:0;height:7%"></div>
         <span class="lbl" style="top:1.5%;left:3%">tabs</span>
@@ -158,11 +162,11 @@
     </div>
     <div class="controls card">
       <div class="row">
-        <button id="playBtn" class="grow">▶ Afspelen</button>
-        <button id="stopBtn">■</button>
+        <button id="playBtn" class="grow">Afspelen</button>
+        <button id="stopBtn">Stoppen</button>
         <span id="timeLbl" class="time">0.0 / 0.0 s</span>
       </div>
-      <input type="range" id="seek" min="0" max="1000" value="0" style="margin-top:10px">
+      <input type="range" id="seek" aria-label="Positie in de video" min="0" max="1000" value="0" style="margin-top:10px">
       <div class="row" style="margin-top:8px">
         <label style="margin:0;display:flex;gap:6px;align-items:center;cursor:pointer">
           <input type="checkbox" id="safeToggle"> Toon TikTok-veilige zones
@@ -171,9 +175,9 @@
     </div>
     <div class="controls card stack">
       <h2>Exporteren</h2>
-      <button id="exportBtn" class="primary" style="width:100%">⬇ Video maken (1080×1920)</button>
+      <button id="exportBtn" class="primary" style="width:100%">Video maken (1080×1920)</button>
       <div id="progress" class="progress"><div></div></div>
-      <div id="status" class="status"></div>
+      <div id="status" class="status" role="status"></div>
       <p class="hint">De video wordt in realtime opgenomen. Laat dit tabblad open tot het klaar is. Daarna upload je het bestand in de TikTok-app of op tiktok.com/upload.</p>
     </div>
   </section>
@@ -184,14 +188,14 @@
     <div id="noSel" class="empty">Selecteer een scène om te bewerken.</div>
     <div id="propForm" class="stack" style="display:none">
       <div>
-        <label>Duur: <span id="durVal">3.0</span> s</label>
+        <label for="pDur">Duur: <span id="durVal">3.0</span> s</label>
         <input type="range" id="pDur" min="0.5" max="15" step="0.5" value="3">
       </div>
       <div id="bgWrap">
-        <label>Achtergrond</label>
+        <label for="pBg1">Achtergrond</label>
         <div class="row">
           <input type="color" id="pBg1" value="#fe2c55">
-          <input type="color" id="pBg2" value="#25f4ee">
+          <input type="color" id="pBg2" aria-label="Tweede achtergrondkleur" value="#25f4ee">
           <span class="hint">verloop</span>
         </div>
       </div>
@@ -203,7 +207,7 @@
         </div>
       </div>
       <div id="fxWrap">
-        <label>Beweging</label>
+        <label for="pFx">Beweging</label>
         <select id="pFx">
           <option value="none">Geen</option>
           <option value="zoomin">Inzoomen</option>
@@ -213,7 +217,7 @@
         </select>
       </div>
       <div>
-        <label>Overgang</label>
+        <label for="pTrans">Overgang</label>
         <select id="pTrans">
           <option value="fade">Vervagen</option>
           <option value="none">Geen</option>
@@ -221,7 +225,7 @@
         </select>
       </div>
       <div>
-        <label>Tekst</label>
+        <label for="pText">Tekst</label>
         <textarea id="pText" placeholder="Typ hier je tekst…"></textarea>
       </div>
       <div>
@@ -234,7 +238,7 @@
       </div>
       <div class="two">
         <div>
-          <label>Positie</label>
+          <label for="pPos">Positie</label>
           <select id="pPos">
             <option value="top">Boven</option>
             <option value="middle">Midden</option>
@@ -242,16 +246,16 @@
           </select>
         </div>
         <div>
-          <label>Kleur</label>
-          <div class="row"><input type="color" id="pColor" value="#ffffff"><input type="color" id="pBoxColor" value="#000000" title="Blokkleur"></div>
+          <label for="pColor">Kleur</label>
+          <div class="row"><input type="color" id="pColor" value="#ffffff"><input type="color" id="pBoxColor" aria-label="Blokkleur" value="#000000" title="Blokkleur"></div>
         </div>
       </div>
       <div>
-        <label>Tekstgrootte: <span id="sizeVal">80</span></label>
+        <label for="pSize">Tekstgrootte: <span id="sizeVal">80</span></label>
         <input type="range" id="pSize" min="40" max="160" value="80">
       </div>
       <div>
-        <label>Tekst-animatie</label>
+        <label for="pAnim">Tekst-animatie</label>
         <select id="pAnim">
           <option value="pop">Pop-in</option>
           <option value="type">Typemachine</option>
@@ -259,7 +263,7 @@
           <option value="none">Geen</option>
         </select>
       </div>
-      <button id="dupBtn">⧉ Scène dupliceren</button>
+      <button id="dupBtn">Scène dupliceren</button>
     </div>
   </section>
 </main>
@@ -543,14 +547,14 @@
     state.playing = true; lastTs = 0;
     startMusic();
     render(true);
-    $('playBtn').textContent = '❚❚ Pauze';
+    $('playBtn').textContent = 'Pauze';
     requestAnimationFrame(loop);
   }
   function pause() {
     state.playing = false;
     if (activeVideo) activeVideo.pause();
     if (state.music) state.music.el.pause();
-    $('playBtn').textContent = '▶ Afspelen';
+    $('playBtn').textContent = 'Afspelen';
   }
   function stop(reset = true) {
     pause();
@@ -585,7 +589,7 @@
     a.crossOrigin = 'anonymous'; a.loop = true;
     if (state.music) state.music.el.pause();
     state.music = { el: a, name: f.name };
-    $('musicName').textContent = '♫ ' + f.name;
+    $('musicName').textContent = f.name;
     $('removeMusic').disabled = false;
   });
   $('removeMusic').onclick = () => {
@@ -619,14 +623,16 @@
       meta.innerHTML = `<b>${i + 1}. ${label} · ${s.duration.toFixed(1)}s</b><small></small>`;
       meta.querySelector('small').textContent = s.text.trim() ? '“' + s.text.trim() + '”' : s.name;
       const tools = document.createElement('div'); tools.className = 'tools';
-      const mk = (t, title, fn) => { const b = document.createElement('button'); b.textContent = t; b.title = title; b.onclick = ev => { ev.stopPropagation(); fn(); }; return b; };
+      const mk = (t, title, fn) => { const b = document.createElement('button'); b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${t}"/></svg>`; b.title = title; b.setAttribute('aria-label', title); b.onclick = ev => { ev.stopPropagation(); fn(); }; return b; };
       tools.append(
-        mk('▲', 'Omhoog', () => move(i, -1)),
-        mk('▼', 'Omlaag', () => move(i, 1)),
-        mk('✕', 'Verwijderen', () => removeScene(i)),
+        mk('M6 15l6-6 6 6', 'Omhoog', () => move(i, -1)),
+        mk('M6 9l6 6 6-6', 'Omlaag', () => move(i, 1)),
+        mk('M6 6l12 12M18 6L6 18', 'Verwijderen', () => removeScene(i)),
       );
       li.append(th, meta, tools);
       li.onclick = () => { state.selected = i; jumpTo(i); refresh(); };
+      li.tabIndex = 0;
+      li.onkeydown = ev => { if (ev.target === li && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); li.onclick(); list.children[i].focus(); } };
       list.append(li);
     });
     $('seek').max = 1000;
