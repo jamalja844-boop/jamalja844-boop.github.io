@@ -115,23 +115,23 @@ async function installeerConnector(c, inv, project) {
     res.naam = g.gebruiker || g.plugin.naam; res.geinstalleerd = true;
     res.wijze = g.gebruiker ? 'MCP-server op gebruikersniveau (bestond al)' : `plugin ${g.plugin.id} (bestond al)`;
     if (g.gebruiker && g.plugin) let_op(`${c.titel} staat dubbel ingesteld: als server "${g.gebruiker}" en als plugin ${g.plugin.id}. Beide zijn behouden; schakel er zelf een uit via /mcp of /plugin.`);
-    ok(`${c.titel}: al aanwezig als ${res.naam}, niet opnieuw geinstalleerd`);
+    ok(`${c.titel}: al aanwezig als ${res.naam}, niet opnieuw geïnstalleerd`);
   } else if (viaAccount) {
     res.naam = viaAccount.name; res.geinstalleerd = true; res.wijze = 'connector in je Claude-account (bestond al)';
-    ok(`${c.titel}: al beschikbaar via je Claude-account, niet dubbel geinstalleerd`);
+    ok(`${c.titel}: al beschikbaar via je Claude-account, niet dubbel geïnstalleerd`);
   } else if (ALLEEN) {
-    console.log(`  [--]    ${c.titel}: nog niet geinstalleerd`); return res;
+    console.log(`  [--]    ${c.titel}: nog niet geïnstalleerd`); return res;
   } else if (c.soort === 'plugin') {
     const f = g.pluginUit ? await voerUit('claude', ['plugin', 'enable', g.pluginUit, '--scope', 'user'], { tijd: 60 }).then((r) => (r.code === 0 ? null : kort(r))) : await installeerPlugin(c.plugin);
     if (f) { mis(`${c.titel}: installatie mislukt (${f})`); return res; }
-    res.naam = c.naam; res.wijze = `officiele plugin ${c.plugin}`;
+    res.naam = c.naam; res.wijze = `officiële plugin ${c.plugin}`;
   } else {
     if (inv.servers.includes(c.naam)) { mis(`${c.titel}: de naam "${c.naam}" is al in gebruik door een andere server. Niets overschreven.`); return res; }
     const r = await voerUit('claude', ['mcp', 'add', '--scope', 'user', '--transport', 'http', c.naam, c.url], { tijd: 60 });
     if (r.code !== 0 || leesJson(C.json, {}).mcpServers?.[c.naam]?.url !== c.url) { mis(`${c.titel}: installatie mislukt (${kort(r)})`); return res; }
-    res.naam = c.naam; res.wijze = 'officiele MCP-server op gebruikersniveau';
+    res.naam = c.naam; res.wijze = 'officiële MCP-server op gebruikersniveau';
   }
-  if (!res.geinstalleerd) { res.geinstalleerd = true; ok(`${c.titel}: geinstalleerd (${res.wijze})`); }
+  if (!res.geinstalleerd) { res.geinstalleerd = true; ok(`${c.titel}: geïnstalleerd (${res.wijze})`); }
   res.locatie = /plugin/.test(res.wijze) ? path.join(C.map, 'plugins') : /account/.test(res.wijze) ? 'claude.ai (Instellingen, Connectors)' : C.json;
   return res;
 }
@@ -149,10 +149,10 @@ async function testConnector(c, res, inv) {
     // De plugin zelf laten starten door Claude; dat mag alleen vanuit een map die de gebruiker al vertrouwt.
     res.status = inv.vertrouwd.length ? await status(res.naam, inv.vertrouwd[0]) : 'niet gecontroleerd';
     if (res.status === 'fout' && t.ok && win && !ALLEEN && res.naam === c.naam) {
-      let_op('Playwright: de plugin start niet op deze computer. Overgestapt op de officiele MCP-server met Windows-opstart.');
+      let_op('Playwright: de plugin start niet op deze computer. Overgestapt op de officiële MCP-server met Windows-opstart.');
       await voerUit('claude', ['plugin', 'disable', c.plugin, '--scope', 'user'], { tijd: 60 });
       const r = await voerUit('claude', ['mcp', 'add', '--scope', 'user', 'playwright', '--', 'cmd', '/c', 'npx', '-y', '@playwright/mcp@latest'], { tijd: 60 });
-      if (r.code === 0) { res.naam = 'playwright'; res.wijze = 'officiele MCP-server op gebruikersniveau'; res.locatie = C.json; res.status = await status('playwright', inv.vertrouwd[0]); } else mis(`Playwright: omschakelen mislukt (${kort(r)})`);
+      if (r.code === 0) { res.naam = 'playwright'; res.wijze = 'officiële MCP-server op gebruikersniveau'; res.locatie = C.json; res.status = await status('playwright', inv.vertrouwd[0]); } else mis(`Playwright: omschakelen mislukt (${kort(r)})`);
     }
     if (res.status === 'niet gecontroleerd' && t.ok) res.status = 'klaar voor gebruik';
     return;
@@ -160,7 +160,7 @@ async function testConnector(c, res, inv) {
   let t;
   if (!/account/.test(res.wijze)) {
     t = await testHttp({ url: c.url });
-    noteer('officiele server bereikbaar', t.ok, t.ok ? (t.status === 'aanmelden nodig' ? 'vraagt terecht om aanmelding' : t.status) : t.melding);
+    noteer('officiële server bereikbaar', t.ok, t.ok ? (t.status === 'aanmelden nodig' ? 'vraagt terecht om aanmelding' : t.status) : t.melding);
   }
   res.status = await status(res.naam);
   if (res.status === 'fout' && t?.status === 'aanmelden nodig') res.status = 'aanmelden nodig';
@@ -195,7 +195,7 @@ function plaatsSkill(naam, bron, manifest) {
   for (const b of Object.keys(oud || {})) if (!nieuw[b]) fs.rmSync(path.join(doel, b), { force: true });
   if (!gelijk(vingerafdruk(doel), nieuw)) return 'kopie onjuist';
   manifest.skills[naam] = nieuw;
-  return oud ? 'bijgewerkt' : 'geinstalleerd';
+  return oud ? 'bijgewerkt' : 'geïnstalleerd';
 }
 
 async function haalOfficieel(namen) {
@@ -215,7 +215,7 @@ async function installeerSkills(project) {
   const eigen = Object.keys(G.skills).filter((n) => !G.officieleSkills.skills.includes(n));
   const plaats = (naam, bron) => {
     let r; try { r = plaatsSkill(naam, bron, manifest); } catch (e) { r = `fout: ${maskeer(e.message)}`; }
-    const goed = ['geinstalleerd', 'actueel', 'bijgewerkt'].includes(r);
+    const goed = ['geïnstalleerd', 'actueel', 'bijgewerkt'].includes(r);
     if (goed) ok(`${naam}: ${r}`);
     else if (r === 'eigen aanpassingen') let_op(`Skill ${naam}: je hebt deze zelf aangepast. Jouw versie is behouden.`);
     else if (r === 'naam bezet') let_op(`Skill ${naam}: er bestaat al een andere Skill met deze naam. Die is behouden.`);
@@ -263,7 +263,7 @@ async function onderdelen() {
     const r = await voerUit('npm', ['install', '--no-audit', '--no-fund', '--save-exact', `playwright-core@${G.playwrightCore}`], { cwd: C.setup, tijd: 240 });
     if (r.code === 0) ok(`playwright-core ${G.playwrightCore} geplaatst`); else mis(`playwright-core installeren mislukt (${kort(r)})`);
   } else ok(`playwright-core ${G.playwrightCore} aanwezig`);
-  // Python-onderdeel voor de officiele Skill webapp-testing.
+  // Python-onderdeel voor de officiële Skill webapp-testing.
   if (vlag('zonder-python') || !R.skills.find((s) => s.naam === 'webapp-testing' && s.geinstalleerd)) return;
   R.webappTesting = false;
   const python = await vindPython();
@@ -372,7 +372,7 @@ async function hoofd() {
     let goed = !!er?.enabled;
     if (!er && !ALLEEN) { const f = await installeerPlugin(p.id); goed = !f; if (f) mis(`Plugin ${p.titel}: ${f}`); }
     if (er && !er.enabled) let_op(`Plugin ${p.titel} staat uit. Dat is zo gelaten.`);
-    if (goed) ok(`Plugin ${p.titel}: ${er ? 'al aanwezig' : 'geinstalleerd'}`);
+    if (goed) ok(`Plugin ${p.titel}: ${er ? 'al aanwezig' : 'geïnstalleerd'}`);
     R.plugins.push({ ...p, geinstalleerd: goed });
   }
 
@@ -392,7 +392,7 @@ stap('Rapport');
 const doelmap = ALLEEN ? fs.mkdtempSync(path.join(os.tmpdir(), 'clean-rapport-')) : C.setup;
 fs.mkdirSync(doelmap, { recursive: true });
 const rapport = maakRapport(R, G, doelmap);
-for (const r of R.connectors) console.log(`  ${r.titel.padEnd(12)} ${r.geinstalleerd ? 'geinstalleerd' : 'niet geinstalleerd'}, ${r.status}`);
+for (const r of R.connectors) console.log(`  ${r.titel.padEnd(12)} ${r.geinstalleerd ? 'geïnstalleerd' : 'niet geïnstalleerd'}, ${r.status}`);
 console.log(`  Skills       ${R.skills.filter((s) => s.geinstalleerd).length} van ${R.skills.length} beschikbaar`);
 if (R.fouten.length) console.log(`\n  ${R.fouten.length} fout(en), zie het rapport.`);
 console.log(`\n  Rapport: ${rapport}`);
