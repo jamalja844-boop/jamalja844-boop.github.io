@@ -143,8 +143,10 @@ async function testConnector(c, res, inv) {
     const site = http.createServer((q, a) => a.end('<!doctype html><html lang="nl"><title>Clean testpagina</title><h1>Lokale test</h1><button>Klik</button></html>'));
     await new Promise((k) => site.listen(0, '127.0.0.1', k));
     const url = `http://127.0.0.1:${site.address().port}/`;
-    const t = await testStdio({ programma: 'npx', args: ['-y', '@playwright/mcp@latest', '--headless', '--isolated'], tijd: 240, aanroepen: [{ tool: 'browser_navigate', invoer: { url }, verwacht: 'Clean testpagina' }, { tool: 'browser_snapshot', verwacht: 'Lokale test' }, { tool: 'browser_close' }] });
+    const map = fs.mkdtempSync(path.join(os.tmpdir(), 'clean-playwright-')); // hier komen de tijdelijke testbestanden
+    const t = await testStdio({ programma: 'npx', cwd: map, args: ['-y', '@playwright/mcp@latest', '--headless', '--isolated'], tijd: 240, aanroepen: [{ tool: 'browser_navigate', invoer: { url }, verwacht: 'Clean testpagina' }, { tool: 'browser_snapshot', verwacht: 'Lokale test' }, { tool: 'browser_close' }] });
     site.close();
+    try { fs.rmSync(map, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* Windows ruimt de tijdelijke map later op */ }
     noteer('echte browser opent een lokale testpagina', t.ok, t.ok ? `${t.tools} tools` : t.melding);
     // De plugin zelf laten starten door Claude; dat mag alleen vanuit een map die de gebruiker al vertrouwt.
     res.status = inv.vertrouwd.length ? await status(res.naam, inv.vertrouwd[0]) : 'niet gecontroleerd';

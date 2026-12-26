@@ -6,13 +6,13 @@ import { maskeer, start, stop } from './hulp.mjs';
 const PROTOCOL = '2025-06-18';
 const kennismaking = { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'clean-setup-test', version: '1.0.0' } };
 
-export function testStdio({ programma, args = [], env = {}, tijd = 120, aanroepen = [] }) {
+export function testStdio({ programma, args = [], env = {}, cwd, tijd = 120, aanroepen = [] }) {
   return new Promise((klaar) => {
     let p, buffer = '', fout = '', id = 0, gestopt = false;
     const wachtend = new Map();
     const einde = (r) => { if (gestopt) return; gestopt = true; clearTimeout(wekker); stop(p); klaar(r); };
     const wekker = setTimeout(() => einde({ ok: false, melding: `geen antwoord binnen ${tijd} seconden` }), tijd * 1000);
-    try { p = start(programma, args, { env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) { einde({ ok: false, melding: e.message }); return; }
+    try { p = start(programma, args, { cwd, env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) { einde({ ok: false, melding: e.message }); return; }
     const stuur = (o) => p.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...o })}\n`);
     const vraag = (method, params) => new Promise((ja, nee) => { id += 1; wachtend.set(id, [ja, nee]); stuur({ id, method, params }); });
     p.stdin.on('error', () => {});
