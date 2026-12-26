@@ -1,0 +1,58 @@
+name: Claude Windows-pakket testen
+# Installeert het pakket op een schone Windows-computer van GitHub en controleert het resultaat.
+# Gebruikt geen geheimen, meldt nergens aan en verstuurt niets.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['claude-windows-setup/**', '.github/workflows/claude-windows-setup.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            claude: winget
+          - os: windows-2022
+            claude: npm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PAKKET: C:\Users\Public\Map met spatie (1)\claude-windows-setup
+    steps:
+      - uses: actions/checkout@v4
+      - name: Voorbereiden
+        shell: cmd
+        run: |
+          xcopy /e /i /q claude-windows-setup "%PAKKET%"
+          node claude-windows-setup\test\windows-controle.mjs voorbereiden
+      - name: Claude Code via npm
+        if: matrix.claude == 'npm'
+        shell: cmd
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Alleen controleren
+        if: matrix.claude == 'npm'
+        shell: cmd
+        run: |
+          "%PAKKET%\CONTROLEREN.cmd" < NUL
+          node claude-windows-setup\test\windows-controle.mjs ongewijzigd
+      - name: Eerste installatie
+        shell: cmd
+        run: '"%PAKKET%\INSTALLEREN.cmd" -ZonderLogin -ZonderFunctietest < NUL'
+      - name: Resultaat controleren
+        if: success() || failure()
+        shell: cmd
+        run: node claude-windows-setup\test\windows-controle.mjs eerste
+      - name: Tweede installatie
+        shell: cmd
+        run: '"%PAKKET%\INSTALLEREN.cmd" -ZonderLogin -ZonderFunctietest -ZonderPython < NUL'
+      - name: Opnieuw controleren
+        shell: cmd
+        run: node claude-windows-setup\test\windows-controle.mjs tweede
+      - name: Rapport tonen
+        if: always()
+        shell: cmd
+        run: type "%USERPROFILE%\.claude\clean-setup\rapport.md"

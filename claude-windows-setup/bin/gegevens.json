@@ -1,0 +1,317 @@
+{
+  "versie": "1.0.0",
+  "playwrightCore": "1.63.0",
+  "officieleSkills": {
+    "bron": "https://github.com/anthropics/skills",
+    "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+    "skills": [
+      "webapp-testing",
+      "mcp-builder"
+    ]
+  },
+  "marketplace": {
+    "naam": "claude-plugins-official",
+    "bron": "anthropics/claude-plugins-official"
+  },
+  "connectors": [
+    {
+      "id": "perplexity",
+      "titel": "Perplexity",
+      "soort": "http",
+      "naam": "perplexity",
+      "url": "https://api.perplexity.ai/mcp",
+      "herken": {
+        "hosts": [
+          "api.perplexity.ai"
+        ],
+        "args": [
+          "@perplexity-ai/mcp-server",
+          "server-perplexity-ask"
+        ],
+        "namen": [
+          "perplexity"
+        ]
+      },
+      "aanmelden": "OAuth in de browser. Kies je API-organisatie; daar moet een betaalmethode of tegoed aan gekoppeld zijn.",
+      "kosten": "Betaald per gebruik uit API-tegoed. Zoeken: circa $5 per 1.000 verzoeken, snelle modus circa $1. Een Pro-abonnement is niet hetzelfde als API-tegoed.",
+      "prijzen": "https://docs.perplexity.ai/docs/getting-started/pricing",
+      "voorbeeld": "Onderzoek met Perplexity welke regels dit jaar gelden voor glasbewassing op hoogte, met bronnen.",
+      "functietest": {
+        "tool": "mcp__perplexity__perplexity_search",
+        "opdracht": "Call the tool perplexity_search exactly once with query \"KVK Nederland\", max_results 1 and search_type \"fast\" if those parameters exist. Then answer only: OK",
+        "kosten": "circa $0,005 Perplexity-tegoed"
+      }
+    },
+    {
+      "id": "firecrawl",
+      "titel": "Firecrawl",
+      "soort": "http",
+      "naam": "firecrawl",
+      "url": "https://mcp.firecrawl.dev/v2/mcp-oauth",
+      "herken": {
+        "hosts": [
+          "mcp.firecrawl.dev"
+        ],
+        "args": [
+          "firecrawl-mcp"
+        ],
+        "namen": [
+          "firecrawl"
+        ]
+      },
+      "aanmelden": "OAuth in de browser.",
+      "kosten": "Gratis plan met 1.000 credits per maand, zonder creditcard. Een pagina lezen kost 1 credit.",
+      "prijzen": "https://www.firecrawl.dev/pricing",
+      "voorbeeld": "Breng met Firecrawl de structuur van cleanschoonmaakbedrijf.nl in kaart en toon alle dienstenpagina's.",
+      "functietest": {
+        "tool": "mcp__firecrawl__firecrawl_credit_usage",
+        "opdracht": "Call the tool firecrawl_credit_usage exactly once. Then answer only: OK",
+        "kosten": "geen credits"
+      }
+    },
+    {
+      "id": "playwright",
+      "titel": "Playwright",
+      "soort": "plugin",
+      "naam": "plugin:playwright:playwright",
+      "plugin": "playwright@claude-plugins-official",
+      "herken": {
+        "hosts": [],
+        "args": [
+          "@playwright/mcp"
+        ],
+        "namen": []
+      },
+      "aanmelden": "Niet nodig.",
+      "kosten": "Gratis",
+      "prijzen": "https://github.com/microsoft/playwright-mcp",
+      "voorbeeld": "Open mijn website met Playwright op telefoonformaat en maak een schermafbeelding van de homepage."
+    },
+    {
+      "id": "posthog",
+      "titel": "PostHog",
+      "soort": "plugin",
+      "naam": "plugin:posthog:posthog",
+      "plugin": "posthog@claude-plugins-official",
+      "url": "https://mcp.posthog.com/mcp",
+      "herken": {
+        "hosts": [
+          "mcp.posthog.com",
+          "mcp-eu.posthog.com",
+          "mcp-us.posthog.com"
+        ],
+        "args": [],
+        "namen": [
+          "posthog"
+        ]
+      },
+      "aanmelden": "OAuth in de browser. Nieuw account: kies de EU-regio.",
+      "kosten": "Gratis tot 1 miljoen gebeurtenissen en 5.000 sessieopnames per maand. Zonder betaalgegevens stopt het bij de grens.",
+      "prijzen": "https://posthog.com/pricing",
+      "voorbeeld": "Toon met PostHog het aantal bezoekers per week en de meest bezochte pagina's.",
+      "functietest": {
+        "tool": "mcp__plugin_posthog_posthog__exec",
+        "opdracht": "Call the PostHog exec tool exactly once with command \"tools\". Do not use any other command. Then answer only: OK",
+        "kosten": "geen"
+      }
+    },
+    {
+      "id": "composio",
+      "titel": "Composio",
+      "soort": "http",
+      "naam": "composio",
+      "url": "https://connect.composio.dev/mcp",
+      "herken": {
+        "hosts": [
+          "connect.composio.dev",
+          "mcp.composio.dev",
+          "backend.composio.dev"
+        ],
+        "args": [
+          "@composio/mcp"
+        ],
+        "namen": [
+          "composio"
+        ]
+      },
+      "aanmelden": "OAuth in de browser, daarna per app een keer toestemming.",
+      "kosten": "Gratis plan beschikbaar; controleer de actuele limiet op de prijspagina.",
+      "prijzen": "https://composio.dev/pricing",
+      "voorbeeld": "Zoek via Composio hoe ik offerteaanvragen uit Gmail in Google Sheets zet. Laat eerst het plan zien.",
+      "functietest": {
+        "tool": "mcp__composio__COMPOSIO_SEARCH_TOOLS",
+        "opdracht": "Call the tool COMPOSIO_SEARCH_TOOLS exactly once to find a tool that lists Google Sheets. Do not execute any found tool and do not connect any account. Then answer only: OK",
+        "kosten": "geen of 1 aanroep uit het gratis plan"
+      }
+    }
+  ],
+  "plugins": [
+    {
+      "id": "feature-dev@claude-plugins-official",
+      "titel": "feature-dev",
+      "voorbeeld": "/feature-dev Voeg een exportknop toe aan het urenoverzicht."
+    }
+  ],
+  "skills": {
+    "perplexity-onderzoek": {
+      "groep": "Algemeen",
+      "titel": "Internetonderzoek",
+      "vereist": [
+        "perplexity"
+      ],
+      "kosten": "Perplexity-tegoed",
+      "voorbeeld": "Onderzoek de trends in kantoorschoonmaak, met bronnen."
+    },
+    "firecrawl-websiteanalyse": {
+      "groep": "Algemeen",
+      "titel": "Websiteanalyse",
+      "vereist": [
+        "firecrawl"
+      ],
+      "kosten": "Firecrawl-credits",
+      "voorbeeld": "Breng de structuur van deze website in kaart."
+    },
+    "seo-concurrentieanalyse": {
+      "groep": "Algemeen",
+      "titel": "SEO en concurrentie",
+      "vereist": [
+        "perplexity",
+        "firecrawl"
+      ],
+      "kosten": "Tegoed van de gebruikte connectors",
+      "voorbeeld": "Vergelijk mijn site met deze drie concurrenten."
+    },
+    "playwright-browserautomatisering": {
+      "groep": "Algemeen",
+      "titel": "Browserautomatisering",
+      "vereist": [
+        "playwright"
+      ],
+      "kosten": "Gratis",
+      "voorbeeld": "Maak screenshots van mijn homepage op telefoon en computer."
+    },
+    "website-testen": {
+      "groep": "Algemeen",
+      "titel": "Website testen",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Test mijn website en geef de belangrijkste problemen.",
+      "zelftest": "scripts/site-check.mjs"
+    },
+    "posthog-bezoekersanalyse": {
+      "groep": "Algemeen",
+      "titel": "Bezoekersanalyse",
+      "vereist": [
+        "posthog"
+      ],
+      "kosten": "Binnen gratis PostHog-tegoed",
+      "voorbeeld": "Maak een trechter van homepage naar offerteaanvraag."
+    },
+    "conversie-optimalisatie": {
+      "groep": "Algemeen",
+      "titel": "Conversieoptimalisatie",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Beoordeel deze landingspagina en geef vijf verbeteringen."
+    },
+    "composio-automatisering": {
+      "groep": "Algemeen",
+      "titel": "Bedrijfsautomatisering",
+      "vereist": [
+        "composio"
+      ],
+      "kosten": "Binnen gratis Composio-plan",
+      "voorbeeld": "Zet nieuwe offerteaanvragen uit mijn mail in een lijst."
+    },
+    "api-integratie": {
+      "groep": "Algemeen",
+      "titel": "API-integraties en MCP",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Koppel mijn urenregistratie aan de boekhouding."
+    },
+    "software-foutopsporing": {
+      "groep": "Algemeen",
+      "titel": "Foutopsporing",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "De app crasht bij uitklokken, zoek de oorzaak."
+    },
+    "clean-website-controle": {
+      "groep": "Clean",
+      "titel": "Website controleren",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Doe de maandelijkse controle van mijn website."
+    },
+    "clean-google-vindbaarheid": {
+      "groep": "Clean",
+      "titel": "Google-vindbaarheid",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Hoe kom ik hoger op schoonmaakbedrijf Utrecht?"
+    },
+    "clean-concurrentieonderzoek": {
+      "groep": "Clean",
+      "titel": "Concurrenten onderzoeken",
+      "vereist": [
+        "perplexity",
+        "firecrawl"
+      ],
+      "kosten": "Tegoed van de gebruikte connectors",
+      "voorbeeld": "Onderzoek mijn vijf belangrijkste concurrenten in Utrecht."
+    },
+    "clean-seo-content": {
+      "groep": "Clean",
+      "titel": "SEO-content",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Schrijf een pagina over trapportaal schoonmaken in Zeist."
+    },
+    "clean-offerteformulier-test": {
+      "groep": "Clean",
+      "titel": "Offerteformulier testen",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Test mijn offerteformulier zonder iets te versturen.",
+      "zelftest": "scripts/test-formulier.mjs"
+    },
+    "clean-bezoekers-conversies": {
+      "groep": "Clean",
+      "titel": "Bezoekers en conversies",
+      "vereist": [
+        "posthog"
+      ],
+      "kosten": "Binnen gratis PostHog-tegoed",
+      "voorbeeld": "Bereid de PostHog-koppeling voor mijn website voor."
+    },
+    "clean-software-verbeteren": {
+      "groep": "Clean",
+      "titel": "Software verbeteren",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Verbeter het urenscherm in de medewerkersapp."
+    },
+    "clean-administratie-automatisering": {
+      "groep": "Clean",
+      "titel": "Administratie automatiseren",
+      "vereist": [],
+      "kosten": "Gratis; Composio alleen als dat nodig is",
+      "voorbeeld": "Verwerk de offerteaanvragen van deze week als concept."
+    },
+    "webapp-testing": {
+      "groep": "Officieel (Anthropic)",
+      "titel": "Webapps testen",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Test mijn lokale webapp op localhost:3000."
+    },
+    "mcp-builder": {
+      "groep": "Officieel (Anthropic)",
+      "titel": "MCP-servers bouwen",
+      "vereist": [],
+      "kosten": "Gratis",
+      "voorbeeld": "Bouw een MCP-server voor mijn planningssoftware."
+    }
+  }
+}
