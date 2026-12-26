@@ -46,8 +46,10 @@ jobs:
         if: success() || failure()
         shell: cmd
         run: node claude-windows-setup\test\windows-controle.mjs eerste
-      - name: Tweede installatie
+      - name: Tweede installatie (met Microsoft Edge)
         shell: cmd
+        env:
+          PLAYWRIGHT_MCP_BROWSER: msedge
         run: '"%PAKKET%\INSTALLEREN.cmd" -ZonderLogin -ZonderFunctietest -ZonderPython < NUL'
       - name: Opnieuw controleren
         shell: cmd

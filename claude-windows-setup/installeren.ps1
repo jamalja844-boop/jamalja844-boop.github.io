@@ -44,7 +44,7 @@ function Lees-Python {
 
 function Ververs-Pad {
     if (-not $opWindows) { return }
-    $delen = @([Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User'), $env:Path)
+    $delen = @($env:Path, [Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User'))
     $env:Path = (($delen -join ';') -split ';' | Where-Object { $_ } | Select-Object -Unique) -join ';'
 }
 
@@ -61,6 +61,8 @@ function Installeer-Winget([string]$Id) {
 
 # ---------- Controle ----------
 Toon 'Computer controleren'
+# Programma's die net zijn geinstalleerd staan soms nog niet in het zoekpad van dit venster.
+Ververs-Pad
 $systeem = 'Test op ' + [Environment]::OSVersion.VersionString
 if ($opWindows) {
     $bouw = [Environment]::OSVersion.Version.Build
