@@ -1,0 +1,83 @@
+/** Videostudio: alles wat scherm en server samen moeten weten, zodat de tijdlijn in de editor precies die van de video is. */
+export const VIDEO_SECONDS = [10, 15, 20, 30, 60] as const;
+export const VIDEO_FORMATS = ["9:16", "1:1", "16:9"] as const;
+export type VideoFormat = (typeof VIDEO_FORMATS)[number];
+export const FORMAT_LABEL: Record<VideoFormat, { label: string; use: string }> = { "9:16": { label: "Staand", use: "Reels, Shorts, TikTok en verhalen" }, "1:1": { label: "Vierkant", use: "Facebook, Instagram en LinkedIn" }, "16:9": { label: "Liggend", use: "YouTube en uw website" } };
+export const FPS = 30, WORDS_PER_SECOND = 2.5, MAX_SPEED = 1.12;
+
+export type SceneKind = "BEELD" | "SPLIT" | "PRESENTATOR" | "TEKST" | "SLOT";
+export type Move = "IN" | "UIT" | "LINKS" | "RECHTS" | "STIL";
+/** `seconds` is alleen gevuld als de gebruiker de lengte zelf heeft vastgezet. */
+export type Scene = { id: string; kind: SceneKind; say: string; title: string; sub: string; assetId: string | null; move: Move; from: number; seconds: number | null };
+export const SCENE_KINDS: { value: SceneKind; label: string; help: string }[] = [
+  { value: "BEELD", label: "Foto of video", help: "Uw beeld vult het scherm, met een korte kop erboven." },
+  { value: "SPLIT", label: "Presentator met voorbeeld", help: "De presentator vertelt, terwijl het voorbeeld ernaast in beeld staat." },
+  { value: "PRESENTATOR", label: "Presentator", help: "De presentator vult het scherm." },
+  { value: "TEKST", label: "Tekstkaart", help: "Een korte tekst in uw huiskleur." },
+  { value: "SLOT", label: "Afsluiter", help: "Logo, telefoonnummer en website." },
+];
+export const MOVES: { value: Move; label: string }[] = [{ value: "IN", label: "Rustig inzoomen" }, { value: "UIT", label: "Rustig uitzoomen" }, { value: "LINKS", label: "Naar links bewegen" }, { value: "RECHTS", label: "Naar rechts bewegen" }, { value: "STIL", label: "Stilstaand" }];
+export type Transition = "VEEG" | "VERVAAG" | "SCHUIF" | "KNIP";
+export const TRANSITIONS: { value: Transition; label: string; help: string; seconds: number }[] = [
+  { value: "VEEG", label: "Glasveeg", help: "Een trekker veegt het volgende beeld in, zoals over een raam.", seconds: 0.5 }, { value: "VERVAAG", label: "Vervagen", help: "Beelden lopen rustig in elkaar over.", seconds: 0.4 },
+  { value: "SCHUIF", label: "Schuiven", help: "Het volgende beeld schuift in beeld.", seconds: 0.4 }, { value: "KNIP", label: "Direct", help: "Geen overgang.", seconds: 0 },
+];
+export type VoiceMode = "GEEN" | "OPNAME" | "ELEVENLABS" | "PRESENTATOR";
+export type Voice = { mode: VoiceMode; voiceId: string | null };
+export type Captions = { on: boolean; style: "WOORD" | "REGEL" };
+export type Tone = "DONKER" | "LICHT" | "KLEUR";
+export type Look = { transition: Transition; tone: Tone; logo: boolean; music: number; aiLabel: boolean };
+export const DEFAULT_LOOK: Look = { transition: "VEEG", tone: "DONKER", logo: true, music: 35, aiLabel: true };
+export const DEFAULT_CAPTIONS: Captions = { on: true, style: "WOORD" };
+export const VIDEO_STATUS = { CONCEPT: { label: "Concept", tone: "grey" }, WACHT: { label: "In de wachtrij", tone: "blue" }, BEZIG: { label: "Wordt gemaakt", tone: "blue" }, KLAAR: { label: "Te beoordelen", tone: "amber" }, GOED: { label: "Goedgekeurd", tone: "green" }, OUD: { label: "Aangepast na maken", tone: "amber" }, FOUT: { label: "Mislukt", tone: "red" } } as const;
+export type VideoStatus = keyof typeof VIDEO_STATUS;
+
+export const words = (s: string) => s.trim().split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w));
+export const wordBudget = (seconds: number) => Math.round((seconds - (seconds >= 30 ? 4.5 : seconds > 10 ? 3 : 2)) * WORDS_PER_SECOND);
+export type Slot = { id: string; start: number; len: number; voiceAt: number; voiceLen: number };
+export type Timeline = { slots: Slot[]; total: number; speed: number; over: number; spoken: number };
+const LEAD = 0.25, TAIL = 0.3, MIN = 1.6, frame = (n: number) => Math.round(n * FPS) / FPS;
+const FLEX: Record<SceneKind, number> = { BEELD: 1, SPLIT: 1, PRESENTATOR: 0.4, TEKST: 0.8, SLOT: 1.3 };
+/** Leestijd als er geen stem is; anders een schatting van de spreektijd. */
+export const guess = (s: Scene) => { const n = words(s.say).length; return n ? n / WORDS_PER_SECOND : 0; };
+/**
+ * Verdeelt de scènes over de gekozen lengte. De video wordt altijd precies zo lang als gekozen.
+ * Past de stem niet, dan mag hij hooguit twaalf procent sneller. Is dat niet genoeg, dan is `over` het aantal seconden dat er te veel is.
+ */
+export function timeline(scenes: Scene[], voice: Record<string, number>, target: number): Timeline {
+  const spoken = scenes.map((s) => voice[s.id] ?? guess(s)); const floor = (s: Scene, v: number, sp: number) => Math.max(s.kind === "SLOT" ? 2.2 : MIN, v ? LEAD + v / sp + TAIL : 0, s.seconds ?? 0);
+  const need = (sp: number) => scenes.reduce((a, s, i) => a + floor(s, spoken[i], sp), 0); let speed = 1; if (need(1) > target) { speed = MAX_SPEED; for (let x = 1.01; x < MAX_SPEED; x += 0.01) if (need(x) <= target) { speed = x; break; } }
+  const base = scenes.map((s, i) => floor(s, spoken[i], speed)); const sum = base.reduce((a, b) => a + b, 0), over = Math.max(0, Math.round((sum - target) * 10) / 10), rest = Math.max(0, target - sum); const flex = scenes.map((s) => (s.seconds ? 0 : FLEX[s.kind])); if (!flex.some(Boolean) && flex.length) flex[flex.length - 1] = 1; const f = flex.reduce((a, b) => a + b, 0) || 1;
+  let at = 0, edge = 0; const total = over > 0.05 ? sum : target; const slots = scenes.map((s, i) => { at += base[i] + (rest * flex[i]) / f; const end = i === scenes.length - 1 ? frame(total) : frame(at); const r = { id: s.id, start: edge, len: end - edge, voiceAt: edge + LEAD, voiceLen: spoken[i] / speed }; edge = end; return r; });
+  return { slots, total: frame(total), speed: Math.round(speed * 100) / 100, over: over > 0.05 ? over : 0, spoken: spoken.reduce((a, b) => a + b, 0) };
+}
+/** Bij een gefilmde presentator bepaalt zijn opname waar de scènes wisselen. De afsluiter krijgt de tijd die overblijft. */
+export function fixedTimeline(scenes: Scene[], ends: number[], target: number): Timeline {
+  let edge = 0; const n = scenes.length; const slots = scenes.map((s, i) => { const end = i === n - 1 ? frame(Math.max(target, (ends[i] ?? edge) + (s.kind === "SLOT" ? 0 : 0.2))) : frame(Math.max(edge + 0.5, ends[i] ?? edge)); const r = { id: s.id, start: edge, len: end - edge, voiceAt: edge, voiceLen: Math.max(0, (ends[i] ?? edge) - edge) }; edge = end; return r; });
+  const over = Math.round((edge - target) * 10) / 10; return { slots, total: edge, speed: 1, over: over > 0.05 ? over : 0, spoken: ends[n - 1] ?? 0 };
+}
+
+// ── AI-diensten ──
+export type VideoProviderKey = "ELEVENLABS" | "RUNWAY" | "KLING" | "GOOGLE" | "HEYGEN";
+export type ClipModel = { key: string; provider: "RUNWAY" | "KLING" | "GOOGLE"; label: string; sub: string; perSecond: number; seconds: number[]; /** Kan ook zonder foto, alleen met een beschrijving */ text: boolean; square: boolean; /** Prijs staat vast in de prijslijst; anders een schatting naar boven */ exact: boolean };
+/** Prijzen in dollars per seconde volgens de openbare prijslijst van de dienst, nagekeken op 28 december 2026. */
+export const CLIP_MODELS: ClipModel[] = [
+  { key: "gen4_turbo", provider: "RUNWAY", label: "Runway Gen-4 Turbo", sub: "Snel en voordelig", perSecond: 0.05, seconds: [5, 10], text: false, square: true, exact: true },
+  { key: "gen4.5", provider: "RUNWAY", label: "Runway Gen-4.5", sub: "Hoogste kwaliteit van Runway", perSecond: 0.12, seconds: [4, 6, 8, 10], text: true, square: false, exact: true },
+  { key: "veo3.1_fast", provider: "RUNWAY", label: "Google Veo 3.1 Fast", sub: "Via uw Runway-account", perSecond: 0.1, seconds: [4, 6, 8], text: true, square: false, exact: true },
+  { key: "veo3.1", provider: "RUNWAY", label: "Google Veo 3.1", sub: "Via uw Runway-account", perSecond: 0.2, seconds: [4, 6, 8], text: true, square: false, exact: true },
+  { key: "kling3.0_standard", provider: "RUNWAY", label: "Kling 3.0", sub: "Via uw Runway-account", perSecond: 0.09, seconds: [5, 10], text: true, square: true, exact: true },
+  { key: "kling-4.0-flash", provider: "KLING", label: "Kling 4.0 Flash", sub: "Rechtstreeks bij Kling", perSecond: 0.094, seconds: [5, 10], text: true, square: true, exact: false },
+  { key: "gemini-omni-1.2-flash", provider: "GOOGLE", label: "Google Gemini Omni", sub: "Opvolger van Veo bij Google", perSecond: 0.07, seconds: [4, 6, 8, 10], text: true, square: false, exact: false },
+];
+export const HEYGEN_PER_SECOND = 0.12;
+export const PROVIDER_INFO: Record<VideoProviderKey, { label: string; what: string; need: string; where: string; host: string; setting: string }> = {
+  ELEVENLABS: { label: "ElevenLabs", what: "Spreekt het script uit met een stem uit uw eigen account, ook met uw eigen stem.", need: "Een betaald abonnement met API-sleutel. Voor uw eigen stem maakt u die eerst aan in uw ElevenLabs-account.", where: "elevenlabs.io, Developers, API Keys", host: "https://elevenlabs.io/app/developers/api-keys", setting: "vidEleven" },
+  HEYGEN: { label: "HeyGen", what: "Laat een AI-presentator het script uitspreken, ook een digitale versie van uzelf.", need: "Een API-sleutel en API-tegoed. API-tegoed staat los van een gewoon HeyGen-abonnement.", where: "app.heygen.com, Settings, API", host: "https://app.heygen.com/settings", setting: "vidHeygen" },
+  RUNWAY: { label: "Runway", what: "Maakt van een foto of beschrijving een bewegend beeld. Via Runway gebruikt u ook Google Veo en Kling.", need: "Een ontwikkelaarsaccount met API-sleutel en tegoed. Dit staat los van een gewoon Runway-abonnement.", where: "dev.runwayml.com, API Keys", host: "https://dev.runwayml.com", setting: "vidRunway" },
+  KLING: { label: "Kling AI", what: "Maakt van een foto of beschrijving een bewegend beeld.", need: "Een API-sleutel en API-tegoed bij Kling.", where: "kling.ai, API-platform", host: "https://kling.ai/dev", setting: "vidKling" },
+  GOOGLE: { label: "Google Gemini Omni", what: "Maakt van een foto of beschrijving een bewegend beeld.", need: "Een API-sleutel van Google AI Studio met betaling ingeschakeld.", where: "aistudio.google.com, API keys", host: "https://aistudio.google.com/apikey", setting: "vidGoogle" },
+};
+export const clipModel = (k: string) => CLIP_MODELS.find((m) => m.key === k);
+export const usd = (n: number) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "USD", minimumFractionDigits: 2 }).format(n);
+export const CONSENT = "Ik bevestig dat dit de stem van {naam} is, dat {naam} toestemming heeft gegeven om deze stem met AI na te maken en te gebruiken in reclame voor Clean Schoonmaakbedrijf B.V., en dat deze toestemming op elk moment kan worden ingetrokken.";

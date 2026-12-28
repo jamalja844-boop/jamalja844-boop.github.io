@@ -10,14 +10,14 @@ import { hsl, type Profile } from "./site";
 
 const font = (f: string) => readFile(assetPath(`fonts/${f}.woff`));
 let fonts: Promise<any[]> | null = null;
-const loadFonts = () => (fonts ??= Promise.all([["Kop", "bricolage-grotesque-latin-700-normal", 700], ["Kop", "bricolage-grotesque-latin-800-normal", 800], ["Tekst", "instrument-sans-latin-500-normal", 500], ["Tekst", "instrument-sans-latin-700-normal", 700]].map(async ([name, f, weight]) => ({ name, data: await font(f as string), weight, style: "normal" as const }))));
-const uri = (b: Buffer, m: string) => `data:${m};base64,${b.toString("base64")}`;
+export const loadFonts = () => (fonts ??= Promise.all([["Kop", "bricolage-grotesque-latin-700-normal", 700], ["Kop", "bricolage-grotesque-latin-800-normal", 800], ["Tekst", "instrument-sans-latin-500-normal", 500], ["Tekst", "instrument-sans-latin-700-normal", 700]].map(async ([name, f, weight]) => ({ name, data: await font(f as string), weight, style: "normal" as const }))));
+export const uri = (b: Buffer, m: string) => `data:${m};base64,${b.toString("base64")}`;
 
 /** Uitsnede op maat. Zonder ingesteld aandachtspunt kiest de beeldbewerker het drukste deel van de foto. */
 export async function crop(buf: Buffer, w: number, h: number, focus?: { x: number; y: number }) {
   const im = sharp(buf, { failOn: "none" }).rotate(); if (!focus) return im.resize(w, h, { fit: "cover", position: "attention" }).jpeg({ quality: 88 }).toBuffer(); const m = await sharp(buf).metadata(); const flip = (m.orientation ?? 1) >= 5, W = flip ? m.height! : m.width!, H = flip ? m.width! : m.height!; const k = Math.max(w / W, h / H), rw = Math.ceil(W * k), rh = Math.ceil(H * k); return im.resize(rw, rh).extract({ left: Math.round(Math.max(0, Math.min(rw - w, focus.x * rw - w / 2))), top: Math.round(Math.max(0, Math.min(rh - h, focus.y * rh - h / 2))), width: w, height: h }).jpeg({ quality: 88 }).toBuffer();
 }
-const mix = (a: string, b: string, t: number) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+export const mix = (a: string, b: string, t: number) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
 const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 export const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 /** Huiskleuren per toon; de tekstkleur wordt zo gekozen dat hij altijd goed leesbaar is. */

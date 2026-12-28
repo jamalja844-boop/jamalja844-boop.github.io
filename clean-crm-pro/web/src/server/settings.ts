@@ -27,6 +27,8 @@ export const DEFAULTS = {
   adsMeta: { enabled: false, appId: "", adAccountId: "", pageId: "", pageName: "", instagramId: "", instagramName: "", pixelId: "" },
   metricool: { enabled: false, userId: "", brandIds: [] as string[] },
   social: { times: [{ day: 2, time: "09:30" }, { day: 4, time: "12:15" }] as { day: number; time: string }[], autoDrafts: false, perWeek: 2, services: [] as string[], place: "" },
+  video: { monthlyCap: 25 },
+  vidEleven: { enabled: false, region: "WERELD" as "WERELD" | "EU", model: "eleven_multilingual_v2" }, vidHeygen: { enabled: false }, vidRunway: { enabled: false }, vidKling: { enabled: false }, vidGoogle: { enabled: false },
   ads: { warnAt: 80, autoSync: true, maxPerDay: null as number | null, maxPerMonth: null as number | null, autoPause: false, autoDrafts: false },
 };
 export type SettingKey = keyof typeof DEFAULTS;

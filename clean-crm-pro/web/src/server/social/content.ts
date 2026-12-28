@@ -12,7 +12,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const cut = (s: string, n: number) => (s.length <= n ? s : s.slice(0, n + 1).replace(/\s+\S*$/, "").replace(/[,.;:]$/, ""));
 
 /** Algemene vakkennis over schoonmaken. Geen beloftes en geen cijfers over uw bedrijf. Per tip: tekst op het beeld en de uitleg. */
-const TIPS: Record<string, [string, string][]> = {
+export const TIPS: Record<string, [string, string][]> = {
   KANTOOR: [["Een lange deurmat scheelt veel werk", "Het meeste zand komt via schoenen naar binnen. Leg daarom een lange mat bij de ingang, zodat iedereen er een paar passen over loopt. Zuig de mat vaak: een volle mat houdt niets meer tegen."], ["Een leeg bureau is zo schoon", "Ruim het bureau aan het eind van de dag leeg. Dan kan het hele blad worden afgenomen, ook de plek onder het toetsenbord. Papieren blijven bovendien netjes bij elkaar."]],
   ZAKELIJK: [["Werk van boven naar beneden", "Stof valt naar beneden. Begin daarom bij de bovenkant van kasten en lampen en eindig met de vloer. Zo hoeft u niets dubbel te doen."], ["Geef elke ruimte een eigen kleur doek", "Gebruik bijvoorbeeld rood voor het toilet en blauw voor de bureaus. Zo neemt u geen vuil mee van het sanitair naar de werkplek."]],
   VVE: [["Houd de gang vrij", "Spreek met elkaar af waar fietsen, kinderwagens en pakketten staan. Een lege gang is sneller schoon en geeft iedereen een vrije uitgang als het nodig is."], ["Vergeet de trapleuning niet", "Bij het trappenhuis denkt iedereen aan de treden. De leuning, de deurklinken en de liftknoppen worden het vaakst aangeraakt. Neem die dus ook mee."]],
