@@ -33,6 +33,7 @@ export const OPTIONS = {
   service: ["Schoonmaak", "Glasbewassing", "Gevelreiniging", "Industriële reiniging", "VvE / trappenhuis", "Opleveringsschoonmaak", "Anders"].map((x) => o(x, x)),
   frequency: ["Dagelijks", "5 keer per week", "4 keer per week", "3 keer per week", "2 keer per week", "Wekelijks", "Elke 2 weken", "Elke 4 weken", "Maandelijks", "Per kwartaal", "Eenmalig", "Op afroep"].map((x) => o(x, x)),
   quoteStatus: [o("CONCEPT", "Concept", "grey"), o("VERZONDEN", "Verzonden", "amber"), o("BEKEKEN", "Bekeken", "blue"), o("GEACCEPTEERD", "Geaccepteerd", "green"), o("AFGEWEZEN", "Afgewezen", "red"), o("VERLOPEN", "Verlopen", "grey")],
+  followUpStatus: [o("GEPLAND", "Gepland", "blue"), o("CONCEPT", "Wacht op controle", "amber"), o("UITGEVOERD", "Uitgevoerd", "green"), o("GESTOPT", "Gestopt", "grey"), o("OVERGESLAGEN", "Overgeslagen", "grey")],
   contractStatus: [o("CONCEPT", "Concept", "grey"), o("VERZONDEN", "Ter ondertekening", "amber"), o("ONDERTEKEND", "Ondertekend", "blue"), o("ACTIEF", "Actief", "green"), o("OPGEZEGD", "Opgezegd", "red"), o("BEEINDIGD", "Beëindigd", "grey")],
   materials: [o("OPDRACHTNEMER", "Clean levert, in de prijs"), o("OPDRACHTGEVER", "Klant levert"), o("OVERLEG", "Nog af te spreken")],
   invoiceStatus: [o("CONCEPT", "Concept", "grey"), o("OPEN", "Openstaand", "amber"), o("DEELS", "Deels betaald", "blue"), o("BETAALD", "Betaald", "green"), o("GECREDITEERD", "Gecrediteerd", "grey")],

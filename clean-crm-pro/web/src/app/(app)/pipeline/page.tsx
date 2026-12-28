@@ -5,13 +5,14 @@ import { closestCorners, DndContext, DragOverlay, KeyboardSensor, PointerSensor,
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { CalendarClock, ChevronDown, FilePlus2, Mail, MapPin, Pencil, Phone, Plus, Trash2, User } from "lucide-react";
-import { del, get, post, type ApiError } from "@/lib/api";
+import { del, post } from "@/lib/api";
 import { useAct, useApi, useCan, useMe } from "@/lib/session";
 import { ago, dt, euro, euro0 } from "@/lib/format";
 import { OPTIONS, STAGES, stageOf } from "@/shared/constants";
 import { Pick, EntitySheet } from "@/components/form";
+import { NewLead } from "@/components/new-lead";
 import { LogSheet, Timeline } from "@/components/activity";
-import { Area, Avatar, Badge, Btn, clsx, Dl, DOT, Empty, ErrorBox, Field, Input, LinkBtn, Load, Menu, Modal, Note, PageHead, SearchBox, Select, Skel, Status, toast, useAsk, useParam } from "@/components/ui";
+import { Avatar, Badge, Btn, clsx, Dl, DOT, ErrorBox, LinkBtn, Load, Modal, PageHead, SearchBox, Select, Skel, Status, useAsk, useParam } from "@/components/ui";
 type Deal = any; type Col = { key: string; label: string; tone: any; kind: string; deals: Deal[]; count: number; total: number; monthly: number; expected: number };
 
 export default function Pipeline() {
@@ -49,12 +50,3 @@ function Detail({ id, close, move }: { id: string; close: () => void; move: (s: 
     {d.tasks.length > 0 && <div><h3 className="mb-1 text-[16px]">Open taken</h3><ul className="divide-y divide-line">{d.tasks.map((x: any) => <li key={x.id}><Link href={`/taken?taak=${x.id}`} className="flex justify-between gap-3 py-2 hover:text-action-text"><span>{x.title}</span><span className="shrink-0 text-ink-2">{dt(x.dueAt)}</span></Link></li>)}</ul></div>}
     <div><h3 className="mb-3 text-[16px]">Tijdlijn</h3><Timeline rows={d.activities} /></div></div>}</Load></Modal>{edit && <EntitySheet name="deals" id={id} hide={["customerId"]} init={{}} close={() => se(false)} />}{log && d && <LogSheet customerId={d.customerId} dealId={id} type={log} close={() => sl(null)} />}</>;
 }
-/** Nieuwe lead met directe controle op bestaande dossiers. */
-export function NewLead({ close, done }: { close: () => void; done?: (dealId: string) => void }) {
-  const [f, sf] = useState<any>({ type: "ZAKELIJK", source: "Telefoon" }), [err, se] = useState<Record<string, string>>({}), [dup, sd] = useState<any[]>([]); const i = (k: string) => ({ value: f[k] ?? "", onChange: (e: any) => sf({ ...f, [k]: e.target.value }) }); useEffect(() => { if (f.customerId || !(f.name?.length > 2 || f.email || f.phone || f.kvk)) return sd([]); const t = setTimeout(() => void get("/customers/duplicates", { name: f.name, email: f.email, phone: f.phone, postcode: f.postcode, street: f.street }).then(sd).catch(() => sd([])), 400); return () => clearTimeout(t); }, [f.name, f.email, f.phone, f.postcode, f.street, f.customerId]);
-  const save = useAct(() => post("/leads", Object.fromEntries(Object.entries(f).filter(([, v]) => v !== ""))), { done: (r) => { toast(r.existing ? "Toegevoegd aan het bestaande dossier" : "De lead is aangemaakt"); close(); done?.(r.deal.id); }, fail: (e: ApiError) => { se(e.fields); } });
-  return <Modal open side close={close} title="Nieuwe lead" foot={<><Btn v="ghost" onClick={close}>Annuleren</Btn><Btn v="primary" type="submit" form="lf" busy={save.isPending}>Lead opslaan</Btn></>}><form id="lf" className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}><Field label="Bestaande klant" help="Laat leeg voor een nieuw dossier"><Pick entity="customers" value={f.customerId} set={(x) => sf({ ...f, customerId: x })} /></Field>
-    {!f.customerId && <><div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2"><Field label="Bedrijfsnaam of naam" req error={err.name} full><Input required {...i("name")} /></Field><Field label="Contactpersoon"><Input {...i("contact")} /></Field><Field label="Type"><Select options={OPTIONS.customerType} {...i("type")} /></Field><Field label="E-mailadres" error={err.email}><Input type="email" {...i("email")} /></Field><Field label="Telefoon"><Input type="tel" {...i("phone")} /></Field><Field label="Straat en huisnummer"><Input {...i("street")} /></Field><Field label="Postcode"><Input {...i("postcode")} /></Field><Field label="Plaats"><Input {...i("city")} /></Field><Field label="Regio"><Select options={OPTIONS.region} empty="Kies…" {...i("region")} /></Field></div>{dup.length > 0 && <Note tone="amber"><b className="font-semibold">Dit dossier lijkt al te bestaan.</b><ul className="mt-1 space-y-1">{dup.slice(0, 4).map((d) => <li key={d.id} className="flex flex-wrap items-center gap-2"><span>{d.name}{d.city && `, ${d.city}`}</span><button type="button" className="font-medium underline underline-offset-2" onClick={() => sf({ ...f, customerId: d.id })}>Hieraan toevoegen</button></li>)}</ul></Note>}</>}
-    <div className="grid gap-x-4 gap-y-3.5 sm:grid-cols-2"><Field label="Dienst"><Select options={OPTIONS.service} empty="Kies…" {...i("service")} /></Field><Field label="Herkomst"><Select options={OPTIONS.source} {...i("source")} /></Field><Field label="Offertebedrag per jaar" help="Alleen invullen als dit bekend is"><Input inputMode="decimal" value={f.value ?? ""} onChange={(e) => sf({ ...f, value: e.target.value.replace(",", ".") })} /></Field><Field label="Verantwoordelijke"><Pick entity="users" value={f.ownerId} set={(x) => sf({ ...f, ownerId: x })} placeholder="Uzelf" /></Field><Field label="Wat wil de klant?" full><Area {...i("message")} /></Field></div></form></Modal>;
-}
-void Menu; void Empty;
