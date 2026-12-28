@@ -8,6 +8,7 @@ export class MockMeta {
   }
   stop() { return new Promise((r) => this.srv.close(r)); }
   private bad(m: string) { return { status: 400, json: { error: { code: 100, message: m, error_user_msg: m } } }; } private make(kind: string, b: any) { const id = String(++this.n); this.objects.set(id, { id, kind, ...b }); return { status: 200, json: { id } }; }
+  social_ok = ["pages_manage_posts", "pages_manage_engagement", "pages_read_user_engagement", "read_insights", "instagram_content_publish", "instagram_manage_comments", "instagram_manage_insights"];
   posts: any[] = []; comments: any[] = []; limit = { used: 0, total: 100 }; slow = 0;
   /** Pagina's en Instagram: verplichte velden en volgorde zoals in de documentatie van november 2026. */
   private social(m: string, p: string, b: any): { status: number; json: any } | null {
@@ -29,7 +30,7 @@ export class MockMeta {
   }
   kind(k: string) { return [...this.objects.values()].filter((o) => o.kind === k); }
   handle(m: string, p: string, b: any): { status: number; json: any } {
-    const ok = (json: any) => ({ status: 200, json }); const so = this.social(m, p, b); if (so) return so; if (p === "me") return ok({ id: "1", name: "Testgebruiker" }); if (p === "me/permissions") return ok({ data: ["ads_management", "ads_read", "pages_show_list", "pages_read_engagement", "pages_manage_ads"].map((permission) => ({ permission, status: "granted" })) });
+    const ok = (json: any) => ({ status: 200, json }); const so = this.social(m, p, b); if (so) return so; if (p === "me") return ok({ id: "1", name: "Testgebruiker" }); if (p === "me/permissions") return ok({ data: ["ads_management", "ads_read", "pages_show_list", "pages_read_engagement", "pages_manage_ads", ...this.social_ok].map((permission) => ({ permission, status: "granted" })) });
     if (p === "me/adaccounts") return ok({ data: [{ account_id: "555", name: "Testaccount", account_status: 1, currency: "EUR" }] }); if (p === "me/accounts") return ok({ data: [{ id: "777", name: "Clean testpagina", instagram_business_account: { id: "888", username: "cleantest" } }] }); if (p === "act_555") return ok({ name: "Testaccount", account_status: 1, currency: "EUR" }); if (p === "777") return ok({ name: "Clean testpagina", instagram_business_account: { username: "cleantest" } }); if (p === "act_555/adspixels") return ok({ data: [{ id: "999", name: "Testpixel" }] });
     if (p === "search") { const t = b.location_types?.[0]; const q = String(b.q); return ok({ data: t === "region" ? [{ key: "2659", name: q, type: "region", country_code: "NL" }, { key: "1", name: `${q} BE`, type: "region", country_code: "BE" }] : t === "zip" ? [{ key: `NL:${q}`, name: q, type: "zip", country_code: "NL" }] : [] }); }
     if (p === "act_555/delivery_estimate") return ok({ data: [{ estimate_ready: true, estimate_mau_lower_bound: 41000, estimate_mau_upper_bound: 48000 }] });

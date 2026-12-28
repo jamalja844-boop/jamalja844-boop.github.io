@@ -3,12 +3,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowUp, CircleDashed, Sparkles } from "lucide-react";
 import { Badge, Card, LinkBtn } from "@/components/ui";
+import { PostImage } from "@/components/social/preview";
 import { AdImage } from "./preview";
 
 /** Een concept uit de chat: wat is er gemaakt, wat moet er nog, en waar keurt u het goed. */
 export function DraftCard({ d }: { d: any }) {
-  return <Card><div className="mb-3 flex items-start justify-between gap-3"><h3 className="text-[18px]">{d.title}</h3><Badge tone="amber">Concept</Badge></div>
+  return <Card><div className="mb-3 flex items-start justify-between gap-3"><h3 className="text-[18px]">{d.kind === "bericht" ? "Bericht" : d.title}</h3><Badge tone="amber">Concept</Badge></div>
     {d.ads?.length > 0 && <ul className="-mx-1 mb-4 flex snap-x gap-3 overflow-x-auto px-1 pb-2 scroll-thin">{d.ads.map((a: any) => <li key={a.id} className="w-[150px] shrink-0 snap-start"><AdImage ad={a} format="1:1" w={320} className="overflow-hidden rounded-xl" /><p className="mt-1.5 line-clamp-2 text-[13.5px] leading-snug">{a.headline}</p></li>)}</ul>}
+    {d.text && <div className="mb-4 flex gap-4">{d.post && <PostImage p={{ ...d.post, text: "", hashtags: [], format: "BERICHT", assetIds: [] }} w={320} className="w-28 shrink-0 self-start rounded-xl sm:w-36" />}<p className="line-clamp-6 min-w-0 whitespace-pre-line">{d.text}</p></div>}
     <dl className="grid gap-x-8 gap-y-2 sm:grid-cols-2">{d.details.map((x: any) => <div key={x.label}><dt className="text-[14px] text-ink-2">{x.label}</dt><dd className="font-medium">{x.value}</dd></div>)}</dl>
     {d.todo.length > 0 && <div className="mt-4 border-t border-line pt-3"><h4 className="mb-1.5 text-[15px]">Nog te doen voordat dit online kan</h4><ul className="space-y-1.5 text-[14.5px]">{d.todo.map((t: string) => <li key={t} className="flex gap-2"><CircleDashed size={16} className="mt-0.5 shrink-0 text-ink-3" aria-hidden />{t}</li>)}</ul></div>}
     <div className="mt-4 flex flex-wrap gap-2">{d.links.map((l: any, i: number) => <LinkBtn key={l.href} v={i ? undefined : "primary"} href={l.href}>{l.label}</LinkBtn>)}</div></Card>;

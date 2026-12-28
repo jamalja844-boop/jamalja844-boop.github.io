@@ -12,7 +12,7 @@ const LAY: Design["layout"][] = ["PANEEL", "VOLBEELD", "KADER", "HELDER"], TONE:
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const short = (s: string, n: number) => { if (s.length <= n) return s; const c = s.slice(0, n + 1); return c.slice(0, Math.max(c.lastIndexOf(" "), n - 14)).replace(/[,.;:\s]+$/, ""); };
 const LC: Record<string, string> = { ZAKELIJK: "zakelijke schoonmaak", SCHOOL: "schoolschoonmaak", TANDARTS: "schoonmaak van tandartspraktijken", MEDISCH: "schoonmaak van praktijken" };
-export const serviceName = (k: string) => LC[k] ?? adService(k).label.replace(/^VvE/, "VvE").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+export const serviceName = (k: string) => LC[k] ?? adService(k).label.replace(/^(?!VvE)[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 const ok = (p: Profile, re: RegExp) => p.benefits?.find((b) => b.ok && re.test(b.text)) ?? null;
 
 /** Controle op elke tekst, ook als AI hem schreef: geen beloftes zonder bewijs en geen verzonnen getallen. */
