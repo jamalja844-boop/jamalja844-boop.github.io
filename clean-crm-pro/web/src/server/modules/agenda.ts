@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { RRule } from "rrule";
+import * as rruleLib from "rrule";
+// rrule levert afhankelijk van de omgeving een ESM- of CommonJS-versie; beide moeten werken (webserver en achtergrondserver).
+const RRule: typeof rruleLib.RRule = rruleLib.RRule ?? (rruleLib as any).default.RRule;
 import { db } from "../db";
 import { type Actor, bad, Ctx, HttpError, notFound, route } from "../http";
 import { activity, addDays, audit, dateOnly, nlTime, notify } from "../util";
