@@ -1190,27 +1190,101 @@ model AdAdvice {
   @@index([campaignId, status])
 }
 
+/// Een pagina of kanaal waar berichten op geplaatst worden. Rechtstreeks via Meta, of via Metricool.
+model SocialAccount {
+  id         String          @id @default(cuid())
+  via        String
+  network    String
+  externalId String
+  name       String
+  handle     String?
+  enabled    Boolean         @default(true)
+  present    Boolean         @default(true)
+  meta       Json            @default("{}")
+  syncedAt   DateTime?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  targets    SocialTarget[]
+  comments   SocialComment[]
+  @@unique([via, network, externalId])
+}
+
 model SocialPost {
-  id          String    @id @default(cuid())
-  text        String
-  hashtags    String[]  @default([])
-  channels    String[]  @default([])
-  assetIds    String[]  @default([])
-  videoId     String?
-  format      String    @default("BERICHT")
-  service     String?
-  scheduledAt DateTime?
-  status      String    @default("CONCEPT")
-  approvedAt  DateTime?
-  approvedBy  String?
-  publishedAt DateTime?
-  external    Json      @default("{}")
-  metrics     Json      @default("{}")
-  error       String?
-  createdBy   String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id           String         @id @default(cuid())
+  topic        String?
+  title        String?
+  text         String
+  hashtags     String[]       @default([])
+  link         String?
+  format       String         @default("BERICHT")
+  ratio        String         @default("4:5")
+  assetIds     String[]       @default([])
+  videoId      String?
+  video        VideoProject?  @relation(fields: [videoId], references: [id], onDelete: SetNull)
+  design       Json?
+  service      String?
+  place        String?
+  origin       String         @default("HANDMATIG")
+  scheduledAt  DateTime?
+  status       String         @default("CONCEPT")
+  approvedHash String?
+  approvedAt   DateTime?
+  approvedBy   String?
+  publishedAt  DateTime?
+  error        String?
+  createdBy    String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  targets      SocialTarget[]
   @@index([status, scheduledAt])
+}
+
+/// Eén bericht op één kanaal. Zonder postId is het een bericht dat buiten het CRM om is geplaatst en alleen voor de cijfers is opgehaald.
+model SocialTarget {
+  id          String          @id @default(cuid())
+  postId      String?
+  post        SocialPost?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  accountId   String
+  account     SocialAccount   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  status      String          @default("WACHT")
+  step        Json            @default("{}")
+  attempts    Int             @default(0)
+  nextAt      DateTime?
+  externalId  String?
+  url         String?
+  format      String?
+  text        String?
+  error       String?
+  publishedAt DateTime?
+  metrics     Json            @default("{}")
+  metricsAt   DateTime?
+  createdAt   DateTime        @default(now())
+  comments    SocialComment[]
+  @@unique([postId, accountId])
+  @@unique([accountId, externalId])
+  @@index([accountId, publishedAt])
+}
+
+model SocialComment {
+  id         String        @id @default(cuid())
+  accountId  String
+  account    SocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  targetId   String?
+  target     SocialTarget? @relation(fields: [targetId], references: [id], onDelete: SetNull)
+  externalId String
+  parentId   String?
+  author     String?
+  own        Boolean       @default(false)
+  text       String
+  url        String?
+  hidden     Boolean       @default(false)
+  status     String        @default("NIEUW")
+  at         DateTime
+  handledAt  DateTime?
+  handledBy  String?
+  createdAt  DateTime      @default(now())
+  @@unique([accountId, externalId])
+  @@index([status, at])
 }
 
 model VideoProject {
@@ -1238,4 +1312,5 @@ model VideoProject {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
   ads        Ad[]
+  social     SocialPost[]
 }

@@ -1,0 +1,15 @@
+import { createServer, type Server } from "node:http";
+/** Nagebootste Metricool-server volgens hun openbare swagger: controleert toegang, merk en verplichte velden. */
+export class MockMetricool {
+  srv!: Server; url = ""; posts: any[] = []; history: Record<string, any[]> = {}; inbox: any[] = []; replies: any[] = []; result: Record<string, { status: string; publicUrl?: string; detailedStatus?: string }> = {}; drop = false; n = 500; times: any[] = [];
+  brand = { id: 42, label: "Clean testmerk", facebook: "Clean testpagina", facebookPageId: "777", tiktok: "cleantest", youtube: "UC1", youtubeChannelName: "Clean test", gmb: "accounts/1/locations/2", gmbAccountName: "Clean Zeist" };
+  async start(port = 0) {
+    this.srv = createServer((q, r) => { const ch: Buffer[] = []; q.on("data", (d) => ch.push(d)); q.on("end", () => { const u = new URL(q.url!, "http://x"), p = u.pathname.replace(/^\/api/, ""), b = ch.length ? JSON.parse(Buffer.concat(ch).toString()) : null; const send = (s: number, j: any) => { r.writeHead(s, { "content-type": "application/json" }); r.end(JSON.stringify(j)); };
+      if (q.headers["x-mc-auth"] !== "geheime-code-123" || u.searchParams.get("userId") !== "9001") return send(401, { title: "Unauthorized" }); if (p === "/admin/simpleProfiles") return send(200, [this.brand]); if (u.searchParams.get("blogId") !== "42") return send(400, { detail: "blogId ontbreekt" }); if (p === "/actions/normalize/image/url") return send(200, `https://static.metricool.com/x/${encodeURIComponent(u.searchParams.get("url")!.split("/").pop()!)}`);
+      if (p === "/v2/scheduler/posts" && q.method === "POST") { for (const k of ["providers", "publicationDate", "text"]) if (b[k] == null) return send(400, { detail: `${k} is required` }); if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(b.publicationDate.dateTime)) return send(400, { detail: "dateTime" }); if (b.providers[0].network === "youtube" && !b.youtubeData?.title) return send(400, { detail: "title" }); const x = { id: ++this.n, ...b }; this.posts.push(x); if (this.drop) return r.destroy(); return send(200, { data: x }); }
+      const m = /^\/v2\/scheduler\/posts\/(\d+)$/.exec(p); if (m) { const x = this.posts.find((y) => y.id === Number(m[1])); if (!x) return send(404, {}); return send(200, { data: { ...x, providers: x.providers.map((v: any) => ({ ...v, id: `${v.network}-${x.id}`, status: "PUBLISHED", publicUrl: `https://voorbeeld.test/${v.network}/${x.id}`, ...this.result[v.network] })) } }); }
+      if (p.startsWith("/v2/scheduler/besttimes/")) return send(200, { data: this.times }); if (p.startsWith("/v2/analytics/")) return send(200, { data: this.history[p] ?? [] }); if (p === "/v2/inbox/post-comments") { if (q.method === "POST") { this.replies.push(b); return send(200, { data: "r1" }); } return send(200, { data: this.inbox.filter((x) => x.provider === u.searchParams.get("provider")) }); } send(404, { detail: p }); }); });
+    await new Promise<void>((f) => this.srv.listen(port, "127.0.0.1", f)); this.url = `http://127.0.0.1:${(this.srv.address() as any).port}`; return this;
+  }
+  stop() { return new Promise((f) => this.srv.close(f)); }
+}

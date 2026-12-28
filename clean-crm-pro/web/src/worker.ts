@@ -15,6 +15,9 @@ import { syncCalendars } from "@/server/modules/calendars";
 import { syncJortt, syncUren } from "@/server/modules/integrations";
 import { lateJob } from "@/server/modules/staff";
 import { adviceJob } from "@/server/ads/advice";
+import { socialJob } from "@/server/social/publish";
+import { insightJob, syncComments } from "@/server/social/insight";
+import { draftJob } from "@/server/modules/social";
 import { createBackup, pruneBackups } from "@/server/backup";
 import { retentionJob } from "@/server/retention";
 import { getSetting } from "@/server/settings";
@@ -29,6 +32,7 @@ const JOBS: Record<string, { repeat: { every: number } | { pattern: string; tz: 
   opvolging: { repeat: { pattern: "7 8-18 * * 1-5", tz }, run: () => processFollowUps() }, uren: { repeat: { pattern: "22 * * * *", tz }, run: () => syncUren() }, jortt: { repeat: { pattern: "41 6-22/2 * * *", tz }, run: () => syncJortt() },
   advertenties: { repeat: { pattern: "12 * * * *", tz }, run: async () => { const a = await getSetting("ads"); if (a.autoSync) await syncStats(); await guardBudgets(); } },
   advies: { repeat: { pattern: "40 6 * * *", tz }, run: async () => { await adviceJob(); } },
+  berichten: { repeat: { every: 60e3 }, run: () => socialJob() }, reacties: { repeat: { every: 900e3 }, run: () => syncComments() }, socialcijfers: { repeat: { pattern: "52 7,13,19 * * *", tz }, run: () => insightJob() }, socialconcepten: { repeat: { pattern: "10 7 * * 1", tz }, run: () => draftJob() },
   dagelijks: { repeat: { pattern: "15 6 * * *", tz }, run: async () => { await expireQuotes(); await contractJobs(); await overdueJob(); await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }); await db.passwordReset.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 7 * 864e5) } } }); await db.syncLog.deleteMany({ where: { at: { lt: new Date(Date.now() - 90 * 864e5) } } }); } },
   nacht: { repeat: { pattern: "30 2 * * *", tz }, run: async () => { const b = await getSetting("backup"); if (b.enabled) { try { const r = await createBackup(); await pruneBackups(b.keepDays); await audit(SYSTEM, "BACKUP", "settings", null, `Back-up gemaakt: ${r.name}`); } catch (e) { await notify(await managers(), { title: "De nachtelijke back-up is mislukt", body: (e as Error).message, link: "/instellingen?tab=backup" }); throw e; } } await retentionJob(); } },
 };

@@ -47,3 +47,10 @@ export function totp(secret: string, t = Date.now(), step = 0): string {
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 export const verifyTotp = (secret: string, code: string) => [-1, 0, 1].some((s) => totp(secret, Date.now(), s) === code.replace(/\s/g, ""));
+/** Ondertekende verwijzing voor openbare, tijdelijke links. De sleutel is afgeleid, zodat hij nergens anders voor te gebruiken is. */
+const mac = (purpose: string, s: string) => createHmac("sha256", createHmac("sha256", key()).update(`link:${purpose}`).digest()).update(s).digest("base64url");
+export const signToken = (purpose: string, data: unknown, seconds: number) => { const s = Buffer.from(JSON.stringify([data, Math.floor(Date.now() / 1000) + seconds])).toString("base64url"); return `${s}.${mac(purpose, s)}`; };
+export function readToken<T = unknown>(purpose: string, token: string): T | null {
+  const [s, m] = token.split("."); if (!s || !m) return null; const a = Buffer.from(m), b = Buffer.from(mac(purpose, s)); if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try { const [d, exp] = JSON.parse(Buffer.from(s, "base64url").toString()); return exp > Date.now() / 1000 ? (d as T) : null; } catch { return null; }
+}
