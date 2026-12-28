@@ -1,0 +1,5 @@
+/** Advertentieplatformen: wat kan de officiële koppeling en wat is daarvoor nodig? */
+export type ChannelInfo = { key: string; label: string; about: string; can: string[]; cannot: string[]; needs: string[]; docs: string };
+export const CHANNEL_INFO: ChannelInfo[] = [
+  { key: "META", label: "Facebook en Instagram", about: "Meta Marketing API", can: ["Campagnes met foto of video plaatsen in tijdlijn en verhalen", "Regio's op provincie, plaats, postcode en straal", "Budget aanpassen, pauzeren en hervatten", "Kosten, vertoningen, klikken en bereik ophalen", "Aanvragen terugmelden via de Conversions API"], cannot: ["Gemeentegrenzen: Meta kent alleen cirkels, plaatsen en provincies", "Resultaten voorspellen"], needs: ["Meta-bedrijfsaccount met een advertentieaccount en betaalmethode", "Facebook-pagina van uw bedrijf, voor Instagram gekoppeld aan een zakelijk account", "Eigen Meta-app met de Marketing API en de toegangscode van een systeemgebruiker, of aanmelden via Facebook"], docs: "https://developers.facebook.com/docs/marketing-apis" },
+];

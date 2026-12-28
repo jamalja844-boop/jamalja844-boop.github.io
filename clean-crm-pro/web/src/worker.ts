@@ -19,12 +19,14 @@ import { retentionJob } from "@/server/retention";
 import { getSetting } from "@/server/settings";
 import { audit, managers, notify, SYSTEM } from "@/server/util";
 import { seed } from "@/server/seed";
+import { guardBudgets, syncStats } from "@/server/ads/campaign";
 
 const tz = "Europe/Amsterdam";
 const JOBS: Record<string, { repeat: { every: number } | { pattern: string; tz: string }; run: () => Promise<unknown> }> = {
   heartbeat: { repeat: { every: 60e3 }, run: () => redis().set("worker:heartbeat", new Date().toISOString(), "EX", 600) },
   herinneringen: { repeat: { every: 60e3 }, run: () => reminderJob() }, mail: { repeat: { every: 120e3 }, run: () => syncAllMail() }, telaat: { repeat: { every: 300e3 }, run: () => lateJob() }, agenda: { repeat: { every: 600e3 }, run: () => syncCalendars() },
   opvolging: { repeat: { pattern: "7 8-18 * * 1-5", tz }, run: () => processFollowUps() }, uren: { repeat: { pattern: "22 * * * *", tz }, run: () => syncUren() }, jortt: { repeat: { pattern: "41 6-22/2 * * *", tz }, run: () => syncJortt() },
+  advertenties: { repeat: { pattern: "12 * * * *", tz }, run: async () => { const a = await getSetting("ads"); if (a.autoSync) await syncStats(); await guardBudgets(); } },
   dagelijks: { repeat: { pattern: "15 6 * * *", tz }, run: async () => { await expireQuotes(); await contractJobs(); await overdueJob(); await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }); await db.passwordReset.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 7 * 864e5) } } }); await db.syncLog.deleteMany({ where: { at: { lt: new Date(Date.now() - 90 * 864e5) } } }); } },
   nacht: { repeat: { pattern: "30 2 * * *", tz }, run: async () => { const b = await getSetting("backup"); if (b.enabled) { try { const r = await createBackup(); await pruneBackups(b.keepDays); await audit(SYSTEM, "BACKUP", "settings", null, `Back-up gemaakt: ${r.name}`); } catch (e) { await notify(await managers(), { title: "De nachtelijke back-up is mislukt", body: (e as Error).message, link: "/instellingen?tab=backup" }); throw e; } } await retentionJob(); } },
 };

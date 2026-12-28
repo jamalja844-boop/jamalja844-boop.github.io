@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attribute, sendMetaLead } from "../ads/tracking";
 import { db, type Tx } from "../db";
 import { bad, type Actor, Ctx, file, forbidden, notFound, route } from "../http";
 import { activity, addDays, audit, notify, managers, dateOnly } from "../util";
@@ -32,7 +33,7 @@ export type LeadInput = LeadPerson & { type?: string | null; city?: string | nul
 /** Maakt een lead aan, of hangt de aanvraag aan het bestaande dossier als de klant al bekend is. */
 export async function createLead(i: LeadInput, actor: Actor) {
   const dup = i.customerId || i.separate ? null : (await findDuplicates(i)).find((d) => d.score >= 60); const person = (i.contact ?? "").trim(), name = (i.name ?? "").trim() || person || i.email || i.phone; if (!name && !i.customerId) throw bad("Vul minimaal een naam, e-mailadres of telefoonnummer in");
-  const cfg = await getSetting("website"); const owner = i.ownerId ?? cfg.ownerId ?? null;
+  const cfg = await getSetting("website"); const owner = i.ownerId ?? cfg.ownerId ?? null; const from = await attribute(i.tracking);
   const r = await db.$transaction(async (tx) => {
     let customer: Customer; const existing = i.customerId ?? dup?.id;
     if (existing) { customer = await tx.customer.findUniqueOrThrow({ where: { id: existing } }); const fill: any = {}; for (const k of ["phone", "street", "postcode", "city", "email", "kvk"] as const) if (!customer[k] && i[k]) fill[k] = i[k]; if (customer.status === "VERLOREN") fill.status = "LEAD"; if (Object.keys(fill).length) customer = await tx.customer.update({ where: { id: existing }, data: fill }); }
@@ -40,14 +41,15 @@ export async function createLead(i: LeadInput, actor: Actor) {
     let contact = person || i.email ? await tx.contact.findFirst({ where: { customerId: customer.id, OR: [...(i.email ? [{ email: i.email.toLowerCase() }] : []), ...(person ? [{ name: { equals: person, mode: "insensitive" as const } }] : [])] } }) : null;
     if (!contact && person) contact = await tx.contact.create({ data: { customerId: customer.id, name: person, email: i.email?.toLowerCase(), phone: i.phone, isPrimary: !(await tx.contact.count({ where: { customerId: customer.id } })) } });
     const stage = stageOf(i.stage ?? "NIEUW"); const top = await tx.deal.findFirst({ where: { stage: stage.key }, orderBy: { position: "asc" } });
-    const deal = await tx.deal.create({ data: { title: i.title || [i.service ?? "Schoonmaak", i.city].filter(Boolean).join(" in "), customerId: customer.id, contactId: contact?.id, stage: stage.key, probability: stage.probability, position: (top?.position ?? 0) - 1, value: i.value ?? 0, monthlyValue: i.monthlyValue ?? 0, service: i.service, source: i.source, ownerId: owner ?? customer.ownerId, request: i.request ?? {}, tracking: i.tracking ?? {}, notes: i.message, nextAction: i.nextAction ?? (stage.key === "NIEUW" ? "Contact opnemen" : null), nextActionAt: i.nextActionAt ?? (stage.key === "NIEUW" ? addDays(new Date(), 1) : null) } });
+    const deal = await tx.deal.create({ data: { title: i.title || [i.service ?? "Schoonmaak", i.city].filter(Boolean).join(" in "), customerId: customer.id, contactId: contact?.id, stage: stage.key, probability: stage.probability, position: (top?.position ?? 0) - 1, value: i.value ?? 0, monthlyValue: i.monthlyValue ?? 0, service: i.service, source: i.source, ownerId: owner ?? customer.ownerId, request: i.request ?? {}, tracking: i.tracking ?? {}, ...from, notes: i.message, nextAction: i.nextAction ?? (stage.key === "NIEUW" ? "Contact opnemen" : null), nextActionAt: i.nextActionAt ?? (stage.key === "NIEUW" ? addDays(new Date(), 1) : null) } });
     await tx.stageHistory.create({ data: { dealId: deal.id, to: stage.key, userId: actor.id } });
     await activity(tx, actor, { type: "FASE", title: `Nieuwe aanvraag${i.source ? ` via ${i.source}` : ""}: ${deal.title}`, body: i.message, customerId: customer.id, dealId: deal.id }); return { customer, deal, contact };
   });
   if (!dup && !i.customerId) await emit("customer.created", { customerId: r.customer.id }, r.customer.id);
   await emit("lead.created", { customerId: r.customer.id, dealId: r.deal.id }, r.deal.id);
   if ((await getSetting("mail")).notifyNewLead) await notify([...(await managers()), r.deal.ownerId].filter((x) => x !== actor.id), { title: `Nieuwe aanvraag: ${r.customer.name}`, body: r.deal.title, link: `/klanten/${r.customer.id}`, type: "LEAD" });
-  await publish(["deals", "customers", "dashboard"]); return { ...r, existing: !!dup, duplicateOf: dup ?? null };
+  if (i.tracking?.consent === true) void sendMetaLead(r.deal.id).catch((e) => db.syncLog.create({ data: { integration: "ads-meta", ok: false, message: `Aanvraag terugmelden: ${(e as Error).message}`.slice(0, 480) } }));
+  await publish(["deals", "customers", "dashboard", "ads"]); return { ...r, existing: !!dup, duplicateOf: dup ?? null };
 }
 /** Verplaatst een kans en voert de bijbehorende gevolgen uit. */
 export async function moveDeal(id: string, to: string, actor: Actor, o: { position?: number; reason?: string; tx?: Tx; silent?: boolean } = {}) {

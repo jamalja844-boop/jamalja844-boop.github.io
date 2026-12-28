@@ -25,7 +25,7 @@ export async function graph<T = any>(method: "GET" | "POST" | "DELETE", path: st
   const u = `${HOST()}/${META_VERSION}/${path.replace(/^\//, "")}`; const go = () => fetch(method === "GET" ? `${u}?${p}` : u, { method, signal: AbortSignal.timeout(60000), headers: { authorization: `Bearer ${token}`, ...(o.idem && { "x-client-idempotent-key": o.idem }), ...(method !== "GET" && { "content-type": "application/x-www-form-urlencoded" }) }, ...(method !== "GET" && { body: p }) });
   for (let i = 0; ; i++) { let r: Response; try { r = await go(); } catch (e) { if ((method === "GET" || o.idem) && i < 2) { await new Promise((f) => setTimeout(f, 600 * (i + 1))); continue; } throw new ChannelError((e as Error).name === "TimeoutError" ? "Meta reageerde niet op tijd" : "Meta is niet bereikbaar", undefined, true); } const j = (await r.json().catch(() => ({}))) as any; if (r.ok && !j.error) return j; if (r.status >= 500 && (method === "GET" || o.idem) && i < 2) { await new Promise((f) => setTimeout(f, 600 * (i + 1))); continue; } throw nlError(j.error, r.status); }
 }
-async function all<T = any>(path: string, params: Record<string, unknown>, max = 2000): Promise<T[]> { const out: T[] = []; let after: string | undefined; do { const j = await graph(  "GET", path, { limit: 200, ...params, after }); out.push(...(j.data ?? [])); after = j.paging?.next ? j.paging?.cursors?.after : undefined; } while (after && out.length < max); return out; }
+async function all<T = any>(path: string, params: Record<string, unknown>, max = 2000): Promise<T[]> { const out: T[] = []; let after: string | undefined; do { const j = await graph("GET", path, { limit: 200, ...params, after }); out.push(...(j.data ?? [])); after = j.paging?.next ? j.paging?.cursors?.after : undefined; } while (after && out.length < max); return out; }
 const act = (id: string) => (id.startsWith("act_") ? id : `act_${id}`);
 
 /** Keuzelijsten: alleen accounts en pagina's waar het gekoppelde account zelf toegang toe heeft. */
@@ -77,7 +77,7 @@ export const meta: Channel = {
       ids.push(await once({ ...P, adId: ad.id, level: "ADVERTENTIE" }, async () => (await send(`${a}/ads`, { name: `${ad.number}. ${ad.headline}`, adset_id: set, creative: { creative_id: creative }, status: "PAUSED" }, ad.id)).id));
     }
     // Pas als alles klaarstaat gaat de campagne aan; bij een fout onderweg blijft alles gepauzeerd en kost het niets.
-    for (const id of ids) await graph("POST", id, { status: "ACTIVE" }); await graph("POST", set, { status: "ACTIVE" }); await graph("POST", camp, { status: "ACTIVE" });
+    const off = new Set((await db.adPlacement.findMany({ where: { ...P, level: "ADVERTENTIE", status: "UIT" } })).map((x) => x.externalId)); for (const id of ids) if (!off.has(id)) await graph("POST", id, { status: "ACTIVE" }); await graph("POST", set, { status: "ACTIVE" }); await graph("POST", camp, { status: "ACTIVE" });
   },
   async pause(c) { const id = await external(c.id, "META", "CAMPAGNE"); if (id) await graph("POST", id, { status: "PAUSED" }); },
   async resume(c) { const id = await external(c.id, "META", "CAMPAGNE"); if (id) await graph("POST", id, { status: "ACTIVE" }); },

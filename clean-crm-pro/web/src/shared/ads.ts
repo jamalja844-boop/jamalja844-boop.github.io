@@ -31,6 +31,13 @@ export const AD_OPTIONS = {
   pageStatus: [o("CONCEPT", "Te controleren", "amber"), o("GOEDGEKEURD", "Goedgekeurd", "blue"), o("GEPUBLICEERD", "Online", "green"), o("OFFLINE", "Offline gehaald", "grey")],
 } as const;
 
+/** Waar kan worden geadverteerd; `channel` is de koppeling die dit platform bedient. */
+export const AD_PLATFORMS = [
+  { key: "FACEBOOK", label: "Facebook", channel: "META" }, { key: "INSTAGRAM", label: "Instagram", channel: "META" }, { key: "GOOGLE", label: "Google Zoeken", channel: "GOOGLE" }, { key: "YOUTUBE", label: "YouTube", channel: "GOOGLE" },
+  { key: "TIKTOK", label: "TikTok", channel: "TIKTOK" }, { key: "LINKEDIN", label: "LinkedIn", channel: "LINKEDIN" }, { key: "MICROSOFT", label: "Microsoft Advertising", channel: "MICROSOFT" },
+] as const;
+export const platformLabel = (k: string) => AD_PLATFORMS.find((p) => p.key === k)?.label ?? k;
+
 /** Omrekenen naar een bedrag per dag. Een maand telt gemiddeld 30,4 dagen, zoals de platformen dat ook doen. */
 export const perDay = (amount: number, period: string) => Math.round((amount / (period === "WEEK" ? 7 : period === "MAAND" ? 30.4 : 1)) * 100) / 100;
 
