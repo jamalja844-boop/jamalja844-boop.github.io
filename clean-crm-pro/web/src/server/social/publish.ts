@@ -15,11 +15,11 @@ import { metricoolSocial } from "./metricool";
 import type { Adapter } from "./types";
 
 export const adapter = (a: Pick<SocialAccount, "via">): Adapter => (a.via === "META" ? metaSocial : metricoolSocial);
-export type FullPost = SocialPost & { targets: (SocialTarget & { account: SocialAccount })[] };
-const INC = { targets: { include: { account: true }, orderBy: { createdAt: "asc" as const } } };
+export type FullPost = SocialPost & { video?: { path: string | null } | null; targets: (SocialTarget & { account: SocialAccount })[] };
+const INC = { video: { select: { path: true } }, targets: { include: { account: true }, orderBy: { createdAt: "asc" as const } } };
 export async function loadPost(id: string): Promise<FullPost> { const p = await db.socialPost.findUnique({ where: { id }, include: INC }); if (!p) throw notFound("Dit bericht bestaat niet meer"); return p; }
 /** Vingerafdruk van alles wat zichtbaar wordt. Na goedkeuring mag daar niets meer aan veranderen. Het tijdstip valt er bewust buiten. */
-export const postHash = (p: FullPost) => createHash("sha256").update(JSON.stringify([p.text, p.hashtags, p.link, p.title, p.format, p.ratio, p.assetIds, p.videoId, p.design, p.targets.map((t) => t.accountId).sort()])).digest("hex");
+export const postHash = (p: FullPost) => createHash("sha256").update(JSON.stringify([p.text, p.hashtags, p.link, p.title, p.format, p.ratio, p.assetIds, p.videoId, p.design, p.targets.map((t) => t.accountId).sort(), ...(p.video ? [p.video.path] : [])])).digest("hex");
 /** Volledige controle: regels van de netwerken, gebruiksrechten, beloftes en bereikbaarheid van de beelden. */
 export async function checkPost(p: FullPost): Promise<Issue[]> {
   const m = await mediaOf(p); const out = postIssues(p, p.targets.map((t) => t.account.network), m.info); const no = (text: string) => out.push({ level: "fout", text });

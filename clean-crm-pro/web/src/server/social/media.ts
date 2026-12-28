@@ -11,12 +11,14 @@ import { loadFile } from "../files";
 import { bad } from "../http";
 import { appUrl } from "../util";
 
+/** Of er een AI-stem, AI-presentator of AI-beeld in de video zit. De netwerken vragen om dat te melden. */
+const videoAI = async (id: string) => { const { loadVideo, state } = await import("../video/project"); return (await state(await loadVideo(id))).ai.length > 0; };
 type Look = Pick<SocialPost, "format" | "ratio" | "assetIds" | "videoId" | "design">;
 /** Foto's en video van een bericht, in de gekozen volgorde. Een beeld met tekst telt als eerste foto. */
 export async function mediaOf(p: Look) {
   const rows = p.assetIds.length ? await db.adAsset.findMany({ where: { id: { in: p.assetIds } } }) : []; const assets = p.assetIds.map((id) => rows.find((r) => r.id === id)).filter((x): x is (typeof rows)[number] => !!x); const v = p.videoId ? await db.videoProject.findUnique({ where: { id: p.videoId } }) : null; const clip = assets.find((a) => a.kind === "VIDEO") ?? null, photos = assets.filter((a) => a.kind === "IMAGE");
   const info: Media = v ? { kind: "VIDEO", count: 1, seconds: v.duration ? Number(v.duration) : v.seconds } : clip ? { kind: "VIDEO", count: 1, seconds: clip.seconds ? Number(clip.seconds) : null, width: clip.width, height: clip.height } : photos.length || p.design ? { kind: "FOTO", count: Math.max(1, photos.length) } : { kind: "GEEN", count: 0 };
-  const rights = assets.filter((a) => a.rights === "ONBEVESTIGD"); return { info, video: v, clip, photos, rights, ai: assets.some((a) => a.rights === "AI"), missing: p.assetIds.length - assets.length };
+  const rights = assets.filter((a) => a.rights === "ONBEVESTIGD"); return { info, video: v, clip, photos, rights, ai: assets.some((a) => a.rights === "AI") || !!v && (await videoAI(v.id)), missing: p.assetIds.length - assets.length };
 }
 /** Het beeld precies zoals het geplaatst wordt: JPEG, op maat van het netwerk. */
 export async function postImage(p: Look, n = 0): Promise<Buffer> {
