@@ -5,7 +5,7 @@ export const COMPANY = {
 };
 export type Option = { value: string; label: string; tone?: Tone };
 export type Tone = "blue" | "green" | "amber" | "red" | "grey" | "teal" | "violet";
-const o = (value: string, label: string, tone?: Tone): Option => ({ value, label, tone });
+export const o = (value: string, label: string, tone?: Tone): Option => ({ value, label, tone });
 
 export type Stage = { key: string; label: string; probability: number; tone: Tone; kind: "open" | "won" | "lost" | "later" };
 export const STAGES: Stage[] = [

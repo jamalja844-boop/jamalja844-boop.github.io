@@ -261,6 +261,10 @@ model Deal {
   lostReason      String?
   request         Json      @default("{}")
   tracking        Json      @default("{}")
+  adCampaignId    String?
+  adCampaign      AdCampaign? @relation(fields: [adCampaignId], references: [id], onDelete: SetNull)
+  adId            String?
+  ad              Ad?       @relation(fields: [adId], references: [id], onDelete: SetNull)
   notes           String?
   stageChangedAt  DateTime  @default(now())
   closedAt        DateTime?
@@ -272,6 +276,7 @@ model Deal {
   tasks           Task[]
   events          Event[]
   emails          Email[]
+  @@index([adCampaignId])
   @@index([stage, position])
   @@index([customerId])
 }
@@ -974,4 +979,262 @@ model PortalMessage {
   readAt     DateTime?
   createdAt  DateTime  @default(now())
   @@index([customerId, createdAt])
+}
+
+// ───────── CLEAN ADS PRO ─────────
+/// Bedrijfsprofiel uit de website: elk gegeven heeft een bron en is door de gebruiker aan te passen.
+model AdBrand {
+  id          String    @id @default(cuid())
+  url         String    @unique
+  status      String    @default("BEZIG")
+  error       String?
+  profile     Json      @default("{}")
+  pages       Json      @default("[]")
+  scannedAt   DateTime?
+  confirmedAt DateTime?
+  confirmedBy String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+/// Beeld, video en geluid. Alleen materiaal met bevestigde gebruiksrechten mag in een advertentie.
+model AdAsset {
+  id        String    @id @default(cuid())
+  kind      String    @default("IMAGE")
+  name      String
+  mime      String
+  path      String
+  size      Int
+  width     Int?
+  height    Int?
+  seconds   Decimal?  @db.Decimal(8, 2)
+  source    String    @default("UPLOAD")
+  sourceUrl String?
+  alt       String?
+  tags      String[]  @default([])
+  rights    String    @default("ONBEVESTIGD")
+  license   String?
+  rightsBy  String?
+  rightsAt  DateTime?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  ads       Ad[]
+  @@index([kind, rights])
+  @@index([sourceUrl])
+}
+
+model AdCampaign {
+  id            String    @id @default(cuid())
+  name          String
+  service       String
+  goal          String    @default("AANVRAGEN")
+  status        String    @default("CONCEPT")
+  platforms     String[]  @default([])
+  audience      Json      @default("{}")
+  regions       Json      @default("[]")
+  budgetPeriod  String    @default("DAG")
+  budget        Decimal   @default(0) @db.Decimal(10, 2)
+  split         Json      @default("{}")
+  maxTotal      Decimal?  @db.Decimal(10, 2)
+  maxCpl        Decimal?  @db.Decimal(10, 2)
+  startAt       DateTime? @db.Date
+  endAt         DateTime? @db.Date
+  landingUrl    String?
+  landingPageId String?
+  landingPage   LandingPage? @relation(fields: [landingPageId], references: [id], onDelete: SetNull)
+  auto          Json      @default("{}")
+  approval      Json?
+  approvedAt    DateTime?
+  approvedBy    String?
+  publishedAt   DateTime?
+  endedAt       DateTime?
+  pausedReason  String?
+  lastError     String?
+  createdBy     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  ads           Ad[]
+  placements    AdPlacement[]
+  stats         AdStat[]
+  events        AdEvent[]
+  advice        AdAdvice[]
+  deals         Deal[]
+  @@index([status])
+}
+
+model Ad {
+  id          String    @id @default(cuid())
+  campaignId  String
+  campaign    AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  number      Int
+  angle       String?
+  region      String?
+  headline    String
+  text        String
+  description String?
+  cta         String    @default("OFFERTE")
+  assetId     String?
+  asset       AdAsset?  @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  videoId     String?
+  video       VideoProject? @relation(fields: [videoId], references: [id], onDelete: SetNull)
+  design      Json      @default("{}")
+  origin      String    @default("SJABLOON")
+  status      String    @default("CONCEPT")
+  feedback    String?
+  approvedAt  DateTime?
+  approvedBy  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  placements  AdPlacement[]
+  stats       AdStat[]
+  deals       Deal[]
+  @@unique([campaignId, number])
+}
+
+/// Wat er op een platform staat. De sleutel voorkomt dat een herhaling dubbele campagnes maakt.
+model AdPlacement {
+  id         String    @id @default(cuid())
+  campaignId String
+  campaign   AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  adId       String?
+  ad         Ad?       @relation(fields: [adId], references: [id], onDelete: Cascade)
+  platform   String
+  level      String
+  externalId String?
+  key        String    @unique
+  status     String    @default("BEZIG")
+  error      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  @@index([campaignId, platform])
+}
+
+/// Gemeten cijfers, rechtstreeks van het advertentieplatform. Er staan nooit geschatte waarden in.
+model AdStat {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  adId        String?
+  ad          Ad?      @relation(fields: [adId], references: [id], onDelete: SetNull)
+  platform    String
+  key         String   @unique
+  date        DateTime @db.Date
+  impressions Int      @default(0)
+  reach       Int?
+  clicks      Int      @default(0)
+  linkClicks  Int?
+  spend       Decimal  @default(0) @db.Decimal(12, 4)
+  leads       Int?
+  videoViews  Int?
+  syncedAt    DateTime @default(now())
+  @@index([campaignId, date])
+  @@index([date])
+}
+
+/// Metingen op website en landingspagina, alleen met toestemming van de bezoeker.
+model AdEvent {
+  id         String   @id @default(cuid())
+  type       String
+  at         DateTime @default(now())
+  page       String?
+  visitor    String?
+  source     String?
+  utm        Json     @default("{}")
+  campaignId String?
+  campaign   AdCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  adId       String?
+  landingId  String?
+  dealId     String?
+  sent       Json     @default("{}")
+  @@index([type, at])
+  @@index([campaignId, at])
+}
+
+model LandingPage {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  service     String
+  place       String?
+  content     Json      @default("{}")
+  seo         Json      @default("{}")
+  status      String    @default("CONCEPT")
+  approvedAt  DateTime?
+  approvedBy  String?
+  publishedAt DateTime?
+  wpId        Int?
+  wpUrl       String?
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  campaigns   AdCampaign[]
+  @@index([status])
+}
+
+model AdAdvice {
+  id         String    @id @default(cuid())
+  campaignId String
+  campaign   AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  adId       String?
+  kind       String
+  title      String
+  detail     String
+  basis      Json      @default("{}")
+  action     Json      @default("{}")
+  key        String    @unique
+  status     String    @default("OPEN")
+  handledAt  DateTime?
+  handledBy  String?
+  createdAt  DateTime  @default(now())
+  @@index([campaignId, status])
+}
+
+model SocialPost {
+  id          String    @id @default(cuid())
+  text        String
+  hashtags    String[]  @default([])
+  channels    String[]  @default([])
+  assetIds    String[]  @default([])
+  videoId     String?
+  format      String    @default("BERICHT")
+  service     String?
+  scheduledAt DateTime?
+  status      String    @default("CONCEPT")
+  approvedAt  DateTime?
+  approvedBy  String?
+  publishedAt DateTime?
+  external    Json      @default("{}")
+  metrics     Json      @default("{}")
+  error       String?
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  @@index([status, scheduledAt])
+}
+
+model VideoProject {
+  id         String    @id @default(cuid())
+  name       String
+  service    String?
+  format     String    @default("9:16")
+  seconds    Int       @default(15)
+  scenes     Json      @default("[]")
+  voice      Json      @default("{}")
+  captions   Json      @default("{}")
+  musicId    String?
+  provider   String    @default("STUDIO")
+  status     String    @default("CONCEPT")
+  progress   Int       @default(0)
+  error      String?
+  jobId      String?
+  path       String?
+  posterPath String?
+  size       Int?
+  duration   Decimal?  @db.Decimal(8, 2)
+  approvedAt DateTime?
+  approvedBy String?
+  createdBy  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  ads        Ad[]
 }

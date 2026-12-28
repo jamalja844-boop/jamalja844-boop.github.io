@@ -23,6 +23,8 @@ export const DEFAULTS = {
   numbering: { quote: "OFF-{jaar}-", contract: "OVK-{jaar}-", invoice: "{jaar}", credit: "C{jaar}" },
   attendance: { lateMinutes: 15 },
   website: { ownerId: null as string | null },
+  adsMeta: { enabled: false, appId: "", adAccountId: "", pageId: "", pageName: "", instagramId: "", instagramName: "", pixelId: "" },
+  ads: { warnAt: 80, autoSync: true, maxPerDay: null as number | null, maxPerMonth: null as number | null },
 };
 export type SettingKey = keyof typeof DEFAULTS;
 export async function getSetting<K extends SettingKey>(key: K): Promise<(typeof DEFAULTS)[K]> {
