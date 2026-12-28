@@ -1,0 +1,8 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Send } from "lucide-react";
+import { post } from "@/lib/api";
+import { useAct, useApi } from "@/lib/session";
+import { dt } from "@/lib/format";
+import { Area, Btn, Card, clsx, Load, PageHead } from "@/components/ui";
+export default function P() { const q = useApi<any[]>("/portal/messages"), [t, st] = useState(""), end = useRef<HTMLDivElement>(null); useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [q.data?.length]); const go = useAct(() => post("/portal/messages", { body: t }), { done: () => st("") }); return <div className="mx-auto max-w-3xl"><PageHead title="Berichten" sub="Stel hier uw vraag. Wij reageren op werkdagen." /><Card><Load q={q}>{(l) => <div className="max-h-[55vh] space-y-3 overflow-y-auto scroll-thin">{l.length ? l.map((m) => <div key={m.id} className={clsx("w-fit max-w-[85%] rounded-2xl px-4 py-2.5", m.direction === "IN" ? "ml-auto rounded-br-md bg-action text-action-ink" : "rounded-bl-md bg-grey-soft")}><p className="whitespace-pre-line">{m.body}</p><p className={clsx("mt-1 text-[12.5px]", m.direction === "IN" ? "opacity-80" : "text-ink-2")}>{m.author}, {dt(m.createdAt)}</p></div>) : <p className="py-6 text-center text-ink-2">Nog geen berichten.</p>}<div ref={end} /></div>}</Load><form onSubmit={(e) => { e.preventDefault(); if (t.trim()) go.mutate(); }} className="mt-4 flex items-end gap-2 border-t border-line pt-4"><Area rows={2} aria-label="Bericht" placeholder="Uw bericht" value={t} onChange={(e) => st(e.target.value)} /><Btn v="primary" type="submit" icon={Send} busy={go.isPending} disabled={!t.trim()}>Versturen</Btn></form></Card></div>; }

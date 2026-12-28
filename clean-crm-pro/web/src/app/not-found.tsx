@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NF() { return <main className="grid min-h-dvh place-items-center p-6 text-center"><div><h1 className="text-[30px]">Deze pagina bestaat niet</h1><p className="mt-2 text-ink-2">Controleer het adres of ga terug naar het begin.</p><Link href="/" className="mt-6 inline-flex h-11 items-center rounded-xl bg-action px-5 font-medium text-action-ink">Naar het begin</Link></div></main>; }

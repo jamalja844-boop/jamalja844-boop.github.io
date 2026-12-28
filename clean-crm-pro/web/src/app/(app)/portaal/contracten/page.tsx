@@ -1,0 +1,8 @@
+"use client";
+import { useQueryClient } from "@tanstack/react-query";
+import { FileSignature } from "lucide-react";
+import { useApi } from "@/lib/session";
+import { day, euro } from "@/lib/format";
+import { Deal } from "@/components/offer";
+import { Card, Empty, Load, PageHead, Status, useParam } from "@/components/ui";
+export default function P() { const q = useApi<any[]>("/portal/contracts"), [id, sid] = useParam("id"), qc = useQueryClient(); return <Load q={q}>{(l) => { const o = l.find((x) => x.id === id); return o ? <div className="mx-auto max-w-4xl"><PageHead title={`Overeenkomst ${o.number}`} back={{ href: "/portaal/contracten", label: "Alle overeenkomsten" }} /><Deal k={o} base={`/portal/contracts/${o.id}`} set={(r) => qc.setQueryData(["/portal/contracts", {}], (x: any[]) => x.map((y) => y.id === o.id ? { ...r, id: o.id } : y))} /></div> : <><PageHead title="Uw overeenkomsten" />{l.length ? <Card pad={false}><ul className="divide-y divide-line">{l.map((x) => <li key={x.id}><button type="button" onClick={() => sid(x.id)} className="flex w-full flex-wrap items-center gap-x-5 gap-y-1 px-5 py-4 text-left hover:bg-sunken"><span className="min-w-0 flex-1 basis-56"><span className="block font-medium">{x.title}</span><span className="text-ink-2">{x.number}{x.startDate && `, vanaf ${day(x.startDate)}`}</span></span><span className="num">{euro(x.oneOff ? x.yearAmount : x.monthlyAmount)}{!x.oneOff && " per maand"}</span><Status k="contractStatus" v={x.status} /></button></li>)}</ul></Card> : <Card><Empty icon={FileSignature} title="U heeft nog geen overeenkomsten" /></Card>}</>; }}</Load>; }

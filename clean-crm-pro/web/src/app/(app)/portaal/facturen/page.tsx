@@ -1,0 +1,6 @@
+"use client";
+import { Download, Receipt } from "lucide-react";
+import { useApi } from "@/lib/session";
+import { day, euro } from "@/lib/format";
+import { Badge, Card, Empty, LinkBtn, Load, PageHead, Status } from "@/components/ui";
+export default function P() { const q = useApi<any[]>("/portal/invoices"); return <><PageHead title="Uw facturen" /><Load q={q}>{(l) => l.length ? <Card pad={false}><ul className="divide-y divide-line">{l.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3.5"><span className="min-w-0 flex-1 basis-52"><span className="block font-medium">{x.kind === "CREDIT" ? "Creditfactuur" : "Factuur"} {x.number}</span><span className="text-ink-2">{day(x.date)}, vervalt {day(x.dueDate)}</span></span><span className="text-right num"><span className="block">{euro(x.total)}</span>{x.openAmount > 0 && x.openAmount !== x.total && <span className="text-[14px] text-ink-2">nog {euro(x.openAmount)}</span>}</span>{x.overdue ? <Badge tone="red">Over de vervaldatum</Badge> : <Status k="invoiceStatus" v={x.status} />}<LinkBtn icon={Download} href={`/api/v1/portal/invoices/${x.id}/pdf`} aria-label={`Factuur ${x.number} downloaden`} /></li>)}</ul></Card> : <Card><Empty icon={Receipt} title="U heeft nog geen facturen" /></Card>}</Load></>; }
