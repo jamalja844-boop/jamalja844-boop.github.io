@@ -25,7 +25,7 @@ export const DEFAULTS = {
   website: { ownerId: null as string | null },
   wordpress: { url: "", user: "" },
   adsMeta: { enabled: false, appId: "", adAccountId: "", pageId: "", pageName: "", instagramId: "", instagramName: "", pixelId: "" },
-  ads: { warnAt: 80, autoSync: true, maxPerDay: null as number | null, maxPerMonth: null as number | null },
+  ads: { warnAt: 80, autoSync: true, maxPerDay: null as number | null, maxPerMonth: null as number | null, autoPause: false, autoDrafts: false },
 };
 export type SettingKey = keyof typeof DEFAULTS;
 export async function getSetting<K extends SettingKey>(key: K): Promise<(typeof DEFAULTS)[K]> {

@@ -1173,8 +1173,8 @@ model LandingPage {
 
 model AdAdvice {
   id         String    @id @default(cuid())
-  campaignId String
-  campaign   AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaignId String?
+  campaign   AdCampaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   adId       String?
   kind       String
   title      String
@@ -1186,6 +1186,7 @@ model AdAdvice {
   handledAt  DateTime?
   handledBy  String?
   createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
   @@index([campaignId, status])
 }
 
