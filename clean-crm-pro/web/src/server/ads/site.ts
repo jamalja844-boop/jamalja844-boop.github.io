@@ -14,11 +14,11 @@ export type SiteImage = { url: string; alt: string; page: string; w?: number; h?
 export type Profile = {
   name?: string; tagline?: string; description?: string; phone?: string; mobile?: string; whatsapp?: string; email?: string; street?: string; postcode?: string; city?: string; kvk?: string; hours?: string;
   colors?: { hex: string; count: number }[]; primary?: string; accent?: string; fonts?: string[]; logo?: string;
-  services?: { key: string | null; label: string; url: string; description: string }[]; provinces?: string[]; places?: string[]; audiences?: string[]; benefits?: Benefit[];
+  services?: { key: string | null; label: string; url: string; description: string }[]; provinces?: string[]; places?: string[]; audiences?: string[]; benefits?: Benefit[]; reviews?: { name: string; text: string; source: string; url?: string | null; date?: string | null; confirmedBy?: string; confirmedAt?: string }[];
   forms?: { url: string; fields: string[] }[]; keywords?: { term: string; count: number }[]; tracking?: { name: string; id: string }[]; socials?: string[]; images?: SiteImage[]; from?: Record<string, Src>;
 };
 export type Page = { url: string; title: string; description: string; h1: string; kind: string; words: number };
-export const EDITABLE = ["name", "tagline", "description", "phone", "mobile", "whatsapp", "email", "street", "postcode", "city", "kvk", "hours", "primary", "accent", "fonts", "logo", "services", "provinces", "places", "audiences", "benefits", "keywords"] as const;
+export const EDITABLE = ["name", "tagline", "description", "phone", "mobile", "whatsapp", "email", "street", "postcode", "city", "kvk", "hours", "primary", "accent", "fonts", "logo", "services", "provinces", "places", "audiences", "benefits", "keywords", "reviews"] as const;
 
 const clean = (s?: string | null) => (s ?? "").replace(/\s+/g, " ").trim();
 const kindOf = (u: string) => (/\/(diensten?|services?)\/.+|\/(zakelijke?|particulieren)\/?$/.test(u) ? "DIENST" : /\/(schoonmaakbedrijf|glazenwasser|schoonmaak)-[a-z-]+\/?$/.test(u) && !/offerte|kosten|berekenen|meerdere/.test(u) ? "PLAATS" : /offerte|kosten-berekenen/.test(u) ? "OFFERTE" : /contact|afspraak/.test(u) ? "CONTACT" : /over-ons|referenties|werkgebied/.test(u) ? "BEDRIJF" : /voorwaarden|privacy|cookie/.test(u) ? "JURIDISCH" : /werken-bij|vacature|sollicit/.test(u) ? "WERKEN" : /product|shop|order|booking|category|cart/.test(u) ? "OVERIG" : new URL(u).pathname === "/" ? "HOME" : "PAGINA");
