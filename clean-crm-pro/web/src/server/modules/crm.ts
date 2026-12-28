@@ -28,10 +28,10 @@ export async function findDuplicates(p: LeadPerson, exclude?: string) {
   }
   return out.sort((a, b) => b.score - a.score).slice(0, 8);
 }
-export type LeadInput = LeadPerson & { type?: string | null; city?: string | null; region?: string | null; service?: string | null; source?: string | null; title?: string | null; message?: string | null; request?: Record<string, any>; tracking?: Record<string, any>; frequency?: string | null; work?: string | null; ownerId?: string | null; value?: number; monthlyValue?: number; stage?: string; customerId?: string | null; nextAction?: string | null; nextActionAt?: Date | null };
+export type LeadInput = LeadPerson & { type?: string | null; city?: string | null; region?: string | null; service?: string | null; source?: string | null; title?: string | null; message?: string | null; request?: Record<string, any>; tracking?: Record<string, any>; frequency?: string | null; work?: string | null; ownerId?: string | null; value?: number; monthlyValue?: number; stage?: string; customerId?: string | null; nextAction?: string | null; nextActionAt?: Date | null; separate?: boolean };
 /** Maakt een lead aan, of hangt de aanvraag aan het bestaande dossier als de klant al bekend is. */
 export async function createLead(i: LeadInput, actor: Actor) {
-  const dup = i.customerId ? null : (await findDuplicates(i)).find((d) => d.score >= 60); const person = (i.contact ?? "").trim(), name = (i.name ?? "").trim() || person || i.email || i.phone; if (!name && !i.customerId) throw bad("Vul minimaal een naam, e-mailadres of telefoonnummer in");
+  const dup = i.customerId || i.separate ? null : (await findDuplicates(i)).find((d) => d.score >= 60); const person = (i.contact ?? "").trim(), name = (i.name ?? "").trim() || person || i.email || i.phone; if (!name && !i.customerId) throw bad("Vul minimaal een naam, e-mailadres of telefoonnummer in");
   const cfg = await getSetting("website"); const owner = i.ownerId ?? cfg.ownerId ?? null;
   const r = await db.$transaction(async (tx) => {
     let customer: Customer; const existing = i.customerId ?? dup?.id;
@@ -47,7 +47,7 @@ export async function createLead(i: LeadInput, actor: Actor) {
   if (!dup && !i.customerId) await emit("customer.created", { customerId: r.customer.id }, r.customer.id);
   await emit("lead.created", { customerId: r.customer.id, dealId: r.deal.id }, r.deal.id);
   if ((await getSetting("mail")).notifyNewLead) await notify([...(await managers()), r.deal.ownerId].filter((x) => x !== actor.id), { title: `Nieuwe aanvraag: ${r.customer.name}`, body: r.deal.title, link: `/klanten/${r.customer.id}`, type: "LEAD" });
-  await publish(["deals", "customers", "dashboard"]); return { ...r, duplicateOf: dup ?? null };
+  await publish(["deals", "customers", "dashboard"]); return { ...r, existing: !!dup, duplicateOf: dup ?? null };
 }
 /** Verplaatst een kans en voert de bijbehorende gevolgen uit. */
 export async function moveDeal(id: string, to: string, actor: Actor, o: { position?: number; reason?: string; tx?: Tx; silent?: boolean } = {}) {
@@ -74,7 +74,7 @@ route("GET", "/board", "deals.read", async (c) => {
   const [cards, sums] = await Promise.all([Promise.all(STAGES.map((s) => db.deal.findMany({ where: { ...w, stage: s.key }, include: dealCard, orderBy: [{ position: "asc" }, { createdAt: "desc" }], take: 100 }))), db.deal.findMany({ where: w, select: { stage: true, value: true, monthlyValue: true, probability: true } })]);
   return { stages: STAGES.map((s, i) => { const r = sums.filter((x) => x.stage === s.key); return { ...s, deals: cards[i], count: r.length, total: r.reduce((a, x) => a + Number(x.value), 0), monthly: r.reduce((a, x) => a + Number(x.monthlyValue), 0), expected: r.reduce((a, x) => a + (Number(x.value) * x.probability) / 100, 0) }; }) };
 }, "Pipelinebord met totalen en verwachte omzet per kolom");
-route("POST", "/leads", "deals.write", async (c) => { const b = await c.body(z.object({ customerId: z.string().nullish(), type: z.string().nullish(), name: z.string().nullish(), contact: z.string().nullish(), email: z.preprocess((v) => v || null, z.email("Ongeldig e-mailadres").nullish()), phone: z.string().nullish(), kvk: z.string().nullish(), street: z.string().nullish(), postcode: z.string().nullish(), city: z.string().nullish(), region: z.string().nullish(), service: z.string().nullish(), source: z.string().nullish(), title: z.string().nullish(), message: z.string().nullish(), ownerId: z.string().nullish(), stage: z.string().optional(), value: z.coerce.number().min(0).optional(), monthlyValue: z.coerce.number().min(0).optional() })); return createLead({ ...b, ownerId: b.ownerId || c.user.id }, c.user); }, "Lead aanmaken met automatische controle op dubbele dossiers");
+route("POST", "/leads", "deals.write", async (c) => { const b = await c.body(z.object({ customerId: z.string().nullish(), type: z.string().nullish(), name: z.string().nullish(), contact: z.string().nullish(), email: z.preprocess((v) => v || null, z.email("Ongeldig e-mailadres").nullish()), phone: z.string().nullish(), kvk: z.string().nullish(), street: z.string().nullish(), postcode: z.string().nullish(), city: z.string().nullish(), region: z.string().nullish(), service: z.string().nullish(), source: z.string().nullish(), title: z.string().nullish(), message: z.string().nullish(), ownerId: z.string().nullish(), stage: z.string().optional(), value: z.coerce.number().min(0).optional(), monthlyValue: z.coerce.number().min(0).optional(), separate: z.boolean().optional() })); return createLead({ ...b, ownerId: b.ownerId || c.user.id }, c.user); }, "Lead aanmaken met automatische controle op dubbele dossiers");
 route("POST", "/deals/:id/move", "deals.write", async (c) => {
   const b = await c.body(z.object({ stage: z.string(), beforeId: z.string().nullish(), afterId: z.string().nullish(), reason: z.string().max(500).optional() }));
   const [a, z2] = await Promise.all([b.beforeId ? db.deal.findUnique({ where: { id: b.beforeId } }) : null, b.afterId ? db.deal.findUnique({ where: { id: b.afterId } }) : null]);

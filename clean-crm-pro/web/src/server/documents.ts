@@ -91,7 +91,7 @@ export async function docxToPdf(docx: Buffer): Promise<Buffer> {
     const tmp = await mkdtemp(join(tmpdir(), "clean-doc-"));
     try {
       await writeFile(join(tmp, "doc.docx"), docx);
-      await new Promise<void>((ok, no) => execFile(process.env.SOFFICE ?? "soffice", [`-env:UserInstallation=file://${join(tmp, "profiel")}`, "--headless", "--norestore", "--convert-to", "pdf", "--outdir", tmp, join(tmp, "doc.docx")], { timeout: 90000, env: { ...process.env, HOME: tmp } }, (e) => (e ? no(e) : ok())));
+      await new Promise<void>((ok, no) => execFile(/*turbopackIgnore: true*/ process.env.SOFFICE ?? "soffice", [`-env:UserInstallation=file://${join(tmp, "profiel")}`, "--headless", "--norestore", "--convert-to", "pdf", "--outdir", tmp, join(tmp, "doc.docx")], { timeout: 90000, env: { ...process.env, HOME: tmp } }, (e) => (e ? no(e) : ok())));
       const pdf = await readFile(join(tmp, "doc.pdf")); await mkdir(dir, { recursive: true }); await writeFile(cached, encryptBuf(pdf)); return pdf;
     } catch (e) { console.error("PDF-omzetting", e); throw bad("De PDF kon niet worden gemaakt. Controleer of LibreOffice op de server is geïnstalleerd; het Word-bestand is wel beschikbaar."); } finally { await rm(tmp, { recursive: true, force: true }); }
   }); chain = job.catch(() => {}); return job;

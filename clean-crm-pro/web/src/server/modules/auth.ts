@@ -4,7 +4,7 @@ import { db } from "../db";
 import { bad, forbidden, HttpError, json, notFound, route } from "../http";
 import { COOKIE, cookieHeader, createSession, permsFor, readToken, resolveSession } from "../auth";
 import { decrypt, encrypt, hashPassword, newTotpSecret, passwordProblem, randomToken, sha256, verifyPassword, verifyTotp } from "../crypto";
-import { rateLimit } from "../redis";
+import { rateLimit, refund } from "../redis";
 import { appUrl, audit, SYSTEM } from "../util";
 import { getSetting } from "../settings";
 import { sendSystemMail } from "../mailer";
@@ -35,6 +35,7 @@ route("POST", "/auth/login", "public", async (c) => {
     if (u && !ok) { const n = u.failedLogins + 1; await db.user.update({ where: { id: u.id }, data: { failedLogins: n, lockedUntil: n >= 8 ? new Date(Date.now() + 15 * 60e3) : null } }); await audit({ ...SYSTEM, name: email }, "INLOGFOUT", "users", u.id, "Mislukte inlogpoging", undefined, c.ip); }
     throw new HttpError(401, "E-mailadres of wachtwoord klopt niet");
   }
+  await Promise.all([refund(`login:${c.ip}`), refund(`login:${email}`)]);
   await db.user.update({ where: { id: u.id }, data: { failedLogins: 0, lockedUntil: null, ...(!u.totpEnabled && { lastLoginAt: new Date() }) } });
   const s = await createSession(u.id, b.kind, c.ip, c.req.headers.get("user-agent"), u.totpEnabled);
   if (!u.totpEnabled) await audit({ ...SYSTEM, id: u.id, name: u.name }, "INGELOGD", "users", u.id, `Ingelogd (${b.kind})`, undefined, c.ip);

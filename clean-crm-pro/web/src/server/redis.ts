@@ -19,6 +19,8 @@ export function subscribe(fn: (m: RtMessage) => void): () => void {
 export async function rateLimit(key: string, max: number, seconds: number): Promise<boolean> {
   const k = `rl:${key}`; const r = redis(); const n = await r.incr(k); if (n === 1) await r.expire(k, seconds); return n <= max;
 }
+/** Geeft een meegetelde poging terug, zodat alleen mislukte pogingen tegen de grens tellen. */
+export async function refund(key: string) { const k = `rl:${key}`, r = redis(); if (await r.exists(k)) await r.decr(k); }
 export async function withLock<T>(name: string, seconds: number, fn: () => Promise<T>): Promise<T | null> {
   const k = `lock:${name}`; const v = Math.random().toString(36); const r = redis();
   if ((await r.set(k, v, "EX", seconds, "NX")) !== "OK") return null;
