@@ -1,0 +1,35 @@
+process.env.TZ ||= "Europe/Amsterdam";
+import { Worker } from "bullmq";
+import "@/server/modules";
+import { db } from "@/server/db";
+import { newRedis, redis, withLock } from "@/server/redis";
+import { queue } from "@/server/events";
+import { runAutomations } from "@/server/modules/automations";
+import { syncAllMail } from "@/server/modules/mail";
+import { processFollowUps } from "@/server/modules/followup";
+import { expireQuotes } from "@/server/modules/quotes";
+import { contractJobs } from "@/server/modules/contracts";
+import { overdueJob } from "@/server/modules/invoices";
+import { reminderJob } from "@/server/modules/agenda";
+import { syncCalendars } from "@/server/modules/calendars";
+import { syncJortt, syncUren } from "@/server/modules/integrations";
+import { lateJob } from "@/server/modules/staff";
+import { createBackup, pruneBackups } from "@/server/backup";
+import { retentionJob } from "@/server/retention";
+import { getSetting } from "@/server/settings";
+import { audit, managers, notify, SYSTEM } from "@/server/util";
+import { seed } from "@/server/seed";
+
+const tz = "Europe/Amsterdam";
+const JOBS: Record<string, { repeat: { every: number } | { pattern: string; tz: string }; run: () => Promise<unknown> }> = {
+  heartbeat: { repeat: { every: 60e3 }, run: () => redis().set("worker:heartbeat", new Date().toISOString(), "EX", 600) },
+  herinneringen: { repeat: { every: 60e3 }, run: () => reminderJob() }, mail: { repeat: { every: 120e3 }, run: () => syncAllMail() }, telaat: { repeat: { every: 300e3 }, run: () => lateJob() }, agenda: { repeat: { every: 600e3 }, run: () => syncCalendars() },
+  opvolging: { repeat: { pattern: "7 8-18 * * 1-5", tz }, run: () => processFollowUps() }, uren: { repeat: { pattern: "22 * * * *", tz }, run: () => syncUren() }, jortt: { repeat: { pattern: "41 6-22/2 * * *", tz }, run: () => syncJortt() },
+  dagelijks: { repeat: { pattern: "15 6 * * *", tz }, run: async () => { await expireQuotes(); await contractJobs(); await overdueJob(); await db.session.deleteMany({ where: { expiresAt: { lt: new Date() } } }); await db.passwordReset.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 7 * 864e5) } } }); await db.syncLog.deleteMany({ where: { at: { lt: new Date(Date.now() - 90 * 864e5) } } }); } },
+  nacht: { repeat: { pattern: "30 2 * * *", tz }, run: async () => { const b = await getSetting("backup"); if (b.enabled) { try { const r = await createBackup(); await pruneBackups(b.keepDays); await audit(SYSTEM, "BACKUP", "settings", null, `Back-up gemaakt: ${r.name}`); } catch (e) { await notify(await managers(), { title: "De nachtelijke back-up is mislukt", body: (e as Error).message, link: "/instellingen?tab=backup" }); throw e; } } await retentionJob(); } },
+};
+await seed(); const q = queue(); for (const s of await q.getJobSchedulers()) if (s.key && !(s.key in JOBS)) await q.removeJobScheduler(s.key); for (const [name, j] of Object.entries(JOBS)) await q.upsertJobScheduler(name, j.repeat, { name, opts: { removeOnComplete: 20, removeOnFail: 100 } });
+await redis().set("worker:heartbeat", new Date().toISOString(), "EX", 600);
+const w = new Worker("cleancrm", async (job) => { if (job.name === "event") return void (await runAutomations(job.data.event, job.data.payload, job.data.dedupe)); const j = JOBS[job.name]; if (j) await withLock(`job:${job.name}`, 1800, j.run as () => Promise<unknown>); }, { connection: newRedis() as any, concurrency: 5 });
+w.on("failed", (job, e) => console.error(`[${job?.name}]`, e.message)); w.on("error", (e) => console.error("worker:", e.message)); console.log("CLEAN CRM PRO achtergrondserver gestart");
+const stop = async () => { await w.close(); await db.$disconnect(); process.exit(0); }; process.on("SIGTERM", stop); process.on("SIGINT", stop);

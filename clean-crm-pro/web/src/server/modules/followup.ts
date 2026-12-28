@@ -1,0 +1,59 @@
+import { z } from "zod";
+import { db } from "../db";
+import { type Actor, bad, notFound, plain, route } from "../http";
+import { activity, addDays, audit, dateOnly, managers, notify, SYSTEM } from "../util";
+import { getSetting } from "../settings";
+import { publish, withLock } from "../redis";
+import { fillTemplate, sendMail } from "../mailer";
+
+const OPEN = ["GEPLAND", "CONCEPT"];
+/** Plant de ingestelde stappen vanaf het moment van versturen. Particulieren krijgen standaard geen herinneringen. */
+export async function planFollowUps(quoteId: string) {
+  const cfg = await getSetting("followup"); const q = await db.quote.findUniqueOrThrow({ where: { id: quoteId }, include: { customer: true } }); await db.followUp.deleteMany({ where: { quoteId } });
+  if (!cfg.enabled || !q.sentAt || q.customer.doNotContact) return; if (q.type === "PARTICULIER" && !cfg.includePrivate) { await db.quote.update({ where: { id: quoteId }, data: { followUpStop: "Particulier: geen automatische herinneringen" } }); return; }
+  await db.followUp.createMany({ data: cfg.steps.map((s: any, i: number) => { const due = addDays(q.sentAt!, s.days); due.setHours(9, 0, 0, 0); return { quoteId, step: i + 1, kind: s.kind, dueAt: due }; }) });
+}
+export async function stopFollowUps(quoteId: string, reason: string) { const r = await db.followUp.updateMany({ where: { quoteId, status: { in: OPEN } }, data: { status: "GESTOPT", reason, handledAt: new Date() } }); if (r.count) { await db.quote.update({ where: { id: quoteId }, data: { followUpStop: reason } }); await publish(["followups", "quotes"]); } return r.count; }
+/** Controleert alle bestaande gesprekken en afspraken voordat er iets naar de klant gaat. Geeft de reden om te stoppen, of null. */
+export async function stopReason(quoteId: string): Promise<string | null> {
+  const q = await db.quote.findUnique({ where: { id: quoteId }, include: { customer: { include: { contacts: true } }, deal: true } }); if (!q) return "Offerte bestaat niet meer"; if (q.customer.doNotContact) return "Klant wil geen contact meer"; if (q.status === "GEACCEPTEERD") return "Offerte is geaccepteerd"; if (q.status === "AFGEWEZEN") return "Offerte is afgewezen"; if (q.status === "CONCEPT" || !q.sentAt) return "Offerte is nog een concept";
+  if (q.deal && ["ONDERHANDELING", "AKKOORD", "CONTRACT", "ACTIEF", "AFGEWEZEN", "LATER"].includes(q.deal.stage)) return `Kans staat op "${{ ONDERHANDELING: "Onderhandeling", AKKOORD: "Akkoord ontvangen", CONTRACT: "Contract ondertekend", ACTIEF: "Actieve klant", AFGEWEZEN: "Afgewezen", LATER: "Later opvolgen" }[q.deal.stage]}"`;
+  const mails = [q.customer.email, ...q.customer.contacts.map((c) => c.email), ...(q.sentTo?.split(/,\s*/) ?? [])].filter((x): x is string => !!x).map((x) => x.toLowerCase());
+  if (await db.email.findFirst({ where: { direction: "IN", sentAt: { gt: q.sentAt }, OR: [{ quoteId }, { customerId: q.customerId }, { fromEmail: { in: mails, mode: "insensitive" } }] } })) return "Klant heeft per e-mail gereageerd";
+  if (await db.activity.findFirst({ where: { customerId: q.customerId, type: { in: ["TELEFOON", "WHATSAPP"] }, at: { gt: q.sentAt }, direction: { not: "UIT" } } })) return "Er is al contact geweest met de klant"; if (await db.event.findFirst({ where: { customerId: q.customerId, type: { in: ["BEZICHTIGING", "AFSPRAAK", "TERUGBELLEN"] }, startAt: { gt: new Date() }, status: { in: ["GEPLAND", "AANGEVRAAGD"] } } })) return "Er staat al een afspraak gepland"; return null;
+}
+const vars = async (q: any) => (await import("./quotes")).quoteVars(q); const inc = { quote: { include: { customer: true, contact: true, deal: true, lines: { orderBy: { position: "asc" as const } } } } };
+async function draft(f: any) { const steps = (await getSetting("followup")).steps as any[]; const tpl = steps[f.step - 1]?.template ?? (f.step === 1 ? "herinnering-1" : "herinnering-2"); return { to: f.quote.contact?.email ?? f.quote.customer.email ?? f.quote.sentTo ?? null, ...(await fillTemplate(tpl, await vars(f.quote))) }; }
+async function deliver(f: any, o: { to: string[]; subject: string; text: string; auto: boolean }, actor: Actor) {
+  const q = f.quote; const { quotePdf } = await import("./quotes"); const pdf = await quotePdf(q); const prev = await db.email.findFirst({ where: { quoteId: q.id, direction: "UIT", status: "VERZONDEN" }, orderBy: { sentAt: "asc" } });
+  const m = await sendMail({ to: o.to, subject: o.subject, text: o.text, attachments: [{ filename: `Offerte ${q.number}.pdf`, content: pdf, contentType: "application/pdf" }], customerId: q.customerId, dealId: q.dealId, quoteId: q.id, auto: o.auto, userId: actor.id, inReplyTo: prev?.messageId, threadKey: prev?.threadKey });
+  await db.followUp.update({ where: { id: f.id }, data: { status: "UITGEVOERD", handledAt: new Date(), emailId: m.id, reason: null } }); await activity(db, actor, { type: "EMAIL", title: `Herinnering ${f.step} verstuurd voor offerte ${q.number}`, body: o.text.slice(0, 600), customerId: q.customerId, dealId: q.dealId, direction: "UIT", meta: { emailId: m.id } });
+  await db.customer.update({ where: { id: q.customerId }, data: { lastContactAt: new Date() } }); if (q.deal?.stage === "VERZONDEN") { const { moveDeal } = await import("./crm"); await moveDeal(q.dealId, "WACHTEN", actor); } await publish(["followups", "quotes", "mail", "customers"]); return m;
+}
+/** Wordt elk uur uitgevoerd door de achtergrondserver. */
+export async function processFollowUps(now = new Date()) {
+  return withLock("followup", 600, async () => {
+    const cfg = await getSetting("followup"); const out = { verstuurd: 0, klaargezet: 0, taken: 0, gestopt: 0, fouten: 0 }; if (!cfg.enabled) return out;
+    const due = await db.followUp.findMany({ where: { status: "GEPLAND", dueAt: { lte: now } }, include: inc, orderBy: [{ quoteId: "asc" }, { step: "asc" }] }); const boxes = await db.mailbox.findMany({ where: { active: true, syncEnabled: true } });
+    // Zonder recente controle van de inbox kan een antwoord gemist zijn: dan nooit automatisch versturen.
+    const inboxFresh = boxes.length > 0 && boxes.every((b) => !b.lastError && b.lastSyncAt && now.getTime() - b.lastSyncAt.getTime() < 6 * 3600e3); const seen = new Set<string>();
+    for (const f of due) {
+      const stop = await stopReason(f.quoteId); if (stop) { out.gestopt += await stopFollowUps(f.quoteId, stop); continue; } if (seen.has(f.quoteId)) continue; seen.add(f.quoteId);
+      const q = f.quote, who = q.deal?.ownerId ?? q.customer.ownerId ?? q.createdById;
+      // Nooit twee stappen kort na elkaar, ook niet als de server een tijd uit stond.
+      if (await db.followUp.findFirst({ where: { quoteId: f.quoteId, status: "UITGEVOERD", handledAt: { gt: new Date(now.getTime() - 48 * 3600e3) } } })) continue;
+      if (f.kind === "EMAIL") {
+        if (q.validUntil < dateOnly()) { await db.followUp.update({ where: { id: f.id }, data: { status: "OVERGESLAGEN", reason: "Offerte is verlopen", handledAt: new Date() } }); continue; } const d = await draft(f);
+        if (cfg.autoSend && inboxFresh && d.to) { try { await deliver(f, { to: [d.to], subject: d.subject, text: d.text, auto: true }, SYSTEM); out.verstuurd++; continue; } catch (e) { out.fouten++; await db.followUp.update({ where: { id: f.id }, data: { reason: `Automatisch versturen mislukt: ${(e as Error).message}`.slice(0, 300) } }); } }
+        await db.followUp.update({ where: { id: f.id }, data: { status: "CONCEPT", ...(cfg.autoSend && !inboxFresh && { reason: "Inbox kon niet recent worden gecontroleerd, daarom niet automatisch verstuurd" }), ...(!d.to && { reason: "Geen e-mailadres bekend" }) } }); await notify([who, ...(who ? [] : await managers())], { title: `Herinnering klaar: ${q.customer.name}`, body: `Controleer en verstuur de herinnering voor ${q.number}`, link: "/opvolging" }); out.klaargezet++;
+      } else { const bel = f.kind === "BELLEN"; const t = await db.task.create({ data: { title: bel ? `Bellen met ${q.customer.name} over offerte ${q.number}` : `Laatste controle offerte ${q.number} (${q.customer.name})`, kind: bel ? "BELLEN" : "OPVOLGING", priority: "HOOG", dueAt: new Date(now.getTime() + 8 * 3600e3), assigneeId: who, customerId: q.customerId, dealId: q.dealId, description: bel ? "Twee herinneringen zijn verstuurd zonder reactie. Bel om te vragen of de klant nog interesse heeft." : "Geen reactie ontvangen. Beslis of deze aanvraag wordt afgesloten of later wordt opgevolgd." } }); await db.followUp.update({ where: { id: f.id }, data: { status: "UITGEVOERD", taskId: t.id, handledAt: new Date() } }); await notify([who, ...(who ? [] : await managers())], { title: t.title, link: "/taken" }); await activity(db, SYSTEM, { type: "TAAK", title: `Taak aangemaakt: ${t.title}`, customerId: q.customerId, dealId: q.dealId }); out.taken++; }
+    } await publish(["followups", "tasks", "dashboard"]); return out;
+  });
+}
+route("GET", "/followups", "quotes.read", async (c) => { const st = c.q("status") ?? "CONCEPT,GEPLAND"; const rows = await db.followUp.findMany({ where: { status: { in: st.split(",") } }, include: { quote: { select: { id: true, number: true, sentAt: true, status: true, totalMonth: true, totalYear: true, oneOff: true, customer: { select: { id: true, name: true, phone: true, email: true } }, contact: { select: { name: true, phone: true, email: true } } } } }, orderBy: st.includes("GEPLAND") ? { dueAt: "asc" } : { handledAt: "desc" }, take: 300 }); return { rows, config: await getSetting("followup") }; }, "Geplande en klaarstaande opvolging");
+const get = async (id: string) => { const f = await db.followUp.findUnique({ where: { id }, include: inc }); if (!f) throw notFound(); return f; };
+route("GET", "/followups/:id/draft", "quotes.send", async (c) => { const f = await get(c.params.id); return { ...(await draft(f)), warning: await stopReason(f.quoteId), quote: plain({ id: f.quote.id, number: f.quote.number }) }; }, "Concepttekst van de herinnering, met controle op bestaande gesprekken");
+route("POST", "/followups/:id/send", "quotes.send", async (c) => { const f = await get(c.params.id); const b = await c.body(z.object({ to: z.array(z.email("Ongeldig e-mailadres")).min(1, "Vul een ontvanger in"), subject: z.string().min(1), text: z.string().min(1), force: z.boolean().default(false) })); if (!OPEN.includes(f.status)) throw bad("Deze stap is al afgehandeld"); const s = await stopReason(f.quoteId); if (s && !b.force) throw bad(`Niet verstuurd: ${s}.`, { warning: s }); if (f.quote.customer.doNotContact) throw bad("Deze klant wil geen contact meer"); await deliver(f, { ...b, auto: false }, c.user); await audit(c.user, "VERSTUURD", "followups", f.id, `Herinnering ${f.step} verstuurd voor ${f.quote.number}`, undefined, c.ip); return { ok: true }; }, "Herinnering versturen na controle");
+route("POST", "/followups/:id/skip", "quotes.write", async (c) => { const f = await get(c.params.id); if (!OPEN.includes(f.status)) throw bad("Deze stap is al afgehandeld"); await db.followUp.update({ where: { id: f.id }, data: { status: "OVERGESLAGEN", reason: `Overgeslagen door ${c.user.name}`, handledAt: new Date() } }); await publish(["followups", "quotes"]); return { ok: true }; }, "Stap overslaan");
+route("POST", "/quotes/:id/followup", "quotes.write", async (c) => { const { action } = await c.body(z.object({ action: z.enum(["stop", "start"]) })); const id = c.params.id; if (action === "stop") await stopFollowUps(id, `Gestopt door ${c.user.name}`); else { const s = await stopReason(id); if (s) throw bad(`Opvolging kan niet starten: ${s}`); await db.quote.update({ where: { id }, data: { followUpStop: null } }); await planFollowUps(id); } await publish(["followups", "quotes"]); return { ok: true }; }, "Opvolging stoppen of opnieuw starten");
+route("POST", "/followups/run", "settings.write", async () => (await processFollowUps()) ?? { bezig: true }, "Opvolging nu controleren");
