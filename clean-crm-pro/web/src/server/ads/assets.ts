@@ -32,6 +32,10 @@ export async function importFromSite(urls: string[], by: string) {
   for (const u of [...new Set(urls)]) { const i = imgs.find((x) => x.url === u); if (!i) { failed.push({ url: u, error: "Dit beeld staat niet in het profiel van uw website" }); continue; } const old = await db.adAsset.findFirst({ where: { sourceUrl: u } }); if (old) { out.push(old); continue; } try { const r = await get(u, { accept: i.video ? "video/*,*/*" : "image/*,*/*", max: 120e6, timeout: 60000 }); if (r.status !== 200) throw new Error(`De website gaf melding ${r.status}`); const name = decodeURIComponent(new URL(u).pathname.split("/").pop() || "beeld"); out.push(await storeAsset({ buf: r.buf, name, source: "WEBSITE", sourceUrl: u, alt: i.alt, tags: STOCK.test(name) ? ["mogelijk stockfoto"] : [], by })); } catch (e) { failed.push({ url: u, error: (e as Error).message }); } }
   return { assets: out, failed };
 }
-const g = globalThis as unknown as { __thumbs?: Map<string, Buffer> }; const thumbs = (g.__thumbs ??= new Map());
-export async function thumb(id: string, buf: () => Promise<Buffer>, w: number) { const k = `${id}:${w}`; const hit = thumbs.get(k); if (hit) return hit; const b = await sharp(await buf()).resize(w, undefined, { withoutEnlargement: true }).webp({ quality: 78 }).toBuffer(); thumbs.set(k, b); if (thumbs.size > 300) thumbs.delete(thumbs.keys().next().value!); return b; }
+const g = globalThis as unknown as { __thumbs?: Map<string, Buffer>; __bases?: Map<string, Promise<Buffer>> }; const thumbs = (g.__thumbs ??= new Map()), bases = (g.__bases ??= new Map());
+/** Verkleinde beelden in het geheugen. Hetzelfde beeld in meerdere maten wordt één keer gemaakt, ook bij gelijktijdige verzoeken. */
+export async function thumb(id: string, buf: () => Promise<Buffer>, w: number) {
+  const k = `${id}:${w}`, hit = thumbs.get(k); if (hit) return hit; let base = bases.get(id); if (!base) { base = buf(); bases.set(id, base); base.catch(() => bases.delete(id)); if (bases.size > 40) bases.delete(bases.keys().next().value!); }
+  const b = await sharp(await base).resize(w, undefined, { withoutEnlargement: true }).webp({ quality: 78 }).toBuffer(); thumbs.set(k, b); if (thumbs.size > 400) thumbs.delete(thumbs.keys().next().value!); return b;
+}
 export { readFile };

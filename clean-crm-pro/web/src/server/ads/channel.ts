@@ -5,7 +5,7 @@ import type { Ad, AdAsset, AdCampaign, LandingPage, VideoProject } from "@/gener
 
 /** Afspraken voor elk advertentieplatform. Een platform zonder werkende koppeling is niet te kiezen bij publiceren. */
 export type FullCampaign = AdCampaign & { ads: (Ad & { asset: AdAsset | null; video: VideoProject | null })[]; landingPage: LandingPage | null };
-export type Check = { label: string; ok: boolean; detail?: string };
+export type Check = { label: string; ok: boolean; detail?: string; optional?: boolean };
 export type DayStat = { externalAdId: string | null; date: string; impressions: number; reach: number | null; clicks: number; linkClicks: number | null; spend: number; leads: number | null; videoViews: number | null };
 export type Estimate = { low: number; high: number } | null;
 export type Channel = {

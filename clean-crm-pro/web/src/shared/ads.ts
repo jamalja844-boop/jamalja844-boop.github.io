@@ -39,7 +39,8 @@ export const AD_PLATFORMS = [
 export const platformLabel = (k: string) => AD_PLATFORMS.find((p) => p.key === k)?.label ?? k;
 
 /** Omrekenen naar een bedrag per dag. Een maand telt gemiddeld 30,4 dagen, zoals de platformen dat ook doen. */
-export const perDay = (amount: number, period: string) => Math.round((amount / (period === "WEEK" ? 7 : period === "MAAND" ? 30.4 : 1)) * 100) / 100;
+/** Naar beneden afgerond op centen, zodat zeven of dertig dagen samen nooit boven het ingevulde bedrag komen. */
+export const perDay = (amount: number, period: string) => Math.floor((amount / (period === "WEEK" ? 7 : period === "MAAND" ? 31 : 1)) * 100 + 1e-6) / 100;
 
 /** Tekstlengtes die op alle plaatsingen leesbaar blijven. */
 export const AD_LIMITS = { headline: 40, text: 220, description: 60, overlay: 48 } as const;
@@ -51,3 +52,6 @@ export type Region = { kind: "LAND" | "PROVINCIE" | "GEMEENTE" | "PLAATS" | "POS
 export const regionLabel = (r: Region) => (r.kind === "LAND" ? "Heel Nederland" : r.kind === "STRAAL" ? `${r.radius} km rond ${r.name}` : r.kind === "PROVINCIE" ? `Provincie ${r.name}` : r.kind === "GEMEENTE" ? `Gemeente ${r.name}` : r.kind === "POSTCODE" ? `Postcode ${r.name}` : r.radius ? `${r.name} (+${r.radius} km)` : r.name);
 export const FORMATS = { "1:1": [1080, 1080], "4:5": [1080, 1350], "9:16": [1080, 1920], "16:9": [1920, 1080], "1.91:1": [1200, 628] } as const;
 export type Format = keyof typeof FORMATS;
+
+/** De knoptekst die Facebook en Instagram zelf tonen. Een WhatsApp- of belknop naar een webpagina bestaat daar niet; die wordt "Contact opnemen". */
+export const META_BUTTON: Record<string, string> = { OFFERTE: "Offerte aanvragen", CONTACT: "Contact opnemen", INFO: "Meer informatie", BOEKEN: "Nu boeken", BELLEN: "Contact opnemen", WHATSAPP: "Contact opnemen" };
