@@ -23,6 +23,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",
     "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@tanstack/react-query": "^5.109.0",
@@ -53,6 +54,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/mailparser": "^3.9.0",
     "@types/node": "^26.6.12",

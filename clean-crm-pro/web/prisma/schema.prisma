@@ -40,6 +40,8 @@ model User {
   chats            AiChat[]
   calendarAccounts CalendarAccount[]
   pushDevices      PushDevice[]
+  mcpLinks         McpLink[]
+  mcpProposals     McpProposal[]
 
   @@index([role])
 }
@@ -78,6 +80,74 @@ model ApiKey {
   lastUsedAt DateTime?
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())
+}
+
+/// Programma dat zich voor /mcp heeft aangemeld (Claude). Bevat geen geheimen: Claude is een openbare client met PKCE.
+model McpClient {
+  id           String    @id
+  kind         String
+  name         String
+  redirectUris String[]
+  createdAt    DateTime  @default(now())
+  checkedAt    DateTime  @default(now())
+  links        McpLink[]
+}
+
+/// Eén koppeling tussen een gebruiker en Claude. Pas actief nadat Claude de code heeft ingewisseld.
+model McpLink {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId    String
+  client      McpClient     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  resource    String
+  place       String
+  money       Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  activatedAt DateTime?
+  lastUsedAt  DateTime?
+  lastIp      String?
+  revokedAt   DateTime?
+  revokedBy   String?
+  tokens      McpToken[]
+  proposals   McpProposal[]
+
+  @@index([userId])
+}
+
+/// CODE, ACCESS of REFRESH. Alleen de sha256 wordt bewaard, nooit het token zelf.
+model McpToken {
+  id          String    @id @default(cuid())
+  linkId      String
+  link        McpLink   @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  kind        String
+  tokenHash   String    @unique
+  challenge   String?
+  redirectUri String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  usedAt      DateTime?
+
+  @@index([linkId])
+  @@index([expiresAt])
+}
+
+/// Wat Claude heeft klaargezet: een VOORSTEL wordt pas uitgevoerd na akkoord in het CRM, een CONCEPT staat al bij het onderdeel zelf.
+model McpProposal {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkId    String?
+  link      McpLink?  @relation(fields: [linkId], references: [id], onDelete: SetNull)
+  tool      String
+  kind      String
+  title     String
+  data      Json
+  status    String    @default("OPEN")
+  createdAt DateTime  @default(now())
+  decidedAt DateTime?
+
+  @@index([userId, status])
 }
 
 model PushDevice {

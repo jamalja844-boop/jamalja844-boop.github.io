@@ -1,8 +1,11 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import { Copy } from "lucide-react";
 import { type ApiError, api } from "@/lib/api";
 import { useAct, useApi, useCan } from "@/lib/session";
-import { Area, Btn, Card, CardHead, ErrorBox, Field, Input, Load, Select, Switch } from "@/components/ui";
+import { Area, Btn, Card, CardHead, ErrorBox, Field, Input, Load, Select, Switch, toast } from "@/components/ui";
+const copy = (t: string) => void (navigator.clipboard?.writeText(t) ?? Promise.reject()).then(() => toast("Gekopieerd"), () => toast("Kopiëren is niet gelukt", "bad"));
+export const Copyable = ({ v }: { v: string }) => <span className="flex gap-2"><Input readOnly value={v} onFocus={(e) => e.target.select()} /><Btn icon={Copy} aria-label="Kopiëren" onClick={() => copy(v)} /></span>;
 export type F = { k: string; l: string; t?: "text" | "number" | "bool" | "select" | "area" | "url"; o?: { value: string; label: string }[]; help?: string; full?: boolean; unit?: string };
 export const useSettings = () => useApi<any>("/settings"); export const put = (k: string, b: any) => api("PUT", `/settings/${k}`, b);
 /** Kaart met instelvelden voor één onderdeel. Een geheim wordt nooit getoond, alleen vervangen of verwijderd. */

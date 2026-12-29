@@ -14,6 +14,7 @@ export const DEFAULTS = {
   backup: { enabled: true, keepDays: 30 },
   security: { require2fa: false },
   ai: { provider: "geen", model: "", baseUrl: "", autoQuoteText: false },
+  claude: { enabled: true },
   oauthGoogle: { clientId: "" }, oauthMicrosoft: { clientId: "", tenant: "common" },
   jortt: { enabled: false, clientId: "", pushCustomers: false, pushInvoices: false },
   uren: { enabled: false, url: "https://uren.cleanschoonmaakbedrijf.nl" },

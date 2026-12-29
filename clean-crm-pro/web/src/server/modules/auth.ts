@@ -1,5 +1,6 @@
 import { z } from "zod";
 import QRCode from "qrcode";
+import { revokeAll } from "../claude/oauth";
 import { db } from "../db";
 import { bad, forbidden, HttpError, json, notFound, route } from "../http";
 import { COOKIE, cookieHeader, createSession, permsFor, readToken, resolveSession } from "../auth";
@@ -60,7 +61,7 @@ route("PATCH", "/auth/me", "auth", async (c) => {
 route("POST", "/auth/password", "auth", async (c) => {
   const b = await c.body(z.object({ current: z.string(), password: pw })); const u = await db.user.findUniqueOrThrow({ where: { id: c.user.id! } });
   if (!(await verifyPassword(b.current, u.passwordHash))) throw bad("Het huidige wachtwoord klopt niet");
-  await db.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(b.password), mustChangePw: false } }); await db.session.deleteMany({ where: { userId: u.id, id: { not: c.user.sessionId } } }); await audit(c.user, "WACHTWOORD", "users", u.id, "Wachtwoord gewijzigd", undefined, c.ip); return { ok: true };
+  await db.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(b.password), mustChangePw: false } }); await db.session.deleteMany({ where: { userId: u.id, id: { not: c.user.sessionId } } }); await revokeAll(u.id, "nieuw wachtwoord"); await audit(c.user, "WACHTWOORD", "users", u.id, "Wachtwoord gewijzigd", undefined, c.ip); return { ok: true };
 }, "Wachtwoord wijzigen (logt andere apparaten uit)");
 route("POST", "/auth/forgot", "public", async (c) => {
   const { email } = await c.body(z.object({ email: z.email("Ongeldig e-mailadres") })); if (!(await rateLimit(`forgot:${c.ip}`, 5, 900))) throw new HttpError(429, "Te veel aanvragen. Probeer het later opnieuw.");
@@ -72,7 +73,7 @@ route("POST", "/auth/forgot", "public", async (c) => {
 route("POST", "/auth/reset", "public", async (c) => {
   const b = await c.body(z.object({ token: z.string(), password: pw })); if (!(await rateLimit(`reset:${c.ip}`, 10, 900))) throw new HttpError(429, "Te veel pogingen");
   const r = await db.passwordReset.findUnique({ where: { tokenHash: sha256(b.token) }, include: { user: true } }); if (!r || r.usedAt || r.expiresAt < new Date()) throw bad("Deze link is verlopen of al gebruikt. Vraag een nieuwe aan.");
-  await db.$transaction([db.user.update({ where: { id: r.userId }, data: { passwordHash: await hashPassword(b.password), mustChangePw: false, failedLogins: 0, lockedUntil: null } }), db.passwordReset.update({ where: { id: r.id }, data: { usedAt: new Date() } }), db.session.deleteMany({ where: { userId: r.userId } })]);
+  await db.$transaction([db.user.update({ where: { id: r.userId }, data: { passwordHash: await hashPassword(b.password), mustChangePw: false, failedLogins: 0, lockedUntil: null } }), db.passwordReset.update({ where: { id: r.id }, data: { usedAt: new Date() } }), db.session.deleteMany({ where: { userId: r.userId } })]); await revokeAll(r.userId, "nieuw wachtwoord");
   await audit({ ...SYSTEM, id: r.userId, name: r.user.name }, "WACHTWOORD", "users", r.userId, "Wachtwoord hersteld via e-mail", undefined, c.ip); return { ok: true };
 }, "Nieuw wachtwoord instellen");
 route("POST", "/auth/2fa/setup", "auth", async (c) => { const u = await db.user.findUniqueOrThrow({ where: { id: c.user.id! } }); if (u.totpEnabled) throw bad("Tweestapsverificatie staat al aan"); const s = newTotpSecret(); await db.user.update({ where: { id: u.id }, data: { totpSecret: encrypt(s) } });
@@ -106,7 +107,7 @@ route("PATCH", "/users/:id", "settings.write", async (c) => {
   if (old.role === "BEHEERDER" && ((b.role && b.role !== "BEHEERDER") || b.active === false) && (await db.user.count({ where: { role: "BEHEERDER", active: true } })) < 2) throw bad("Er moet minimaal één actieve beheerder blijven");
   if ((b.role ?? old.role) === "KLANT" && !(b.customerId ?? old.customerId)) throw bad("Kies de bijbehorende klant"); if (b.password) { const p = passwordProblem(b.password); if (p) throw bad(p); }
   const { password, ...d } = b; const u = await db.user.update({ where: { id: old.id }, data: { ...d, email: d.email?.toLowerCase(), ...(password && { passwordHash: await hashPassword(password), mustChangePw: true }) }, select: pub });
-  if (password || b.active === false || (b.role && b.role !== old.role)) await db.session.deleteMany({ where: { userId: u.id, id: { not: c.user.sessionId } } }); await audit(c.user, "GEWIJZIGD", "users", u.id, `Gebruiker gewijzigd: ${u.name}`, { rol: b.role, actief: b.active }, c.ip); return u;
+  if (password || b.active === false || (b.role && b.role !== old.role)) { await db.session.deleteMany({ where: { userId: u.id, id: { not: c.user.sessionId } } }); await revokeAll(u.id, "account gewijzigd"); } await audit(c.user, "GEWIJZIGD", "users", u.id, `Gebruiker gewijzigd: ${u.name}`, { rol: b.role, actief: b.active }, c.ip); return u;
 }, "Gebruiker wijzigen");
 route("POST", "/users/:id/reset-2fa", "settings.write", async (c) => { const u = await db.user.update({ where: { id: c.params.id }, data: { totpEnabled: false, totpSecret: null, recoveryCodes: [] } }); await audit(c.user, "2FA", "users", u.id, `Tweestapsverificatie gereset voor ${u.name}`, undefined, c.ip); return { ok: true }; }, "2FA van een gebruiker resetten");
 route("DELETE", "/users/:id", "settings.write", async (c) => { if (c.params.id === c.user.id) throw bad("U kunt uw eigen account niet verwijderen"); const u = await db.user.findUnique({ where: { id: c.params.id } }); if (!u) throw notFound(); if (u.role === "BEHEERDER" && (await db.user.count({ where: { role: "BEHEERDER", active: true } })) < 2) throw bad("Er moet minimaal één beheerder blijven"); await db.user.delete({ where: { id: u.id } }); await audit(c.user, "VERWIJDERD", "users", u.id, `Gebruiker verwijderd: ${u.name}`, undefined, c.ip); return { ok: true }; }, "Gebruiker verwijderen");

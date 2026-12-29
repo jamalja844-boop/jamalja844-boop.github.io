@@ -4,7 +4,7 @@ import { Ctx, errorResponse, HttpError, json, match } from "./http";
 import { appUrl } from "./util";
 import { rateLimit, redis } from "./redis";
 
-const clientIp = (r: Request) => (r.headers.get("x-real-ip") ?? r.headers.get("x-forwarded-for")?.split(",").at(-1) ?? "lokaal").trim().slice(0, 60);
+export const clientIp = (r: Request) => (r.headers.get("x-real-ip") ?? r.headers.get("x-forwarded-for")?.split(",").at(-1) ?? "lokaal").trim().slice(0, 60);
 /** Alleen de eigen webapp, de desktop-app (zelfde adres) en apps met een token mogen wijzigingen versturen. */
 function originOk(req: Request) {
   const o = req.headers.get("origin"); if (!o) return req.headers.get("sec-fetch-site") !== "cross-site";

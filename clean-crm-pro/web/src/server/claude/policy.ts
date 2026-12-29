@@ -1,0 +1,15 @@
+// Wat Claude via /mcp mag. Dit is een toestemmingslijst: alles wat hier niet staat is dicht, ook adressen die later aan de API worden toegevoegd.
+// De controle zit in callApi en in Ctx.can, dus op de server en niet in de uitleg aan Claude.
+/** Herkomst van een opdracht die via een Claude-koppeling binnenkomt. `money`: mag deze koppeling lonen en winst zien. */
+export type Via = { kind: "claude"; linkId: string; money: boolean };
+const id = "[^/]+";
+const MAY: [string, RegExp][] = [
+  ["GET", /^\/search$/], ["GET", new RegExp(`^/customers/${id}/(dossier|timeline)$`)], ["GET", /^\/events$/], ["GET", new RegExp(`^/reports/${id}$`)],
+  ["GET", new RegExp(`^/ads/campaigns/${id}(/review)?$`)], ["GET", /^\/ads\/(dashboard|video-studio)$/], ["GET", /^\/social\/results$/],
+  // Concepten: er gaat niets online, er wordt niets verstuurd en er is altijd nog een goedkeuring in het CRM nodig.
+  ["POST", /^\/ads\/campaigns$/], ["POST", new RegExp(`^/ads/campaigns/${id}/concepts$`)], ["POST", /^\/ads\/(pages|videos)$/], ["POST", /^\/social\/generate$/], ["PATCH", new RegExp(`^/social/posts/${id}$`)],
+];
+export const claudeMayCall = (method: string, path: string) => MAY.some(([m, r]) => m === method && r.test(path));
+/** Rechten die een koppeling nooit meekrijgt, ook niet als de gebruiker ze zelf heeft: instellingen, sleutels, goedkeuren, versturen en verwijderen. */
+const NEVER = /^(settings|keys|automations|website)\.|\.(delete|approve|send|codes)$/, MONEY = ["employees.wages", "quotes.margin"];
+export const claudeMayUse = (via: Via, perm: string) => !NEVER.test(perm) && (via.money || !MONEY.includes(perm));

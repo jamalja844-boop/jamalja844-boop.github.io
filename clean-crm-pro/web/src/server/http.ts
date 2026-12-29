@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { allows } from "@/shared/permissions";
+import { claudeMayUse, type Via } from "./claude/policy";
 z.config(z.locales.nl());
 
 export class HttpError extends Error { constructor(public status: number, message: string, public extra?: Record<string, unknown>) { super(message); } }
@@ -15,12 +16,12 @@ export function why(e: unknown, instead = "Er ging iets mis in het CRM. Probeer 
 }
 export const forbidden = (m = "U heeft geen toegang tot dit onderdeel") => new HttpError(403, m);
 
-export type Actor = { id: string | null; name: string; email: string; role: string; customerId: string | null; employeeId: string | null; perms: string[]; sessionId?: string; apiKey?: boolean };
+export type Actor = { id: string | null; name: string; email: string; role: string; customerId: string | null; employeeId: string | null; perms: string[]; sessionId?: string; apiKey?: boolean; via?: Via };
 export class Ctx {
   constructor(public req: Request, public params: Record<string, string>, public url: URL, private actor: Actor | null, public ip: string) {}
   get user(): Actor { if (!this.actor) throw new HttpError(401, "Log eerst in"); return this.actor; }
   get maybeUser() { return this.actor; }
-  can(p: string) { return !!this.actor && allows(this.actor.perms, p); }
+  can(p: string) { return !!this.actor && allows(this.actor.perms, p) && (!this.actor.via || claudeMayUse(this.actor.via, p)); }
   need(p: string) { if (!this.can(p)) throw forbidden(); }
   q(k: string) { const v = this.url.searchParams.get(k); return v === null || v === "" ? undefined : v; }
   async body<T extends z.ZodType>(schema: T): Promise<z.infer<T>> {

@@ -1,5 +1,5 @@
 // Registreert alle API-onderdelen.
 import "./auth"; import "./crud"; import "./crm"; import "./quotes"; import "./followup"; import "./contracts"; import "./invoices"; import "./mail"; import "./agenda"; import "./calendars"; import "./integrations"; import "./staff"; import "./dashboard"; import "./reports"; import "./automations"; import "./portal"; import "./ai"; import "./ads";
 import "./video";
-import "./assistant";
+import "./assistant"; import "./claude";
 import "./social"; import "./pages"; import "./channels"; import "./settings"; import "./apps";
