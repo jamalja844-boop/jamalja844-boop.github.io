@@ -6,7 +6,10 @@ release/
 .env
 .env.*
 !.env.example
-data/
+# Alleen de echte gegevensmappen (DATA_DIR=./data): uploads, back-ups en sleutels. Niet web/src/shared/data: dat is programmacode.
+/data/
+/web/data/
+/deploy/data/
 *.log
 *.tsbuildinfo
 next-env.d.ts
