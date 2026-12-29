@@ -1,7 +1,7 @@
-// Wat Claude via /mcp mag. Dit is een toestemmingslijst: alles wat hier niet staat is dicht, ook adressen die later aan de API worden toegevoegd.
-// De controle zit in callApi en in Ctx.can, dus op de server en niet in de uitleg aan Claude.
-/** Herkomst van een opdracht die via een Claude-koppeling binnenkomt. `money`: mag deze koppeling lonen en winst zien. */
-export type Via = { kind: "claude"; linkId: string; money: boolean };
+// Wat Claude en ChatGPT via /mcp mogen. Dit is een toestemmingslijst: alles wat hier niet staat is dicht, ook adressen die later aan de API worden toegevoegd.
+// De controle zit in callApi en in Ctx.can, dus op de server en niet in de uitleg aan de AI-app.
+/** Herkomst van een opdracht die via een koppeling binnenkomt. `app`: Claude, ChatGPT, Claude Code of Codex. `money`: mag deze koppeling lonen en winst zien. */
+export type Via = { kind: "claude"; app: string; linkId: string; money: boolean };
 const id = "[^/]+";
 const MAY: [string, RegExp][] = [
   ["GET", /^\/search$/], ["GET", new RegExp(`^/customers/${id}/(dossier|timeline)$`)], ["GET", /^\/events$/], ["GET", new RegExp(`^/reports/${id}$`)],
