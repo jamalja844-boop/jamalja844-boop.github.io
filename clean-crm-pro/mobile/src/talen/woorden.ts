@@ -56,6 +56,7 @@ export const WOORDEN: Record<string, readonly string[]> = {
 "Contract": ["Contract", "عقد", "Contrat", "Vertrag", "Contrato", "Sözleşme", "Umowa"],
 "Contracten": ["Contracts", "العقود", "Contrats", "Verträge", "Contratos", "Sözleşmeler", "Umowy"],
 "Contracten om te tekenen": ["Contracts to sign", "عقود بانتظار التوقيع", "Contrats à signer", "Verträge zum Unterschreiben", "Contratos por firmar", "İmzalanacak sözleşmeler", "Umowy do podpisania"],
+"Snelle factuur": ["Quick invoice", "فاتورة سريعة", "Facture rapide", "Schnelle Rechnung", "Factura rápida", "Hızlı fatura", "Szybka faktura"],
 "CRM openen": ["Open CRM", "فتح النظام", "Ouvrir le CRM", "CRM öffnen", "Abrir el CRM", "CRM'yi aç", "Otwórz CRM"],
 "Datum": ["Date", "التاريخ", "Date", "Datum", "Fecha", "Tarih", "Data"],
 "De aanvraag is ingetrokken": ["The request has been withdrawn", "تم سحب الطلب", "La demande a été retirée", "Der Antrag wurde zurückgezogen", "La solicitud se ha retirado", "Talep geri çekildi", "Wniosek został wycofany"],

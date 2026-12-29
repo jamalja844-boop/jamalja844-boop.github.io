@@ -66,7 +66,7 @@ route("GET", "/invoices", "invoices.read", async (c) => {
 }, "Facturen zoeken, filteren en exporteren; status=VERVALLEN toont achterstallige facturen");
 route("GET", "/invoices/monthly", "invoices.write", async (c) => monthlyRun(c.q("period") ?? "", c.user, false), "Voorbeeld van de maandfacturatie");
 route("POST", "/invoices/monthly", "invoices.write", async (c) => { const b = await c.body(z.object({ period: z.string(), contractIds: z.array(z.string()).optional() })); const r = await monthlyRun(b.period, c.user, true, b.contractIds); await audit(c.user, "AANGEMAAKT", "invoices", null, `Maandfacturatie ${b.period}: ${r.created} concepten`, undefined, c.ip); return r; }, "Factuurconcepten maken voor alle actieve contracten");
-route("GET", "/invoices/:id", "invoices.read", async (c) => presentI(await loadInvoice(c.params.id)), "Factuur met regels en betalingen");
+route("GET", "/invoices/:id", "invoices.read", async (c) => { const i = await loadInvoice(c.params.id); return { ...presentI(i), ...(i.status === "CONCEPT" && { hours: (await db.timeEntry.findMany({ where: { invoiceId: i.id }, select: { id: true } })).map((x) => x.id) }) }; }, "Factuur met regels en betalingen");
 route("POST", "/invoices", "invoices.write", async (c) => presentI(await createInvoice(await c.body(body), c.user)), "Factuurconcept maken");
 route("PATCH", "/invoices/:id", "invoices.write", async (c) => {
   const o = await loadInvoice(c.params.id); if (o.status !== "CONCEPT") throw bad("Een definitieve factuur kan niet worden gewijzigd. Maak een creditfactuur."); const b = await c.body(body.partial()); const { lines, dueDate, timeEntryIds, quoteId, requestId, customerId, serviceFrom, serviceTo, ...d } = b;

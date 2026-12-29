@@ -11,6 +11,8 @@ const MAY: [string, RegExp][] = [
   ["POST", /^\/social\/posts$/], ["PATCH", new RegExp(`^/ads/(videos|items)/${id}$`)], ["POST", new RegExp(`^/ads/videos/${id}/render$`)],
   // Beeld in de beeldbank zetten mag. De gebruiksrechten bevestigt de gebruiker zelf, en zonder bevestiging komt het nergens in.
   ["POST", /^\/ads\/assets\/(link|upload-link)$/],
+  // Een factuur als concept klaarzetten en bekijken. Definitief maken, versturen, crediteren en betalingen boeken doet de gebruiker zelf in het CRM.
+  ["POST", /^\/invoices$/], ["GET", new RegExp(`^/invoices/${id}/preview$`)],
 ];
 export const claudeMayCall = (method: string, path: string) => MAY.some(([m, r]) => m === method && r.test(path));
 /** Rechten die een koppeling nooit meekrijgt, ook niet als de gebruiker ze zelf heeft: instellingen, sleutels, goedkeuren, versturen en verwijderen. */
