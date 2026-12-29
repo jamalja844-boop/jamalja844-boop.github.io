@@ -25,8 +25,10 @@ waarde() { sed -n "s/^$1=//p" "$ENVB" | tail -1; }
 dc() { docker compose --progress quiet --project-directory "$CRM_MAP/deploy" --env-file "$ENVB" -f "$COMPOSE" "$@"; }
 cli() { dc run --rm --no-deps -T "$@"; }
 gezond() { local p; p="$(waarde CRM_POORT)"; for _ in $(seq "${1:-60}"); do curl -fsS -m 5 "http://127.0.0.1:$p/api/v1/health" >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
+# Staat er al een webserver in Docker, dan moet die het CRM kunnen bereiken. Dit moet na elke nieuwe container opnieuw.
+netwerk() { local n c; n="$(waarde CRM_NETWERK)"; [ -n "$n" ] || return 0; c="$(dc ps -q web)"; [ -n "$c" ] || return 0; docker network inspect "$n" >/dev/null 2>&1 || { echo "Let op: het netwerk $n van uw webserver bestaat niet (meer). Voer install.sh opnieuw uit."; return 0; }; docker inspect -f '{{json .NetworkSettings.Networks}}' "$c" | grep -q "\"$n\"" || docker network connect --alias cleancrm-web "$n" "$c"; }
 problemen() { echo; dc ps -a --format 'table {{.Service}}\t{{.Status}}'; dc logs --tail 30 migratie web 2>&1; echo; }
-start() { local log; log="$(mktemp)"; if ! dc up -d --remove-orphans --quiet-pull >"$log" 2>&1; then tail -4 "$log"; rm -f "$log"; problemen; fout "het CRM kon niet starten. Hierboven staan de laatste meldingen."; fi; rm -f "$log"; gezond || { problemen; fout "het CRM reageert niet. Hierboven staan de laatste meldingen."; }; }
+start() { local log; log="$(mktemp)"; if ! dc up -d --remove-orphans --quiet-pull >"$log" 2>&1; then tail -4 "$log"; rm -f "$log"; problemen; fout "het CRM kon niet starten. Hierboven staan de laatste meldingen."; fi; rm -f "$log"; netwerk; gezond || { problemen; fout "het CRM reageert niet. Hierboven staan de laatste meldingen."; }; }
 bouw() { local b="${CRM_BRON:-}" tag="${1:-huidig}"; [ -f "$b/web/Dockerfile" ] || fout "de programmacode is niet gevonden in '$b'."; local v; v="$(git -C "$b" rev-parse --short HEAD 2>/dev/null || date +%Y%m%d)"
   # Extra instellingen voor servers achter een proxy, zie de handleiding
   local -a extra=(); [ -n "${CRM_BOUWOPTIES:-}" ] && read -ra extra <<<"$CRM_BOUWOPTIES"
@@ -35,10 +37,11 @@ zet() { sed -i "s|^$1=.*|$1=$2|" "$ENVB"; }
 case "$OPDR" in
   start) start; echo "CLEAN CRM PRO draait op $(waarde APP_URL)" ;;
   stop) dc stop; echo "Gestopt. Uw gegevens blijven bewaard." ;;
-  herstart) dc up -d --force-recreate --no-deps web achtergrond >/dev/null 2>&1; gezond || fout "het CRM reageert niet. Bekijk: cleancrm logboek web"; echo "Opnieuw gestart." ;;
+  herstart) dc up -d --force-recreate --no-deps web achtergrond >/dev/null 2>&1; netwerk; gezond || fout "het CRM reageert niet. Bekijk: cleancrm logboek web"; echo "Opnieuw gestart." ;;
   status) dc ps --format 'table {{.Service}}\t{{.Status}}'; echo; gezond 3 && echo "Webserver en database: in orde" || echo "Webserver of database: reageert niet"; echo "Adres:          $(waarde APP_URL)"; echo "Vrije ruimte:   $(df -h "$CRM_MAP" | awk 'NR==2{print $4}')"
     l="$(find "$CRM_MAP/backups" -name 'cleancrm-*.bak' -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2)"; echo "Laatste back-up: ${l:-nog geen}" ;;
   logboek) dc logs --tail "${REGELS:-120}" "$@" ;;
+  netwerk) netwerk ;;
   bouw) bouw "$@" ;;
   backup) cli web node dist/cli.mjs backup ;;
   backups) cli web node dist/cli.mjs backups ;;
@@ -54,7 +57,7 @@ case "$OPDR" in
     if [ -z "${1:-}" ] && git -C "$CRM_BRON" rev-parse >/dev/null 2>&1; then git -C "$CRM_BRON" pull -q --ff-only || fout "de nieuwe versie kon niet worden opgehaald."; fi
     oud="$(waarde CRM_IMAGE)"; nieuw="v$(date +%Y%m%d-%H%M%S)"; echo "Nieuwe versie bouwen, het CRM blijft intussen bereikbaar"; bouw "$nieuw"; echo "Back-up maken"; cli web node dist/cli.mjs backup
     cp -a "$COMPOSE" "$COMPOSE.vorige"; install -m 644 "$CRM_BRON/deploy/docker-compose.yml" "$CRM_BRON/deploy/Caddyfile" "$CRM_MAP/deploy/"; zet CRM_IMAGE "$nieuw"
-    if dc up -d --remove-orphans >/tmp/cleancrm-bijwerken.log 2>&1 && gezond; then printf 'CRM_MAP=%q\nCRM_BRON=%q\n' "$CRM_MAP" "$CRM_BRON" > /etc/cleancrm.conf; install -m 755 "$CRM_BRON/deploy/cleancrm" /usr/local/bin/cleancrm.nieuw; mv /usr/local/bin/cleancrm.nieuw /usr/local/bin/cleancrm
+    if dc up -d --remove-orphans >/tmp/cleancrm-bijwerken.log 2>&1 && netwerk && gezond; then printf 'CRM_MAP=%q\nCRM_BRON=%q\n' "$CRM_MAP" "$CRM_BRON" > /etc/cleancrm.conf; install -m 755 "$CRM_BRON/deploy/cleancrm" /usr/local/bin/cleancrm.nieuw; mv /usr/local/bin/cleancrm.nieuw /usr/local/bin/cleancrm
       docker images cleancrm --format '{{.Tag}}' | grep '^v' | sort -r | tail -n +3 | while read -r t; do [ "$t" = "$oud" ] || docker rmi "cleancrm:$t" >/dev/null 2>&1 || true; done; echo "Bijgewerkt. De vorige versie blijft bewaard."; exit 0
     else tail -5 /tmp/cleancrm-bijwerken.log; dc logs --tail 20 migratie web; mv "$COMPOSE.vorige" "$COMPOSE"; zet CRM_IMAGE "$oud"; start; fout "de nieuwe versie startte niet. De vorige versie draait weer."; fi ;;
   beheerder) [ $# -ge 2 ] || fout "gebruik: cleancrm beheerder naam@bedrijf.nl \"Voornaam Achternaam\""; cli web node dist/cli.mjs admin "$1" "${*:2}" ;;
