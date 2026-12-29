@@ -28,7 +28,7 @@ export function diff(before: any, after: any): Record<string, { van: unknown; na
 export async function activity(tx: Tx | typeof db, a: Actor, d: { type: string; title: string; body?: string | null; customerId?: string | null; dealId?: string | null; at?: Date; direction?: string; durationSec?: number; meta?: any }) {
   return tx.activity.create({ data: { ...d, userId: a.id, actor: a.name, meta: d.meta ?? {} } });
 }
-export async function notify(userIds: (string | null | undefined)[], n: { title: string; body?: string; link?: string; type?: string }) {
+export async function notify(userIds: (string | null | undefined)[], n: { title: string; body?: string; link?: string; type?: string; /** Bericht waar de telefoon knoppen bij toont. */ post?: { id: string; auto: boolean } }) {
   const ids = [...new Set(userIds.filter((x): x is string => !!x))];
   if (!ids.length) return;
   await db.notification.createMany({ data: ids.map((userId) => ({ userId, title: n.title, body: n.body, link: n.link, type: n.type ?? "INFO" })) });

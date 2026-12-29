@@ -45,7 +45,9 @@ In Claude Code typt u daarna `/mcp`, kiest u clean-crm en logt u in. Opent Codex
 | --- | --- |
 | Lezen wat u zelf ook mag zien | Goedkeuren |
 | Voorstellen klaarzetten: offerte, taak, afspraak, lead, notitie, e-mail | E-mails of offertes versturen |
-| Concepten maken: campagne, advertenties, landingspagina, video, berichten | Publiceren of budget uitgeven |
+| Concepten maken: campagne, advertenties, landingspagina, video, berichten | Publiceren, budget uitgeven of een campagne starten |
+| Beeld in de beeldbank zetten en kiezen | Gebruiksrechten of toestemming van mensen bevestigen |
+| Een betaalde foto, video of stem voorstellen, met de prijs erbij | Kosten maken |
 | Zien of een voorstel is goedgekeurd | Verwijderen, betalen, instellingen, sleutels, back-ups |
 
 De server dwingt dit af met een vaste lijst van toegestane adressen. Een nieuw onderdeel van het CRM is dicht totdat het bewust wordt opengezet.
@@ -59,6 +61,34 @@ Alles wat wordt klaargezet, staat in het menu bij "Wacht op goedkeuring", met de
 Het CRM kan niet nagaan of een bedrag of aantal uren echt van u komt. Daarom staat erbij: "Opgegeven via Claude, controleer dit", of de naam van de andere app. Een getal dat al in het CRM staat, zoals het vaste aantal uren van een klant, krijgt die melding niet.
 
 Een voorstel vervalt na 30 dagen. Afgehandelde voorstellen worden na 90 dagen opgeruimd.
+
+## Foto's, video's en sociale media
+
+U kunt bijvoorbeeld zeggen: "Maak een video van 15 seconden over glasbewassing in Utrecht en zet hem klaar voor Instagram en Facebook." De app regelt dan alles tot aan uw akkoord.
+
+**Beeld toevoegen.** De app zoekt eerst in uw eigen beeldbank. Nieuw beeld komt binnen via een openbare https-link of via een uploadlink. Een uploadlink werkt één keer en is 10 minuten geldig. Via een link mag een bestand hoogstens 100 MB zijn, via een uploadlink samen 50 MB. Het CRM controleert het echte bestandstype. SVG en webpagina's worden geweigerd.
+
+**Rechten.** Een app kan alleen melden dat beeld met AI is gemaakt. Dat het uw eigen materiaal is, of dat u een licentie heeft, bevestigt u zelf in de beeldbank. U geeft daar ook aan of er herkenbare mensen op staan. Zonder bevestiging komt beeld nergens in, en zonder toestemming gaat een foto met mensen niet naar een AI-dienst.
+
+**Kosten.** AI-foto's, bewegend beeld en een ElevenLabs-stem kosten geld bij de dienst die u koppelt. De app maakt daarvan een voorstel met de prijs. Pas als u in het CRM op "Akkoord" drukt, wordt er besteld. Alles telt mee in één maandlimiet, die u instelt bij Instellingen, Videostudio. De montage van een video doet uw eigen server, zonder kosten.
+
+**Een bericht goedkeuren.** U krijgt een melding op uw telefoon met Goedkeuren, Aanpassen en Weigeren. Goedkeuren opent eerst het voorbeeld in de app, zodat er nooit iets online gaat vanaf een vergrendeld scherm. Bij Weigeren kunt u een reden geven; de app kan daarmee een nieuwe versie maken. Verandert een bericht na uw akkoord, dan vervalt dat akkoord.
+
+**Onzekere plaatsing.** Is niet duidelijk of een kanaal het bericht heeft geplaatst, dan probeert het CRM het niet opnieuw. U krijgt daar een melding van, zodat er geen dubbele berichten ontstaan.
+
+### Automatisch plaatsen
+
+Dit staat standaard uit. Alleen de beheerder zet het aan, bij Social media, Kanalen. Een AI-app kan dat niet.
+
+- U kiest per kanaal, met een maximum per dag en vaste tijden.
+- U krijgt altijd minstens 30 minuten vooraf een melding en kunt het bericht tegenhouden.
+- Het geldt alleen voor gewone berichten waarbij elke controle slaagt en de beeldrechten bekend zijn. Eén aandachtspunt, zoals een getal dat niet in uw bedrijfsprofiel staat, is genoeg om op uw akkoord te wachten.
+- De noodstop zet alles uit en haalt ingeplande berichten terug.
+- Advertenties, budgetten en campagnes vallen hier nooit onder. Die vragen altijd uw goedkeuring.
+
+### Eerlijke reclame
+
+Het CRM houdt tegen dat AI-beeld wordt getoond als echt voor-en-na-resultaat, echte medewerker of echt project. Een nagemaakte stem van een echt persoon werkt pas als de toestemming is vastgelegd. Kanalen die een AI-label ondersteunen, krijgen dat label mee.
 
 ## Stoppen
 

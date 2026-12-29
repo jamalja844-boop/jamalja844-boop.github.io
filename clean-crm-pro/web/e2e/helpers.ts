@@ -12,3 +12,9 @@ export async function sign(p: Page) { const c = p.getByRole("img", { name: "Teke
 export const toast = (p: Page, t: string | RegExp) => expect(p.getByText(t).first()).toBeVisible({ timeout: 15000 });
 /** Wacht kort of iets zichtbaar wordt. */
 export const seen = (l: Locator, timeout = 2500) => l.first().waitFor({ timeout }).then(() => true, () => false);
+/** Koppelt een AI-app zoals Claude dat doet, voor wie nu is ingelogd, en geeft een functie terug om de MCP-functies te gebruiken. */
+export async function aiApp(p: Page) {
+  const { createHash, randomBytes } = await import("node:crypto"), v = randomBytes(32).toString("base64url"), uri = "https://claude.ai/api/mcp/auth_callback", id = (await (await p.request.post("/oauth/register", { data: { client_name: "Claude", redirect_uris: [uri] } })).json()).client_id; const q = new URLSearchParams({ response_type: "code", client_id: id, redirect_uri: uri, code_challenge: createHash("sha256").update(v).digest("base64url"), code_challenge_method: "S256", state: "x", scope: "crm offline_access", resource: `${process.env.E2E_URL ?? "http://localhost:3100"}/mcp` });
+  const g = await (await p.request.post("/api/v1/claude/authorize", { data: { verzoek: q.toString(), akkoord: true } })).json(), t = await (await p.request.post("/oauth/token", { form: { grant_type: "authorization_code", code: new URL(g.url).searchParams.get("code")!, client_id: id, redirect_uri: uri, code_verifier: v } })).json();
+  return async (name: string, args: object) => { const r = await p.request.post("/mcp", { headers: { authorization: `Bearer ${t.access_token}`, accept: "application/json, text/event-stream" }, data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } } }), s = await r.text(), d = JSON.parse(s.includes("data: ") ? s.split("data: ")[1].split("\n")[0] : s), x = d.result.content[0].text as string; if (d.result.isError) throw new Error(x); return JSON.parse(x); };
+}

@@ -72,12 +72,29 @@ export const CLIP_MODELS: ClipModel[] = [
   { key: "gemini-omni-1.2-flash", provider: "GOOGLE", label: "Google Gemini Omni", sub: "Opvolger van Veo bij Google", perSecond: 0.07, seconds: [4, 6, 8, 10], text: true, square: false, exact: false },
 ];
 export const HEYGEN_PER_SECOND = 0.12;
+/** ElevenLabs rekent per teken. Prijs in dollars per 1000 tekens zonder abonnementskorting, dus een schatting naar boven. */
+export const VOICE_PER_1000 = 0.1; export const voicePrice = (units: number) => (units / 1000) * VOICE_PER_1000;
+
+// ── AI-foto's ──
+export const IMAGE_RATIOS = ["1:1", "4:5", "9:16", "1.91:1"] as const; export type ImageRatio = (typeof IMAGE_RATIOS)[number];
+export const IMAGE_RATIO_LABEL: Record<ImageRatio, string> = { "1:1": "Vierkant", "4:5": "Staand", "9:16": "Schermvullend", "1.91:1": "Liggend" };
+/** `each`: prijs per foto in dollars. `sizes`: wat de dienst per vorm levert; daarna snijdt het CRM de foto op maat. */
+export type ImageModel = { key: string; provider: "RUNWAY" | "GOOGLE"; label: string; sub: string; each: number; exact: boolean; sizes: Record<ImageRatio, string>; size?: string };
+const G: Record<ImageRatio, string> = { "1:1": "1:1", "4:5": "4:5", "9:16": "9:16", "1.91:1": "16:9" };
+/** Modellen volgens de officiële SDK's van Google en Runway, prijzen volgens hun prijslijst, nagekeken op 29 december 2026. */
+export const IMAGE_MODELS: ImageModel[] = [
+  { key: "gemini-nano-banana-2.1", provider: "GOOGLE", label: "Nano Banana 2.1", sub: "Scherp genoeg voor advertenties", each: 0.06, exact: false, sizes: G, size: "2K" },
+  { key: "gemini-3.1-flash-lite-image", provider: "GOOGLE", label: "Nano Banana 2 Lite", sub: "Snel en voordelig", each: 0.04, exact: false, sizes: G, size: "1K" },
+  { key: "nano_banana_2.1", provider: "RUNWAY", label: "Nano Banana 2.1", sub: "Via uw Runway-account", each: 0.06, exact: true, sizes: { "1:1": "2048:2048", "4:5": "1856:2304", "9:16": "1536:2752", "1.91:1": "2752:1536" } },
+  { key: "gen4_image", provider: "RUNWAY", label: "Runway Gen-4 Image", sub: "Via uw Runway-account", each: 0.08, exact: true, sizes: { "1:1": "1080:1080", "4:5": "1080:1440", "9:16": "1080:1920", "1.91:1": "1920:1080" } },
+];
+export const imageModel = (k?: string | null) => IMAGE_MODELS.find((m) => m.key === k);
 export const PROVIDER_INFO: Record<VideoProviderKey, { label: string; what: string; need: string; where: string; host: string; setting: string }> = {
   ELEVENLABS: { label: "ElevenLabs", what: "Spreekt het script uit met een stem uit uw eigen account, ook met uw eigen stem.", need: "Een betaald abonnement met API-sleutel. Voor uw eigen stem maakt u die eerst aan in uw ElevenLabs-account.", where: "elevenlabs.io, Developers, API Keys", host: "https://elevenlabs.io/app/developers/api-keys", setting: "vidEleven" },
   HEYGEN: { label: "HeyGen", what: "Laat een AI-presentator het script uitspreken, ook een digitale versie van uzelf.", need: "Een API-sleutel en API-tegoed. API-tegoed staat los van een gewoon HeyGen-abonnement.", where: "app.heygen.com, Settings, API", host: "https://app.heygen.com/settings", setting: "vidHeygen" },
-  RUNWAY: { label: "Runway", what: "Maakt van een foto of beschrijving een bewegend beeld. Via Runway gebruikt u ook Google Veo en Kling.", need: "Een ontwikkelaarsaccount met API-sleutel en tegoed. Dit staat los van een gewoon Runway-abonnement.", where: "dev.runwayml.com, API Keys", host: "https://dev.runwayml.com", setting: "vidRunway" },
+  RUNWAY: { label: "Runway", what: "Maakt foto's en bewegend beeld. Via Runway gebruikt u ook Google Veo, Kling en Nano Banana.", need: "Een ontwikkelaarsaccount met API-sleutel en tegoed. Dit staat los van een gewoon Runway-abonnement.", where: "dev.runwayml.com, API Keys", host: "https://dev.runwayml.com", setting: "vidRunway" },
   KLING: { label: "Kling AI", what: "Maakt van een foto of beschrijving een bewegend beeld.", need: "Een API-sleutel en API-tegoed bij Kling.", where: "kling.ai, API-platform", host: "https://kling.ai/dev", setting: "vidKling" },
-  GOOGLE: { label: "Google Gemini Omni", what: "Maakt van een foto of beschrijving een bewegend beeld.", need: "Een API-sleutel van Google AI Studio met betaling ingeschakeld.", where: "aistudio.google.com, API keys", host: "https://aistudio.google.com/apikey", setting: "vidGoogle" },
+  GOOGLE: { label: "Google", what: "Maakt foto's en bewegend beeld, van een beschrijving of een eigen foto.", need: "Een API-sleutel van Google AI Studio met betaling ingeschakeld.", where: "aistudio.google.com, API keys", host: "https://aistudio.google.com/apikey", setting: "vidGoogle" },
 };
 export const clipModel = (k: string) => CLIP_MODELS.find((m) => m.key === k);
 export const usd = (n: number) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "USD", minimumFractionDigits: 2 }).format(n);

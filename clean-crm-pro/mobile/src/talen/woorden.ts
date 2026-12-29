@@ -1,5 +1,8 @@
 /** Vertalingen: Engels, Arabisch, Frans, Duits, Spaans, Turks, Pools. De Nederlandse tekst is de sleutel. test/unit.test.mjs controleert of alles vertaald is. */
 export const WOORDEN: Record<string, readonly string[]> = {
+"Aanpassen": ["Edit", "تعديل", "Modifier", "Bearbeiten", "Editar", "Düzenle", "Edytuj"],
+"Goedkeuren": ["Approve", "موافقة", "Approuver", "Genehmigen", "Aprobar", "Onayla", "Zatwierdź"],
+"Weigeren": ["Reject", "رفض", "Refuser", "Ablehnen", "Rechazar", "Reddet", "Odrzuć"],
 "{bedrag} per maand": ["{bedrag} per month", "{bedrag} شهريًا", "{bedrag} par mois", "{bedrag} pro Monat", "{bedrag} al mes", "ayda {bedrag}", "{bedrag} miesięcznie"],
 "{bedrag} per maand vast": ["{bedrag} fixed per month", "{bedrag} ثابتة شهريًا", "{bedrag} fixes par mois", "{bedrag} fest pro Monat", "{bedrag} fijos al mes", "ayda sabit {bedrag}", "{bedrag} stałe miesięcznie"],
 "{n} uur": ["{n} h", "{n} ساعة", "{n} h", "{n} Std.", "{n} h", "{n} saat", "{n} godz."],

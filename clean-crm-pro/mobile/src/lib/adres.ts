@@ -16,3 +16,5 @@ export function qrCode(tekst: string, server: string): string | null {
   if (m[1].toLowerCase() !== server.toLowerCase() && !m[1].startsWith("cleancrm")) return null; try { return decodeURIComponent(m[2]); } catch { return null; }
 }
 export const isAppLink = (u: string, server: string) => u === server || u.startsWith(server + "/") || u.startsWith("about:") || u.startsWith("blob:" + server + "/");
+/** Waar een knop onder een melding heen gaat. Alleen voor een bericht dat op akkoord wacht; al het andere opent de gewone link. */
+export const knopLink = (link: string | null | undefined, knop: string) => { const id = /^\/goedkeuren\/bericht\/([\w-]+)$/.exec(link ?? "")?.[1]; return !id ? link ?? undefined : knop === "aanpassen" ? `/marketing/social/${id}` : knop === "weigeren" ? `/goedkeuren/bericht/${id}?actie=weigeren` : link!; };

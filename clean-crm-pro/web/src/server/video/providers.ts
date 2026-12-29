@@ -1,4 +1,4 @@
-import { clipModel, PROVIDER_INFO, type VideoProviderKey } from "@/shared/video";
+import { clipModel, imageModel, type ImageRatio, PROVIDER_INFO, type VideoProviderKey } from "@/shared/video";
 import { bad } from "../http";
 import { getSecret, getSetting } from "../settings";
 import type { Word } from "./voice";
@@ -47,6 +47,15 @@ export async function pollClip(p: VideoProviderKey, id: string): Promise<Polled>
   if (p === "KLING") { const j = await call("KLING", `/tasks?task_ids=${encodeURIComponent(id)}`); const t = (j.data ?? []).find((x: any) => x.id === id); if (!t || ["submitted", "processing"].includes(t.status)) return { state: "BEZIG" }; const v = t.outputs?.find((x: any) => x.type === "video" && x.url); return v ? { state: "KLAAR", url: v.url } : { state: "FOUT", error: nl("KLING", 400, t.message ?? "De video is niet gelukt").message }; }
   if (p === "GOOGLE") return omni(await call("GOOGLE", `/v1beta/interactions/${encodeURIComponent(id)}`));
   const j = (await call("HEYGEN", `/v3/videos/${encodeURIComponent(id)}`)).data ?? {}; if (j.status === "completed" && j.video_url) return { state: "KLAAR", url: j.video_url }; if (j.status === "failed") return { state: "FOUT", error: nl("HEYGEN", 400, j.failure_message ?? j.error?.message ?? j.failure_code ?? "De presentator is niet gelukt").message }; return { state: "BEZIG" };
+}
+
+// ── Foto's ──
+/** Eén foto. Google geeft hem direct terug, Runway werkt met een opdrachtnummer dat pollClip volgt. */
+export async function startImage(o: { model: string; prompt: string; ratio: ImageRatio; image: Buffer | null }): Promise<Started> {
+  const m = imageModel(o.model); if (!m) throw bad("Kies een geldig fotomodel"); const b64 = o.image?.toString("base64"), size = m.sizes[o.ratio];
+  if (m.provider === "RUNWAY") { const j = await call("RUNWAY", "/v1/text_to_image", { body: { model: m.key, promptText: o.prompt.slice(0, 1000), ratio: size, ...(b64 && { referenceImages: [{ uri: `data:image/jpeg;base64,${b64}` }] }) } }); return { externalId: j.id, estimate: j.estimatedCost?.credits != null ? j.estimatedCost.credits / 100 : undefined }; }
+  const j = await call("GOOGLE", "/v1beta/interactions", { timeout: 240000, body: { model: m.key, input: [...(b64 ? [{ type: "image", mime_type: "image/jpeg", data: b64 }] : []), { type: "text", text: o.prompt }], response_format: { type: "image", aspect_ratio: size, image_size: m.size, mime_type: "image/jpeg" } } });
+  const v = [j.output_image, ...(j.steps ?? []).flatMap((s: any) => s.content ?? [])].find((c: any) => c && (c.type === "image" || c === j.output_image) && (c.data || c.uri)); if (!v) throw new ProviderError(`Google gaf geen foto terug${j.errors?.[0]?.message ? `: ${String(j.errors[0].message).slice(0, 200)}` : ". Pas de beschrijving aan."}`); return { externalId: j.id, data: v.data ? Buffer.from(v.data, "base64") : undefined, url: v.uri };
 }
 
 // ── HeyGen ──

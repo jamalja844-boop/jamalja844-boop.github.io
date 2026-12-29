@@ -42,6 +42,7 @@ model User {
   pushDevices      PushDevice[]
   mcpLinks         McpLink[]
   mcpProposals     McpProposal[]
+  mediaUploads     MediaUpload[]
 
   @@index([role])
 }
@@ -148,6 +149,62 @@ model McpProposal {
   decidedAt DateTime?
 
   @@index([userId, status])
+}
+
+/// Eenmalige link waarmee een AI-app of telefoon een bestand in de beeldbank zet. Alleen een afdruk van de code wordt bewaard.
+model MediaUpload {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkId    String?
+  app       String?
+  alt       String?
+  tags      String[]  @default([])
+  ai        Boolean   @default(false)
+  expiresAt DateTime
+  usedAt    DateTime?
+  assetIds  String[]  @default([])
+  createdAt DateTime  @default(now())
+}
+
+/// Bestelde AI-foto's: één regel per foto, met de goedgekeurde prijs.
+model ImageOrder {
+  id         String    @id @default(cuid())
+  batch      String
+  provider   String
+  model      String
+  prompt     String
+  ratio      String
+  sourceId   String?
+  status     String    @default("WACHT")
+  externalId String?
+  assetId    String?
+  estimate   Decimal   @db.Decimal(10, 4)
+  error      String?
+  approvedBy String?
+  createdBy  String?
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([status])
+  @@index([batch])
+}
+
+/// Kostenboek van alle AI-diensten, in dollars. Blijft staan als een video of foto wordt verwijderd, zodat de maandlimiet klopt.
+model AiCost {
+  id        String   @id
+  provider  String
+  kind      String
+  label     String
+  estimate  Decimal  @db.Decimal(10, 4)
+  cost      Decimal? @db.Decimal(10, 4)
+  units     Int?
+  void      Boolean  @default(false)
+  by        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model PushDevice {
@@ -1103,26 +1160,35 @@ model AdBrand {
 
 /// Beeld, video en geluid. Alleen materiaal met bevestigde gebruiksrechten mag in een advertentie.
 model AdAsset {
-  id        String    @id @default(cuid())
-  kind      String    @default("IMAGE")
-  name      String
-  mime      String
-  path      String
-  size      Int
-  width     Int?
-  height    Int?
-  seconds   Decimal?  @db.Decimal(8, 2)
-  source    String    @default("UPLOAD")
-  sourceUrl String?
-  alt       String?
-  tags      String[]  @default([])
-  rights    String    @default("ONBEVESTIGD")
-  license   String?
-  rightsBy  String?
-  rightsAt  DateTime?
-  createdBy String?
-  createdAt DateTime  @default(now())
-  ads       Ad[]
+  id         String    @id @default(cuid())
+  kind       String    @default("IMAGE")
+  name       String
+  mime       String
+  path       String
+  size       Int
+  width      Int?
+  height     Int?
+  seconds    Decimal?  @db.Decimal(8, 2)
+  source     String    @default("UPLOAD")
+  sourceUrl  String?
+  alt        String?
+  tags       String[]  @default([])
+  rights     String    @default("ONBEVESTIGD")
+  license    String?
+  rightsBy   String?
+  rightsAt   DateTime?
+  /// Naam van de AI-app die het bestand aanleverde via /mcp of een uploadlink.
+  via        String?
+  /// Gevuld zolang alleen een AI-app zei dat dit AI-beeld is. Leeg zodra een medewerker de rechten heeft bevestigd.
+  rightsVia  String?
+  /// Herkenbare mensen in beeld: ONBEKEND, GEEN, TOESTEMMING of ZONDER.
+  people     String    @default("ONBEKEND")
+  peopleNote String?
+  peopleBy   String?
+  peopleAt   DateTime?
+  createdBy  String?
+  createdAt  DateTime  @default(now())
+  ads        Ad[]
 
   @@index([kind, rights])
   @@index([sourceUrl])
@@ -1345,6 +1411,12 @@ model SocialPost {
   approvedBy   String?
   publishedAt  DateTime?
   error        String?
+  /// Ingepland door "Automatisch plaatsen". De bedenktijd loopt tot autoAt.
+  auto         Boolean        @default(false)
+  autoAt       DateTime?
+  rejectedAt   DateTime?
+  rejectedBy   String?
+  rejectNote   String?
   createdBy    String?
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt

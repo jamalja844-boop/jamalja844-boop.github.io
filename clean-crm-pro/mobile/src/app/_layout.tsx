@@ -13,7 +13,7 @@ import { InstrumentSans_500Medium } from "@expo-google-fonts/instrument-sans/500
 import { InstrumentSans_600SemiBold } from "@expo-google-fonts/instrument-sans/600SemiBold";
 import { LockKeyhole } from "lucide-react-native";
 import { ApiFout } from "@/lib/api";
-import { opMelding } from "@/lib/melden";
+import { meldKnoppen, opMelding } from "@/lib/melden";
 import { naar } from "@/lib/openen";
 import { SessieProvider, useSessie } from "@/lib/sessie";
 import { TaalProvider, useT } from "@/lib/taal";
@@ -29,6 +29,7 @@ function Schermen() {
   // Verstuur wat is blijven staan: bij het openen, als er weer internet is, en anders elke minuut.
   useEffect(() => { if (fase !== "klaar") return; const ga = () => void verwerk().then((n) => { if (n) { meld(t("Alsnog verstuurd: {n}", { n })); void c.invalidateQueries(); } }).catch(() => {}); ga(); const a = AppState.addEventListener("change", (x) => { focusManager.setFocused(x === "active"); if (x === "active") ga(); }), n = Network.addNetworkStateListener((s) => { if (s.isInternetReachable !== false && s.isConnected) ga(); }), i = setInterval(ga, 60000); return () => { a.remove(); n.remove(); clearInterval(i); }; }, [fase, c, meld, t]);
   useEffect(() => (fase === "klaar" ? opMelding((l) => setTimeout(() => naar(l ?? "/"), 50)) : undefined), [fase, r]);
+  useEffect(() => { if (fase === "klaar") void meldKnoppen(t); }, [fase, t]);
   if (fase === "laden") return <View style={{ flex: 1, backgroundColor: k.navy }} />;
   const kop = { headerShown: true, headerBackButtonDisplayMode: "minimal" as const, headerTitleStyle: { fontFamily: letter.titel, fontSize: 19 }, headerStyle: { backgroundColor: k.vlak }, headerTintColor: k.inkt, headerShadowVisible: false };
   return <View style={{ flex: 1, backgroundColor: k.bg }}><StatusBar style={nacht ? "light" : "dark"} /><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: k.bg } }}>

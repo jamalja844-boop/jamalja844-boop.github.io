@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import Constants from "expo-constants";
+import { knopLink } from "./adres";
 import { roep } from "./api";
 import { gewoon } from "./kluis";
 /**
@@ -22,4 +23,12 @@ export async function planHerinneringen(diensten: { startAt: string; naam: strin
   if (web) return; await Notifications.cancelAllScheduledNotificationsAsync(); if (!(await herinnerAan()) || !(await mag())) return;
   for (const d of diensten.slice(0, 40)) { const op = new Date(+new Date(d.startAt) - 36e5); if (+op > Date.now() + 60e3) await Notifications.scheduleNotificationAsync({ content: { title: tekst(d), body: d.adres ?? "", data: { link: "/mijn-werk" }, sound: "default" }, trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: op } }); }
 }
-export const opMelding = (f: (link?: string) => void) => { if (web) return () => {}; const s = Notifications.addNotificationResponseReceivedListener((e) => f(e.notification.request.content.data?.link as string | undefined)); const l = Notifications.getLastNotificationResponse(); if (l) { Notifications.clearLastNotificationResponse(); f(l.notification.request.content.data?.link as string | undefined); } return () => s.remove(); };
+/**
+ * Knoppen onder een melding over een bericht voor social media. Elke knop opent de app op het bericht zelf:
+ * goedkeuren kan dus nooit vanaf een vergrendeld scherm en altijd pas na het bekijken.
+ */
+export async function meldKnoppen(t: (nl: string) => string) {
+  if (web) return; const knop = (identifier: string, tekst: string, isDestructive = false) => ({ identifier, buttonTitle: t(tekst), options: { opensAppToForeground: true, isAuthenticationRequired: true, isDestructive } });
+  await Notifications.setNotificationCategoryAsync("bericht", [knop("goedkeuren", "Goedkeuren"), knop("aanpassen", "Aanpassen"), knop("weigeren", "Weigeren", true)]).catch(() => null); await Notifications.setNotificationCategoryAsync("berichtautomatisch", [knop("bekijken", "Bekijken"), knop("aanpassen", "Aanpassen"), knop("weigeren", "Weigeren", true)]).catch(() => null);
+}
+export const opMelding = (f: (link?: string) => void) => { if (web) return () => {}; const ga = (e: Notifications.NotificationResponse) => f(knopLink(e.notification.request.content.data?.link as string | undefined, e.actionIdentifier)); const s = Notifications.addNotificationResponseReceivedListener(ga); const l = Notifications.getLastNotificationResponse(); if (l) { Notifications.clearLastNotificationResponse(); ga(l); } return () => s.remove(); };
