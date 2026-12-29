@@ -1,0 +1,8 @@
+import { type ReactNode } from "react";
+import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useKleur } from "@/lib/thema";
+import { Tekst } from "@/ui/basis";
+/** Indeling van de schermen vóór het inloggen. */
+export function Welkom({ titel, sub, children, onder }: { titel: string; sub: string; children: ReactNode; onder?: ReactNode }) { const k = useKleur(), i = useSafeAreaInsets(); return <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: k.bg }}><StatusBar style="light" /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}><View style={{ backgroundColor: "#0b3352", paddingTop: i.top + 34, paddingBottom: 34, paddingHorizontal: 26, borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }}><View style={{ width: "100%", maxWidth: 480, alignSelf: "center" }}><Image source={require("../../assets/logo-wit.png")} accessibilityLabel="Clean Schoonmaakbedrijf" style={{ width: 176, height: 70, marginBottom: 26 }} resizeMode="contain" /><Tekst s={31} w="titel" kleur="#fff" accessibilityRole="header">{titel}</Tekst><Tekst s={16.5} kleur="#c4d6e4" style={{ marginTop: 6 }}>{sub}</Tekst></View></View><View style={{ padding: 26, gap: 18, width: "100%", maxWidth: 532, alignSelf: "center", flex: 1 }}>{children}</View>{onder ? <View style={{ padding: 20, paddingBottom: 20 + i.bottom, alignItems: "center" }}>{onder}</View> : null}</ScrollView></KeyboardAvoidingView>; }

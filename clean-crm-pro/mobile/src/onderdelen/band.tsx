@@ -1,0 +1,10 @@
+import { View } from "react-native";
+import { Tekst } from "@/ui/basis";
+import { uur, ymd } from "@/lib/tijd";
+/** De werkdag als één balk: waar u wanneer moet zijn, en hoe laat het nu is. */
+export function Dagband({ blokken, nu = Date.now() }: { blokken: { van: string; tot: string; klaar?: boolean }[]; nu?: number }) {
+  const u = (x: string | number) => { const [h, m] = uur(x).split(":").map(Number); return h + m / 60; }, vandaag = ymd(nu), deel = blokken.map((b) => ({ a: ymd(b.van) < vandaag ? 0 : u(b.van), b: ymd(b.tot) > vandaag ? 24 : u(b.tot), klaar: b.klaar || +new Date(b.tot) < nu })).filter((b) => b.b > b.a);
+  const van = Math.max(0, Math.floor(Math.min(6, ...deel.map((b) => b.a), u(nu)))), tot = Math.min(24, Math.ceil(Math.max(20, ...deel.map((b) => b.b), u(nu)))), p = (x: number) => `${((x - van) / (tot - van)) * 100}%` as const, stap = tot - van > 16 ? 4 : 3, uren = Array.from({ length: 9 }, (_, i) => Math.ceil(van / stap) * stap + i * stap).filter((x) => x >= van && x <= tot);
+  return <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ marginTop: 6, direction: "ltr" }}><View style={{ height: 30, borderRadius: 9, backgroundColor: "rgba(255,255,255,.1)", overflow: "hidden" }}>{deel.map((b, i) => <View key={i} style={{ position: "absolute", top: 4, bottom: 4, left: p(b.a), width: `${((b.b - b.a) / (tot - van)) * 100}%`, paddingHorizontal: 1 }}><View style={{ flex: 1, borderRadius: 6, backgroundColor: b.klaar ? "rgba(255,255,255,.3)" : "#63aef2" }} /></View>)}<View style={{ position: "absolute", top: 0, bottom: 0, left: p(u(nu)), width: 2.5, marginLeft: -1, backgroundColor: "#fff" }} /></View>
+    <View style={{ height: 20, marginTop: 4 }}>{uren.map((x) => <View key={x} style={{ position: "absolute", left: p(x), width: 30, marginLeft: x === van ? 0 : x === tot ? -30 : -15 }}><Tekst s={12.5} kleur="#c4d6e4" maxFontSizeMultiplier={1.1} style={{ textAlign: x === van ? "left" : x === tot ? "right" : "center" }}>{x}</Tekst></View>)}</View></View>;
+}

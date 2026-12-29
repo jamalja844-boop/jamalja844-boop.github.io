@@ -1,0 +1,31 @@
+import { useState } from "react";
+import { I18nManager, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, Plus } from "lucide-react-native";
+import { useApi, useDoe } from "@/lib/data";
+import { roep } from "@/lib/api";
+import { naar } from "@/lib/openen";
+import { useRol } from "@/lib/rol";
+import { useSessie } from "@/lib/sessie";
+import { useT } from "@/lib/taal";
+import { useKleur } from "@/lib/thema";
+import { dagKort, dagLang, maandag, plus, uur, ymd } from "@/lib/tijd";
+import { Blad, Inhoud, Kaart, Keuze, Knop, Kop, Leeg, Merk, Regel, Scherm, Tekst, useMelding, Veld } from "@/ui/basis";
+import { Datum } from "@/ui/datum";
+import { Bladtitel } from "@/onderdelen/bladtitel";
+import { DienstKaart, STATUS } from "@/onderdelen/dienst";
+import type { Dienst, Vandaag } from "@/onderdelen/klok";
+const L = I18nManager.isRTL ? ChevronRight : ChevronLeft, R = I18nManager.isRTL ? ChevronLeft : ChevronRight;
+export default function Rooster() { const r = useRol(); return r === "ploeg" ? <Mijn /> : r === "klant" ? <Beurten /> : <Agenda />; }
+const Blader = ({ van, zet, stap, nu }: { van: string; zet: (s: string) => void; stap: number; nu: string }) => { const t = useT(); return <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><Knop icoon={L} label={t("Eerder")} druk={() => zet(plus(van, -stap))} /><Knop druk={() => zet(nu)} uit={van === nu}>{t("Vandaag")}</Knop><Knop icoon={R} label={t("Later")} druk={() => zet(plus(van, stap))} /></View>; };
+const perDag = <E extends { startAt: string }>(r: E[]) => { const m = new Map<string, E[]>(); for (const e of [...r].sort((a, b) => a.startAt.localeCompare(b.startAt))) { const d = ymd(e.startAt); m.set(d, [...(m.get(d) ?? []), e]); } return [...m]; };
+function Mijn() { const t = useT(), nu = ymd(), [van, sv] = useState(nu), q = useApi<Vandaag>("/self/today", { date: van, days: 14 }, { houd: true }); return <Scherm ververs={q.ververs} sinds={q.sinds} boven={<Bladtitel sub={`${dagKort(van)} – ${dagKort(plus(van, 13))}`}>{t("Rooster")}</Bladtitel>}><Blader van={van} zet={sv} stap={14} nu={nu} /><Inhoud q={q} hoog={130}>{(d) => d.shifts.length ? perDag<Dienst>(d.shifts).map(([x, r]) => <View key={x} style={{ gap: 10 }}><Kop>{dagLang(x)}</Kop>{r.map((s) => <DienstKaart key={s.id + s.occ} d={s} />)}</View>) : <Kaart><Leeg icoon={CalendarCheck} titel={t("Geen diensten in deze twee weken")} /></Kaart>}</Inhoud></Scherm>; }
+function Agenda() {
+  const t = useT(), nu = maandag(ymd()), [van, sv] = useState(nu), { mag } = useSessie(), q = useApi<any[]>(mag("events.read") ? "/events" : null, { from: van, to: plus(van, 7) }, { houd: true });
+  return <Scherm ververs={q.ververs} sinds={q.sinds} boven={<Bladtitel sub={`${dagKort(van)} – ${dagKort(plus(van, 6))}`} rechts={mag("events.write") ? <Knop soort="hoofd" icoon={Plus} label={t("Afspraak maken")} druk={() => naar("/agenda")} /> : null}>{t("Agenda")}</Bladtitel>}><Blader van={van} zet={sv} stap={7} nu={nu} /><Inhoud q={q} hoog={110}>{(r) => { const w = r.filter((e) => ymd(e.startAt) >= van && ymd(e.startAt) < plus(van, 7)); return w.length ? perDag<any>(w).map(([x, l]) => <View key={x} style={{ gap: 8 }}><Kop>{dagLang(x)}</Kop><Kaart style={{ paddingVertical: 4, gap: 0 }}>{l.map((e, i) => <Regel key={e.id + (e.occ ?? "")} titel={e.customer?.name ?? e.title} sub={[e.allDay ? t("Hele dag") : t("{van} tot {tot}", { van: uur(e.startAt), tot: uur(e.endAt) }), e.employees?.map((m: any) => m.firstName ?? m.employee?.firstName).filter(Boolean).join(", ")].filter(Boolean).join(", ")} rechts={e.status === "GEPLAND" ? undefined : <Merk t={STATUS[e.status]?.[1] ?? "grijs"}>{t(STATUS[e.status]?.[0] ?? e.status)}</Merk>} druk={() => naar(e.customerId ? `/klanten/${e.customerId}` : "/agenda")} laatste={i === l.length - 1} />)}</Kaart></View>) : <Kaart><Leeg icoon={CalendarCheck} titel={t("Niets in de agenda deze week")} /></Kaart>; }}</Inhoud></Scherm>;
+}
+function Beurten() {
+  const t = useT(), k = useKleur(), p = useLocalSearchParams<{ nieuw?: string }>(), [n, sn] = useState(p.nieuw === "1"), q = useApi<any[]>("/portal/planning"), nu = ymd();
+  return <Scherm ververs={q.ververs} sinds={q.sinds} boven={<Bladtitel>{t("Planning")}</Bladtitel>}><Knop soort="hoofd" icoon={CalendarPlus} druk={() => sn(true)} style={{ alignSelf: "flex-start" }}>{t("Extra beurt of afspraak")}</Knop><Inhoud q={q}>{(r) => { const l = r.filter((e) => ymd(e.endAt) >= nu); return l.length ? perDag<any>(l).slice(0, 30).map(([x, d]) => <View key={x} style={{ gap: 8 }}><Kop>{dagLang(x)}</Kop><Kaart style={{ paddingVertical: 4, gap: 0 }}>{d.map((e, i) => <Regel key={e.id + e.occ} titel={e.title} sub={<View><Tekst s={14.5} kleur={k.inkt2}>{[t("{van} tot {tot}", { van: uur(e.startAt), tot: uur(e.endAt) }), e.location, e.team?.join(", ")].filter(Boolean).join(", ")}</Tekst></View>} rechts={e.status === "GEPLAND" ? undefined : <Merk t={STATUS[e.status]?.[1] ?? "grijs"}>{t(STATUS[e.status]?.[0] ?? e.status)}</Merk>} laatste={i === d.length - 1} />)}</Kaart></View>) : <Kaart><Leeg icoon={CalendarCheck} titel={t("Er staat nog niets gepland")} /></Kaart>; }}</Inhoud>{n ? <Aanvraag dicht={() => sn(false)} /> : null}</Scherm>;
+}
+function Aanvraag({ dicht }: { dicht: () => void }) { const t = useT(), meld = useMelding(), [s, ss] = useState<"EXTRA" | "AFSPRAAK">("EXTRA"), [d, sd] = useState(plus(ymd(), 1)), [u, su] = useState("09:00"), [x, sx] = useState(""); const go = useDoe(() => roep("POST", "/portal/requests", { body: { kind: s, date: d, time: u, text: x } }), { klaar: () => { meld(t("Uw aanvraag is verstuurd. U hoort van ons.")); dicht(); }, mis: (e) => meld(t(e.message), "fout") }); return <Blad open dicht={dicht} titel={t("Aanvragen")} voet={<Knop soort="hoofd" groot bezig={go.isPending} druk={() => go.mutate()}>{t("Versturen")}</Knop>}><Keuze label={t("Soort")} waarde={s} zet={ss} opties={[["EXTRA", t("Extra beurt")], ["AFSPRAAK", t("Afspraak")]] as const} /><Datum label={t("Datum")} waarde={d} zet={sd} vanaf={ymd()} /><Keuze label={t("Tijd")} waarde={u} zet={su} opties={["08:00", "09:00", "10:00", "13:00", "15:00", "18:00"].map((y) => [y, y] as const)} /><Veld label={t("Wat heeft u nodig?")} multiline value={x} onChangeText={sx} /></Blad>; }
