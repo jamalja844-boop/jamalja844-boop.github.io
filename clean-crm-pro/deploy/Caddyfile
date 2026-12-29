@@ -1,0 +1,13 @@
+{
+	email {$CRM_EMAIL}
+}
+{$CRM_DOMEIN} {
+	encode zstd gzip
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy web:3100 {
+		header_up X-Real-IP {remote_host}
+		flush_interval -1
+	}
+}

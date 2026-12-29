@@ -1,0 +1,13 @@
+node_modules
+.next
+dist
+data
+.tmp
+e2e
+tests
+src/generated
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Beheer van CLEAN CRM PRO op de server.
+set -Eeuo pipefail
+[ -f /etc/cleancrm.conf ] && . /etc/cleancrm.conf; CRM_MAP="${CRM_MAP:-/opt/cleancrm}"; ENVB="$CRM_MAP/.env"; COMPOSE="$CRM_MAP/deploy/docker-compose.yml"
+fout() { echo "Gestopt: $*" >&2; exit 1; }
+hulp() { cat <<'T'
+CLEAN CRM PRO beheren:
+  cleancrm status                 draait alles, hoeveel ruimte is er en wanneer was de laatste back-up
+  cleancrm start | stop | herstart
+  cleancrm logboek [onderdeel]    laatste meldingen (web, achtergrond, db, redis, https)
+  cleancrm backup                 nu een back-up maken en controleren
+  cleancrm backups                overzicht van de back-ups
+  cleancrm controle NAAM          een back-up volledig teruglezen zonder iets te wijzigen
+  cleancrm herstel BESTAND        gegevens terugzetten uit een back-up
+  cleancrm kopie DOEL             back-ups versleuteld naar een andere server kopiëren (gebruiker@server:/map)
+  cleancrm bijwerken [MAP]        nieuwe versie installeren, met back-up vooraf en terugdraaien bij problemen
+  cleancrm beheerder E-MAIL NAAM  beheerder aanmaken of een nieuw wachtwoord geven
+  cleancrm testgegevens           alleen in een testomgeving (APP_ENV=test)
+T
+}
+OPDR="${1:-hulp}"; [ $# -gt 0 ] && shift || true
+case "$OPDR" in hulp|-h|--help) hulp; exit 0 ;; esac
+[ "$(id -u)" = 0 ] || fout "voer dit uit met sudo."; [ -f "$ENVB" ] || fout "$ENVB is niet gevonden. Is het CRM geïnstalleerd?"
+waarde() { sed -n "s/^$1=//p" "$ENVB" | tail -1; }
+dc() { docker compose --progress quiet --project-directory "$CRM_MAP/deploy" --env-file "$ENVB" -f "$COMPOSE" "$@"; }
+cli() { dc run --rm --no-deps -T "$@"; }
+gezond() { local p; p="$(waarde CRM_POORT)"; for _ in $(seq "${1:-60}"); do curl -fsS -m 5 "http://127.0.0.1:$p/api/v1/health" >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
+problemen() { echo; dc ps -a --format 'table {{.Service}}\t{{.Status}}'; dc logs --tail 30 migratie web 2>&1; echo; }
+start() { local log; log="$(mktemp)"; if ! dc up -d --remove-orphans --quiet-pull >"$log" 2>&1; then tail -4 "$log"; rm -f "$log"; problemen; fout "het CRM kon niet starten. Hierboven staan de laatste meldingen."; fi; rm -f "$log"; gezond || { problemen; fout "het CRM reageert niet. Hierboven staan de laatste meldingen."; }; }
+bouw() { local b="${CRM_BRON:-}" tag="${1:-huidig}"; [ -f "$b/web/Dockerfile" ] || fout "de programmacode is niet gevonden in '$b'."; local v; v="$(git -C "$b" rev-parse --short HEAD 2>/dev/null || date +%Y%m%d)"
+  # Extra instellingen voor servers achter een proxy, zie de handleiding
+  local -a extra=(); [ -n "${CRM_BOUWOPTIES:-}" ] && read -ra extra <<<"$CRM_BOUWOPTIES"
+  docker build --progress "${CRM_VOORTGANG:-quiet}" --build-arg "VERSIE=$v" "${extra[@]}" -t "cleancrm:$tag" "$b/web" >/dev/null || fout "het bouwen is niet gelukt. Herhaal met CRM_VOORTGANG=plain voor alle details."; }
+zet() { sed -i "s|^$1=.*|$1=$2|" "$ENVB"; }
+case "$OPDR" in
+  start) start; echo "CLEAN CRM PRO draait op $(waarde APP_URL)" ;;
+  stop) dc stop; echo "Gestopt. Uw gegevens blijven bewaard." ;;
+  herstart) dc up -d --force-recreate --no-deps web achtergrond >/dev/null 2>&1; gezond || fout "het CRM reageert niet. Bekijk: cleancrm logboek web"; echo "Opnieuw gestart." ;;
+  status) dc ps --format 'table {{.Service}}\t{{.Status}}'; echo; gezond 3 && echo "Webserver en database: in orde" || echo "Webserver of database: reageert niet"; echo "Adres:          $(waarde APP_URL)"; echo "Vrije ruimte:   $(df -h "$CRM_MAP" | awk 'NR==2{print $4}')"
+    l="$(find "$CRM_MAP/backups" -name 'cleancrm-*.bak' -printf '%T@ %f\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2)"; echo "Laatste back-up: ${l:-nog geen}" ;;
+  logboek) dc logs --tail "${REGELS:-120}" "$@" ;;
+  bouw) bouw "$@" ;;
+  backup) cli web node dist/cli.mjs backup ;;
+  backups) cli web node dist/cli.mjs backups ;;
+  controle) [ -n "${1:-}" ] || fout "geef de naam van een back-up op (zie: cleancrm backups)."; cli web node dist/cli.mjs verify "$1" ;;
+  herstel) f="${1:-}"; [ -n "$f" ] || fout "geef het bestand op (zie: cleancrm backups)."; n="$(basename "$f")"; [[ "$n" =~ ^cleancrm-[0-9-]+\.bak$ ]] || fout "'$n' is geen back-up van CLEAN CRM PRO."
+    if [ -f "$f" ] && [ "$(realpath "$f")" != "$(realpath -m "$CRM_MAP/backups/$n")" ]; then [ -e "$CRM_MAP/backups/$n" ] && fout "$n staat al in $CRM_MAP/backups met mogelijk een andere inhoud."; install -m 640 -o 10001 -g 10001 "$f" "$CRM_MAP/backups/$n"; geleend=ja; fi
+    [ -f "$CRM_MAP/backups/$n" ] || fout "$n is niet gevonden."; cli web node dist/cli.mjs verify "$n" || { [ "${geleend:-}" = ja ] && rm -f "$CRM_MAP/backups/$n"; fout "er is niets gewijzigd. Is deze back-up van een andere server? Zet dan eerst de APP_ENCRYPTION_KEY van die server in $ENVB."; }
+    if [ "${2:-}" != --ja ]; then read -rp "Alle huidige gegevens worden vervangen door die uit $n. Er wordt eerst een back-up van nu gemaakt. Typ HERSTEL om door te gaan: " a; [ "$a" = HERSTEL ] || { echo "Afgebroken. Er is niets gewijzigd."; exit 0; }; fi
+    gebruikers="$(dc exec -T db psql -U clean -d cleancrm -tAc 'SELECT count(*) FROM "User"' 2>/dev/null || echo 0)"; if [ "$gebruikers" -gt 0 ]; then cli web node dist/cli.mjs backup; fi
+    dc stop web achtergrond >/dev/null 2>&1; cli web node dist/cli.mjs restore "/data/backups/$n" --ja || { start; fout "het herstel is niet gelukt. De gegevens zijn niet gewijzigd."; }; cli web node dist/cli.mjs migrate; start; echo "De gegevens uit $n staan terug." ;;
+  kopie) [ -n "${1:-}" ] || fout "geef een doel op, bijvoorbeeld reserve@andereserver:/backups/crm"; command -v rsync >/dev/null || { apt-get update -qq; apt-get install -y -qq rsync >/dev/null; }; rsync -a --include='cleancrm-*.bak' --exclude='*' "$CRM_MAP/backups/" "$1/"; echo "Back-ups gekopieerd naar $1" ;;
+  bijwerken) [ -n "${1:-}" ] && { CRM_BRON="$(realpath "$1")"; [ -f "$CRM_BRON/web/Dockerfile" ] || fout "in $1 staat geen programmacode."; }; [ -f "${CRM_BRON:-}/web/Dockerfile" ] || fout "geef de map met de nieuwe versie op."
+    if [ -z "${1:-}" ] && git -C "$CRM_BRON" rev-parse >/dev/null 2>&1; then git -C "$CRM_BRON" pull -q --ff-only || fout "de nieuwe versie kon niet worden opgehaald."; fi
+    oud="$(waarde CRM_IMAGE)"; nieuw="v$(date +%Y%m%d-%H%M%S)"; echo "Nieuwe versie bouwen, het CRM blijft intussen bereikbaar"; bouw "$nieuw"; echo "Back-up maken"; cli web node dist/cli.mjs backup
+    cp -a "$COMPOSE" "$COMPOSE.vorige"; install -m 644 "$CRM_BRON/deploy/docker-compose.yml" "$CRM_BRON/deploy/Caddyfile" "$CRM_MAP/deploy/"; zet CRM_IMAGE "$nieuw"
+    if dc up -d --remove-orphans >/tmp/cleancrm-bijwerken.log 2>&1 && gezond; then printf 'CRM_MAP=%q\nCRM_BRON=%q\n' "$CRM_MAP" "$CRM_BRON" > /etc/cleancrm.conf; install -m 755 "$CRM_BRON/deploy/cleancrm" /usr/local/bin/cleancrm.nieuw; mv /usr/local/bin/cleancrm.nieuw /usr/local/bin/cleancrm
+      docker images cleancrm --format '{{.Tag}}' | grep '^v' | sort -r | tail -n +3 | while read -r t; do [ "$t" = "$oud" ] || docker rmi "cleancrm:$t" >/dev/null 2>&1 || true; done; echo "Bijgewerkt. De vorige versie blijft bewaard."; exit 0
+    else tail -5 /tmp/cleancrm-bijwerken.log; dc logs --tail 20 migratie web; mv "$COMPOSE.vorige" "$COMPOSE"; zet CRM_IMAGE "$oud"; start; fout "de nieuwe versie startte niet. De vorige versie draait weer."; fi ;;
+  beheerder) [ $# -ge 2 ] || fout "gebruik: cleancrm beheerder naam@bedrijf.nl \"Voornaam Achternaam\""; cli web node dist/cli.mjs admin "$1" "${*:2}" ;;
+  testgegevens) cli web node dist/cli.mjs testdata ;;
+  *) hulp; fout "onbekende opdracht: $OPDR" ;;
+esac
