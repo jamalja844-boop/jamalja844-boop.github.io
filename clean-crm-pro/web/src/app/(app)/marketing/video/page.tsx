@@ -1,0 +1,20 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { AlertTriangle, Clapperboard, Plus } from "lucide-react";
+import { ago } from "@/lib/format";
+import { useApi, useCan } from "@/lib/session";
+import { FORMAT_LABEL, usd, type VideoFormat } from "@/shared/video";
+import { Btn, Empty, Load, Note, PageHead, SearchBox, Seg, useParam } from "@/components/ui";
+import { NewVideo } from "@/components/video/new";
+import { VStatus } from "@/components/video/pick";
+
+export default function Videostudio() {
+  const can = useCan(), w = can("ads.write"), [q, sq] = useParam("q"), [st, sst] = useParam("status", "ALLE"), [nieuw, sn] = useParam("nieuw"), r = useApi<any>("/ads/videos", { q }, { keep: true }), s = useApi<any>("/ads/video-studio"), [open, so] = useState(false);
+  return <><PageHead back={{ href: "/marketing", label: "CLEAN ADS" }} title="Videostudio" sub="Maak video's met uw eigen beeld, stem en huisstijl. U keurt elke video goed voordat hij ergens komt.">{w && <Btn v="primary" icon={Plus} onClick={() => so(true)}>Nieuwe video</Btn>}</PageHead>
+    {s.data && !s.data.worker && <div className="mb-4"><Note tone="amber" icon={AlertTriangle}>De achtergrondserver reageert niet. U kunt video&apos;s voorbereiden; ze worden gemaakt zodra die weer draait.</Note></div>}
+    <Load q={r}>{(d) => { const n = (k: string) => d.rows.filter((v: any) => k === "ALLE" || (k === "WERK" ? !["KLAAR", "GOED"].includes(v.status) : v.status === k)); const l = n(st); return d.rows.length || q ? <><div className="mb-4 flex flex-wrap items-center gap-2"><SearchBox value={q} set={sq} placeholder="Zoeken op naam" className="min-w-[200px] flex-1 sm:max-w-xs" /><Seg label="Status" value={st} set={sst} items={[{ value: "ALLE", label: "Alle" }, { value: "WERK", label: "In bewerking" }, { value: "KLAAR", label: "Te beoordelen" }, { value: "GOED", label: "Goedgekeurd" }]} />{s.data?.used > 0 && <span className="ml-auto text-[14px] text-ink-2">AI-diensten deze maand: {usd(s.data.used)} van {usd(s.data.cap)}</span>}</div>
+      {l.length ? <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">{l.map((v: any) => <li key={v.id}><Link href={`/marketing/video/${v.id}`} className="group block overflow-hidden rounded-2xl border border-line bg-surface shadow-card transition-colors hover:border-line-strong"><span className="relative grid aspect-[4/5] place-items-center overflow-hidden bg-[#0a1a28] p-3">{v.first || v.ready ? <img loading="lazy" alt="" src={v.ready ? `/api/v1/ads/videos/${v.id}/poster?v=${encodeURIComponent(v.renderedAt)}` : `/api/v1/ads/videos/${v.id}/scenes/${v.first}/image?w=360&v=${encodeURIComponent(v.updatedAt)}`} className="absolute inset-3 size-[calc(100%-1.5rem)] object-contain transition-transform duration-300 group-hover:scale-[1.02]" /> : <Clapperboard size={34} className="text-white/50" />}<span className="num absolute right-2 bottom-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[12.5px] text-white">{v.seconds} s</span></span><span className="block space-y-1.5 p-3"><span className="line-clamp-2 leading-snug font-medium">{v.name}</span><span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1"><VStatus v={v.status} n={v.progress} /><span className="text-[13px] text-ink-2">{FORMAT_LABEL[v.format as VideoFormat].label}, {ago(v.updatedAt)}</span></span></span></Link></li>)}</ul> : <Empty icon={Clapperboard} title="Geen video's gevonden">Pas de zoekopdracht of het filter aan.</Empty>}</>
+      : <div className="rounded-2xl border border-line bg-surface shadow-card"><Empty icon={Clapperboard} title="Uw eerste video" action={w && <Btn v="primary" icon={Plus} onClick={() => so(true)}>Video maken</Btn>}>Begin met een idee, uw foto&apos;s of een pagina van uw website. U krijgt een eerste versie met script, beeld en ondertiteling, en past daarna alles aan.</Empty></div>; }}</Load>
+    {(open || nieuw) && w && <NewVideo site={s.data?.site} start={nieuw && nieuw !== "1" ? { service: nieuw } : undefined} close={() => { so(false); if (nieuw) sn(""); }} />}</>;
+}

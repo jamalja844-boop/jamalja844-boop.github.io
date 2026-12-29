@@ -1,3 +1,4 @@
+import { FORMATS } from "./ads";
 /** Videostudio: alles wat scherm en server samen moeten weten, zodat de tijdlijn in de editor precies die van de video is. */
 export const VIDEO_SECONDS = [10, 15, 20, 30, 60] as const;
 export const VIDEO_FORMATS = ["9:16", "1:1", "16:9"] as const;
@@ -81,3 +82,22 @@ export const PROVIDER_INFO: Record<VideoProviderKey, { label: string; what: stri
 export const clipModel = (k: string) => CLIP_MODELS.find((m) => m.key === k);
 export const usd = (n: number) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "USD", minimumFractionDigits: 2 }).format(n);
 export const CONSENT = "Ik bevestig dat dit de stem van {naam} is, dat {naam} toestemming heeft gegeven om deze stem met AI na te maken en te gebruiken in reclame voor Clean Schoonmaakbedrijf B.V., en dat deze toestemming op elk moment kan worden ingetrokken.";
+
+// ── Indeling: het voorbeeld in de editor en de video gebruiken dezelfde maten ──
+export type Box = { x: number; y: number; w: number; h: number; r: number };
+export type Cap = { x: number; y: number; size: number; max: number };
+export const sizeOf = (f: VideoFormat) => FORMATS[f] as readonly [number, number];
+/** Een scène zonder beeld wordt een tekstkaart, zodat er nooit een leeg vlak in de video staat. */
+export const effective = (s: Scene, hasMedia: boolean, hasPresenter: boolean): SceneKind => (s.kind === "SPLIT" && !hasPresenter ? (hasMedia ? "BEELD" : "TEKST") : s.kind === "SPLIT" && !hasMedia ? "PRESENTATOR" : s.kind === "PRESENTATOR" && !hasPresenter ? (hasMedia ? "BEELD" : "TEKST") : s.kind === "BEELD" && !hasMedia ? "TEKST" : s.kind);
+/** Vaste indeling per formaat. Op staande video blijven boven en onder vrij voor de knoppen van het platform. */
+export function layout(f: VideoFormat, k: SceneKind): { media: Box | null; presenter: Box | null; cap: Cap } {
+  const [W, H] = sizeOf(f), full = { x: 0, y: 0, w: W, h: H, r: 0 };
+  if (f === "9:16") return { BEELD: { media: full, presenter: null, cap: { x: 540, y: 1360, size: 80, max: 20 } }, PRESENTATOR: { media: null, presenter: full, cap: { x: 540, y: 1360, size: 80, max: 20 } }, SPLIT: { media: { x: 40, y: 268, w: 1000, h: 640, r: 40 }, presenter: { x: 0, y: 1056, w: 1080, h: 864, r: 0 }, cap: { x: 540, y: 1500, size: 76, max: 20 } }, TEKST: { media: null, presenter: null, cap: { x: 540, y: 1440, size: 60, max: 26 } }, SLOT: { media: null, presenter: null, cap: { x: 540, y: 1480, size: 56, max: 28 } } }[k];
+  if (f === "1:1") return { BEELD: { media: full, presenter: null, cap: { x: 540, y: 925, size: 64, max: 26 } }, PRESENTATOR: { media: null, presenter: full, cap: { x: 540, y: 925, size: 64, max: 26 } }, SPLIT: { media: { x: 0, y: 0, w: 600, h: 1080, r: 0 }, presenter: { x: 600, y: 0, w: 480, h: 1080, r: 0 }, cap: { x: 540, y: 940, size: 58, max: 28 } }, TEKST: { media: null, presenter: null, cap: { x: 540, y: 965, size: 46, max: 34 } }, SLOT: { media: null, presenter: null, cap: { x: 540, y: 985, size: 42, max: 36 } } }[k];
+  return { BEELD: { media: full, presenter: null, cap: { x: 960, y: 950, size: 68, max: 38 } }, PRESENTATOR: { media: null, presenter: full, cap: { x: 960, y: 950, size: 68, max: 38 } }, SPLIT: { media: { x: 64, y: 166, w: 1100, h: 700, r: 32 }, presenter: { x: 1220, y: 0, w: 700, h: 1080, r: 0 }, cap: { x: 1570, y: 930, size: 50, max: 21 } }, TEKST: { media: null, presenter: null, cap: { x: 960, y: 985, size: 50, max: 44 } }, SLOT: { media: null, presenter: null, cap: { x: 960, y: 995, size: 46, max: 46 } } }[k];
+}
+export type Word = { w: string; s: number; e: number };
+/** Knipt de gesproken woorden in korte regels voor in beeld. */
+export function groups(ws: Word[], max: number): Word[][] { const out: Word[][] = []; for (const w of ws) { const g = out.at(-1), len = g?.reduce((a, x) => a + x.w.length + 1, 0) ?? 0; if (g && len + w.w.length <= max && w.s - g.at(-1)!.e < 0.7 && !/[.!?:]$/.test(g.at(-1)!.w)) g.push(w); else out.push([w]); } for (let i = out.length - 1; i > 0; i--) { const t = out[i].map((x) => x.w).join(" "), p = out[i - 1]; if (t.length <= 3 && !/[.!?]$/.test(p.at(-1)!.w) && p.length > 1) out[i].unshift(p.pop()!); } return out; }
+/** Lettergrootte van een ondertitelregel in de maat van het ondertitelbestand; in gewone pixels is dat maal 0,642. */
+export const capSize = (f: VideoFormat, k: Cap, len: number) => Math.round(Math.min(k.size * 1.34, ((f === "9:16" ? 960 : f === "1:1" ? 980 : k.max < 24 ? 640 : 1700) / Math.max(1, len)) * 2.75));

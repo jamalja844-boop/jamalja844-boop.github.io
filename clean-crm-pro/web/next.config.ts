@@ -10,7 +10,7 @@ const config: NextConfig = {
   experimental: { optimizePackageImports: ["lucide-react", "recharts", "date-fns"] },
   async headers() {
     return [{ source: "/((?!api/).*)", headers: [{ key: "Content-Security-Policy", value: csp }] },
-      { source: "/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }, { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=()" }, { key: "Strict-Transport-Security", value: "max-age=31536000" }] }];
+      { source: "/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }, { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=(self)" }, { key: "Strict-Transport-Security", value: "max-age=31536000" }] }];
   },
 };
 export default config;

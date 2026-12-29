@@ -1,25 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { FORMATS } from "@/shared/ads";
-import type { Look, Scene, SceneKind, VideoFormat } from "@/shared/video";
+import { effective, layout, sizeOf, type Box, type Cap, type Look, type Scene, type SceneKind, type VideoFormat } from "@/shared/video";
 import { assetPath } from "../export";
 import { crop, loadFonts, palette, uri } from "../ads/render";
 import type { Profile } from "../ads/site";
 
-export type Box = { x: number; y: number; w: number; h: number; r: number };
-export type Cap = { x: number; y: number; size: number; max: number };
+export { effective, layout, sizeOf }; export type { Box, Cap };
 type Ctx = { format: VideoFormat; look: Look; profile: Profile; ai: boolean; hasPresenter: boolean };
-export const sizeOf = (f: VideoFormat) => FORMATS[f] as readonly [number, number];
-/** Een scène zonder beeld wordt een tekstkaart, zodat er nooit een leeg vlak in de video staat. */
-export const effective = (s: Scene, hasMedia: boolean, hasPresenter: boolean): SceneKind => (s.kind === "SPLIT" && !hasPresenter ? (hasMedia ? "BEELD" : "TEKST") : s.kind === "SPLIT" && !hasMedia ? "PRESENTATOR" : s.kind === "PRESENTATOR" && !hasPresenter ? (hasMedia ? "BEELD" : "TEKST") : s.kind === "BEELD" && !hasMedia ? "TEKST" : s.kind);
-/** Vaste indeling per formaat. Op staande video blijven boven en onder vrij voor de knoppen van het platform. */
-export function layout(f: VideoFormat, k: SceneKind): { media: Box | null; presenter: Box | null; cap: Cap } {
-  const [W, H] = sizeOf(f), full = { x: 0, y: 0, w: W, h: H, r: 0 };
-  if (f === "9:16") return { BEELD: { media: full, presenter: null, cap: { x: 540, y: 1360, size: 80, max: 20 } }, PRESENTATOR: { media: null, presenter: full, cap: { x: 540, y: 1360, size: 80, max: 20 } }, SPLIT: { media: { x: 40, y: 268, w: 1000, h: 640, r: 40 }, presenter: { x: 0, y: 1056, w: 1080, h: 864, r: 0 }, cap: { x: 540, y: 1500, size: 76, max: 20 } }, TEKST: { media: null, presenter: null, cap: { x: 540, y: 1440, size: 60, max: 26 } }, SLOT: { media: null, presenter: null, cap: { x: 540, y: 1480, size: 56, max: 28 } } }[k];
-  if (f === "1:1") return { BEELD: { media: full, presenter: null, cap: { x: 540, y: 925, size: 64, max: 26 } }, PRESENTATOR: { media: null, presenter: full, cap: { x: 540, y: 925, size: 64, max: 26 } }, SPLIT: { media: { x: 0, y: 0, w: 600, h: 1080, r: 0 }, presenter: { x: 600, y: 0, w: 480, h: 1080, r: 0 }, cap: { x: 540, y: 940, size: 58, max: 28 } }, TEKST: { media: null, presenter: null, cap: { x: 540, y: 965, size: 46, max: 34 } }, SLOT: { media: null, presenter: null, cap: { x: 540, y: 985, size: 42, max: 36 } } }[k];
-  return { BEELD: { media: full, presenter: null, cap: { x: 960, y: 950, size: 68, max: 38 } }, PRESENTATOR: { media: null, presenter: full, cap: { x: 960, y: 950, size: 68, max: 38 } }, SPLIT: { media: { x: 64, y: 166, w: 1100, h: 700, r: 32 }, presenter: { x: 1220, y: 0, w: 700, h: 1080, r: 0 }, cap: { x: 1570, y: 930, size: 50, max: 21 } }, TEKST: { media: null, presenter: null, cap: { x: 960, y: 985, size: 50, max: 44 } }, SLOT: { media: null, presenter: null, cap: { x: 960, y: 995, size: 46, max: 46 } } }[k];
-}
 async function png(el: React.ReactElement, W: number, H: number) { const r = new ImageResponse(el, { width: W, height: H, fonts: await loadFonts() }); return Buffer.from(await r.arrayBuffer()); }
 const Arc = ({ s, x, y, c, o }: { s: number; x: number; y: number; c: string; o: number }) => <svg width={s} height={s} viewBox="0 0 400 400" style={{ position: "absolute", left: x, top: y, opacity: o }}><path d="M 20 380 A 360 360 0 0 1 380 20" fill="none" stroke={c} strokeWidth="26" strokeLinecap="round" /><path d="M 100 380 A 280 280 0 0 1 380 100" fill="none" stroke={c} strokeWidth="10" strokeLinecap="round" /></svg>;
 export type Layers = { kind: SceneKind; base: string; frame: Buffer; text: Buffer | null; arc: Buffer | null; media: Box | null; presenter: Box | null; cap: Cap; dark: boolean };

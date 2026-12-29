@@ -56,3 +56,9 @@ div.leaflet-bar a, div.leaflet-bar a:hover { background: var(--surface); color: 
 [data-theme="dark"] .kaart-tegels { filter: invert(1) hue-rotate(185deg) saturate(.45) brightness(.92) contrast(.88); }
 .leaflet-tooltip.kaart-tip { background: var(--surface); color: var(--ink); border: 0; border-radius: 8px; box-shadow: var(--pop); font-size: 13.5px; padding: 4px 9px; }
 .leaflet-tooltip.kaart-tip::before { display: none; }
+/* Demonstratie van overgangen in de videostudio */
+.trans .b, .trans .s { transform-box: view-box; } .trans .b, .trans .s { animation-duration: 2.4s; animation-iteration-count: infinite; animation-delay: -.74s; animation-play-state: paused; } .trans .s { animation-name: tr-stok; }
+.trans-veeg .b { animation-name: tr-veeg; } .trans-vervaag .b { animation-name: tr-vervaag; } .trans-schuif .b { animation-name: tr-schuif; } .trans-knip .b { animation-name: tr-knip; animation-timing-function: step-end; }
+.aan .trans .b, .aan .trans .s, button:hover > .trans .b, button:hover > .trans .s { animation-play-state: running; }
+@keyframes tr-veeg { 0%, 20% { clip-path: inset(0 100% 0 0); } 55%, 100% { clip-path: inset(0); } } @keyframes tr-stok { 0%, 20% { transform: translateX(0); } 55%, 100% { transform: translateX(70px); } }
+@keyframes tr-vervaag { 0%, 20% { opacity: 0; } 55%, 100% { opacity: 1; } } @keyframes tr-schuif { 0%, 20% { transform: translateX(64px); } 55%, 100% { transform: none; } } @keyframes tr-knip { 0% { opacity: 0; } 40%, 100% { opacity: 1; } }

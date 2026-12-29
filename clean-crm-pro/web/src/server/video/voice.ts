@@ -1,11 +1,11 @@
 import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { words } from "@/shared/video";
+import { groups, words, type Word } from "@/shared/video";
 import { bad } from "../http";
 import { withTmp } from "../ads/assets";
 
-export type Word = { w: string; s: number; e: number };
+export { groups }; export type { Word };
 export const RATE = 48000;
 /** Start ffmpeg. `tick` krijgt de voortgang in seconden, `stop` breekt het proces af. */
 export function ffmpeg(args: string[], o: { timeout?: number; tick?: (sec: number) => void; stop?: () => Promise<boolean>; out?: boolean } = {}): Promise<{ log: string; out: Buffer }> {
@@ -64,6 +64,5 @@ export async function voiceTrack(parts: { data: Buffer; at: number }[], total: n
 export async function writeWav(p: Float32Array, out: string) { const b = Buffer.alloc(44 + p.length * 2); b.write("RIFF", 0); b.writeUInt32LE(36 + p.length * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(p.length * 2, 40); for (let i = 0; i < p.length; i++) b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(p[i] * 32767))), 44 + i * 2); await writeFile(out, b); }
 
 /** Ondertitels in blokjes die in één oogopslag te lezen zijn. */
-export function groups(ws: Word[], max: number): Word[][] { const out: Word[][] = []; for (const w of ws) { const g = out.at(-1), len = g?.reduce((a, x) => a + x.w.length + 1, 0) ?? 0; if (g && len + w.w.length <= max && w.s - g.at(-1)!.e < 0.7 && !/[.!?:]$/.test(g.at(-1)!.w)) g.push(w); else out.push([w]); } for (let i = out.length - 1; i > 0; i--) { const t = out[i].map((x) => x.w).join(" "), p = out[i - 1]; if (t.length <= 3 && !/[.!?]$/.test(p.at(-1)!.w) && p.length > 1) out[i].unshift(p.pop()!); } return out; }
 const ts = (t: number, sep: string) => { const ms = Math.max(0, Math.round(t * 1000)); const f = (n: number, l = 2) => String(n).padStart(l, "0"); return `${f(Math.floor(ms / 3600000))}:${f(Math.floor(ms / 60000) % 60)}:${f(Math.floor(ms / 1000) % 60)}${sep}${f(ms % 1000, 3)}`; };
 export function subtitles(ws: Word[], kind: "srt" | "vtt") { const g = groups(ws, 42); const sep = kind === "srt" ? "," : "."; return (kind === "vtt" ? "WEBVTT\n\n" : "") + g.map((x, i) => { const e = Math.min(x.at(-1)!.e + 0.25, g[i + 1]?.[0].s ?? 1e9); return `${kind === "srt" ? `${i + 1}\n` : ""}${ts(x[0].s, sep)} --> ${ts(e, sep)}\n${x.map((w) => w.w).join(" ")}\n`; }).join("\n"); }
