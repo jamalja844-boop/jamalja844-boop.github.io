@@ -15,6 +15,7 @@ CLEAN CRM PRO beheren:
   cleancrm kopie DOEL             back-ups versleuteld naar een andere server kopiëren (gebruiker@server:/map)
   cleancrm bijwerken [MAP]        nieuwe versie installeren, met back-up vooraf en terugdraaien bij problemen
   cleancrm beheerder E-MAIL NAAM  beheerder aanmaken of een nieuw wachtwoord geven
+  cleancrm apps MAP               Windows- en Android-app klaarzetten om te downloaden en automatisch bij te werken
   cleancrm testgegevens           alleen in een testomgeving (APP_ENV=test)
 T
 }
@@ -61,6 +62,9 @@ case "$OPDR" in
       docker images cleancrm --format '{{.Tag}}' | grep '^v' | sort -r | tail -n +3 | while read -r t; do [ "$t" = "$oud" ] || docker rmi "cleancrm:$t" >/dev/null 2>&1 || true; done; echo "Bijgewerkt. De vorige versie blijft bewaard."; exit 0
     else tail -5 /tmp/cleancrm-bijwerken.log; dc logs --tail 20 migratie web; mv "$COMPOSE.vorige" "$COMPOSE"; zet CRM_IMAGE "$oud"; start; fout "de nieuwe versie startte niet. De vorige versie draait weer."; fi ;;
   beheerder) [ $# -ge 2 ] || fout "gebruik: cleancrm beheerder naam@bedrijf.nl \"Voornaam Achternaam\""; cli web node dist/cli.mjs admin "$1" "${*:2}" ;;
+  apps) m="${1:-}"; [ -d "$m" ] || fout "geef de map op met de uitgepakte app-bestanden."; n=0; for f in "$m"/CLEAN-CRM-PRO-Setup-*.exe "$m"/CLEAN-CRM-PRO-Setup-*.exe.blockmap "$m"/CLEAN-CRM-PRO-*.apk; do [ -f "$f" ] || continue; case "$f" in *.apk) d=android ;; *) d=windows ;; esac; install -d -o 10001 -g 10001 "$CRM_MAP/data/apps" "$CRM_MAP/data/apps/$d"; install -m 644 -o 10001 -g 10001 "$f" "$CRM_MAP/data/apps/$d/"; echo "Klaargezet: $(basename "$f")"; n=$((n+1)); done
+    # Als laatste, zodat apps pas bijwerken als het installatiebestand er helemaal staat
+    if [ -f "$m/latest.yml" ]; then e="$(sed -n 's/^path: *//p' "$m/latest.yml" | tr -d "'\"\r")"; [ -f "$CRM_MAP/data/apps/windows/$e" ] || fout "latest.yml noemt $e, maar dat bestand ontbreekt."; install -m 644 -o 10001 -g 10001 "$m/latest.yml" "$CRM_MAP/data/apps/windows/"; fi; [ "$n" -gt 0 ] || fout "in $m staan geen app-bestanden." ;;
   testgegevens) cli web node dist/cli.mjs testdata ;;
   *) hulp; fout "onbekende opdracht: $OPDR" ;;
 esac

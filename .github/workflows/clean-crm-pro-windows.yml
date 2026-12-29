@@ -1,0 +1,55 @@
+# Bouwt de Windows-app van CLEAN CRM PRO en test het installatiebestand op echte Windows.
+# Resultaat: het onderdeel "CLEAN-CRM-PRO-windows" onderaan de pagina van deze werkstroom.
+# Zet de bestanden daarna op de eigen server met: cleancrm apps MAP (zie clean-crm-pro/docs/HANDLEIDING.md).
+name: CLEAN CRM PRO – Windows-app
+
+on:
+  push:
+    branches: [main, claude/admiring-bohr-5clwdj]
+    paths: ["clean-crm-pro/desktop/**", ".github/workflows/clean-crm-pro-windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crm-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: clean-crm-pro/desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: clean-crm-pro/desktop/package-lock.json
+      - run: npm ci
+      - name: Eenheidstests
+        run: npm test
+      - name: Installatiebestand bouwen
+        env:
+          # Optioneel: een certificaat voor code-ondertekening. Zonder certificaat toont Windows bij de eerste start een waarschuwing.
+          WIN_CSC_LINK: ${{ secrets.CRM_WIN_CERTIFICAAT }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.CRM_WIN_CERTIFICAAT_WACHTWOORD }}
+        run: |
+          if (-not $env:WIN_CSC_LINK) { Remove-Item Env:WIN_CSC_LINK, Env:WIN_CSC_KEY_PASSWORD -ErrorAction SilentlyContinue }
+          npm run bouw
+      - name: Installeren, starten, controleren en verwijderen
+        run: node test/geinstalleerd.mjs
+      - uses: actions/upload-artifact@v5
+        with:
+          name: CLEAN-CRM-PRO-windows
+          path: |
+            clean-crm-pro/desktop/dist/CLEAN-CRM-PRO-Setup-*.exe
+            clean-crm-pro/desktop/dist/CLEAN-CRM-PRO-Setup-*.exe.blockmap
+            clean-crm-pro/desktop/dist/latest.yml
+          if-no-files-found: error
+          retention-days: 60

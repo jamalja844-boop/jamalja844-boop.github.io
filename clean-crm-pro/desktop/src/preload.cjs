@@ -1,0 +1,5 @@
+// De enige brug tussen het CRM en Windows. Het CRM krijgt geen toegang tot bestanden of programma's op de computer.
+const { contextBridge, ipcRenderer: ipc } = require("electron");
+const lokaal = location.protocol === "file:";
+contextBridge.exposeInMainWorld("cleanDesktop", { versie: process.argv.find((a) => a.startsWith("--crm-versie="))?.slice(13) ?? "", melding: (n) => ipc.send("melding", { titel: String(n?.title ?? "").slice(0, 120), tekst: String(n?.body ?? "").slice(0, 300), link: n?.link ? String(n.link).slice(0, 300) : null }), aantal: (n) => ipc.send("aantal", Number(n) || 0), instellingen: () => ipc.invoke("instellingen"), instellen: (k, v) => ipc.invoke("instellen", String(k), v), updates: () => ipc.invoke("updates"), ander: () => ipc.send("ander-adres") });
+if (lokaal) contextBridge.exposeInMainWorld("cleanStart", { gegevens: () => ipc.invoke("start"), verbinden: (a) => ipc.invoke("verbinden", String(a)), opnieuw: () => ipc.send("opnieuw"), ander: () => ipc.send("ander-adres") });

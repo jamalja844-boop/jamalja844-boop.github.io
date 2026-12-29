@@ -1,0 +1,2 @@
+window.cleanStart.gegevens().then((g) => { document.querySelector("#reden").textContent = g.reden; document.querySelector("#adres").textContent = `${g.adres}. Zodra de verbinding terug is, opent het CRM vanzelf.`; });
+document.querySelector("#opnieuw").addEventListener("click", () => window.cleanStart.opnieuw()); document.querySelector("#ander").addEventListener("click", () => window.cleanStart.ander());
