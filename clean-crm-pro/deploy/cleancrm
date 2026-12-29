@@ -33,7 +33,12 @@ start() { local log; log="$(mktemp)"; if ! dc up -d --remove-orphans --quiet-pul
 bouw() { local b="${CRM_BRON:-}" tag="${1:-huidig}"; [ -f "$b/web/Dockerfile" ] || fout "de programmacode is niet gevonden in '$b'."; local v; v="$(git -C "$b" rev-parse --short HEAD 2>/dev/null || date +%Y%m%d)"
   # Extra instellingen voor servers achter een proxy, zie de handleiding
   local -a extra=(); [ -n "${CRM_BOUWOPTIES:-}" ] && read -ra extra <<<"$CRM_BOUWOPTIES"
-  docker build --progress "${CRM_VOORTGANG:-quiet}" --build-arg "VERSIE=$v" "${extra[@]}" -t "cleancrm:$tag" "$b/web" >/dev/null || fout "het bouwen is niet gelukt. Herhaal met CRM_VOORTGANG=plain voor alle details."; }
+  local log="$CRM_MAP/bouw.log"
+  docker build --progress plain --build-arg "VERSIE=$v" "${extra[@]}" -t "cleancrm:$tag" "$b/web" >"$log" 2>&1 && return 0
+  echo; echo "De laatste meldingen van de bouw (versie $v):"; sed '/^ *>>>\|^-----*$/,$d' "$log" | grep -vE '^#[0-9]+ (sha256|extracting|DONE|CACHED|transferring)|^$' | tail -25 | cut -c1-300 || true
+  echo; echo "Oorzaak:"; { grep -E "Module not found|Can't resolve|Type error|heap out of memory|No space left|no space left|npm (error|ERR)|^#[0-9.]+ [0-9.]+ E: |failed to resolve|TLS handshake|i/o timeout" "$log" || echo "zie de meldingen hierboven"; } | sed -E 's/^#[0-9]+ [0-9.]+ *//' | sort -u | head -6 | cut -c1-300 || true
+  if grep -qiE 'exit code: 137|heap out of memory|SIGKILL|Killed' "$log"; then echo "De server had te weinig geheugen. Voeg geheugen of wisselruimte (swap) toe en probeer het opnieuw."; elif grep -qiE 'no space left' "$log"; then echo "De schijf is vol. Maak ruimte vrij en probeer het opnieuw."; fi
+  fout "het bouwen is niet gelukt. Het volledige verslag staat in $log."; }
 zet() { sed -i "s|^$1=.*|$1=$2|" "$ENVB"; }
 case "$OPDR" in
   start) start; echo "CLEAN CRM PRO draait op $(waarde APP_URL)" ;;
