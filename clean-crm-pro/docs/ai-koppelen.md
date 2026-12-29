@@ -46,6 +46,7 @@ In Claude Code typt u daarna `/mcp`, kiest u clean-crm en logt u in. Opent Codex
 | Lezen wat u zelf ook mag zien | Goedkeuren |
 | Voorstellen klaarzetten: offerte, taak, afspraak, lead, notitie, e-mail | E-mails of offertes versturen |
 | Concepten maken: campagne, advertenties, landingspagina, video, berichten | Publiceren, budget uitgeven of een campagne starten |
+| Een factuur als concept klaarzetten en het voorbeeld tonen | Een factuur definitief maken, versturen, crediteren of een betaling boeken |
 | Beeld in de beeldbank zetten en kiezen | Gebruiksrechten of toestemming van mensen bevestigen |
 | Een betaalde foto, video of stem voorstellen, met de prijs erbij | Kosten maken |
 | Zien of een voorstel is goedgekeurd | Verwijderen, betalen, instellingen, sleutels, back-ups |
