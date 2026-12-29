@@ -28,12 +28,13 @@ export function calcQuote(q: QuoteInput) {
   };
 }
 export type InvLine = { quantity?: Num; unitPrice?: Num; vatRate?: Num };
-export function calcInvoice(lines: InvLine[]) {
+/** `reverse`: btw verlegd. De bedragen per tarief blijven zichtbaar, maar er wordt geen btw gerekend. */
+export function calcInvoice(lines: InvLine[], reverse = false) {
   const amounts = lines.map((l) => cents(D(l.quantity).times(D(l.unitPrice))));
   const byRate = new Map<string, Decimal>();
   lines.forEach((l, i) => { const k = D(l.vatRate).toString(); byRate.set(k, (byRate.get(k) ?? D(0)).plus(amounts[i])); });
   const subtotal = amounts.reduce((s, a) => s.plus(a), D(0));
-  const vats = [...byRate].map(([rate, base]) => ({ rate: Number(rate), base: n2(base), vat: n2(base.times(rate).div(100)) }));
+  const vats = [...byRate].map(([rate, base]) => ({ rate: Number(rate), base: n2(base), vat: reverse ? 0 : n2(base.times(rate).div(100)) }));
   const vat = vats.reduce((s, v) => s.plus(v.vat), D(0));
   return { amounts: amounts.map((a) => a.toNumber()), subtotal: n2(subtotal), vats, vat: n2(vat), total: n2(subtotal.plus(vat)) };
 }

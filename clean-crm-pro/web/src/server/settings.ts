@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { encrypt, decrypt } from "./crypto";
 import { COMPANY } from "@/shared/constants";
+import { DESIGN } from "@/shared/invoice";
 
 export const DEFAULTS = {
   company: COMPANY,
@@ -22,6 +23,8 @@ export const DEFAULTS = {
   whatsapp: { enabled: false, phoneNumberId: "" },
   routing: { geocode: false, startAddress: "Laan van Vollenhove 2081, 3706 GS Zeist" },
   numbering: { quote: "OFF-{jaar}-", contract: "OVK-{jaar}-", invoice: "{jaar}", credit: "C{jaar}" },
+  /** Ontwerp van facturen. Het huidige ontwerp blijft de standaard totdat de gebruiker iets anders kiest. */
+  invoiceDesign: DESIGN,
   attendance: { lateMinutes: 15 },
   website: { ownerId: null as string | null },
   wordpress: { url: "", user: "" },

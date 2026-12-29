@@ -26,3 +26,7 @@ export async function withLock<T>(name: string, seconds: number, fn: () => Promi
   if ((await r.set(k, v, "EX", seconds, "NX")) !== "OK") return null;
   try { return await fn(); } finally { if ((await r.get(k)) === v) await r.del(k); }
 }
+/** Zoals withLock, maar wacht netjes op zijn beurt in plaats van over te slaan. Voor opdrachten die een gebruiker dubbel kan aantikken. */
+export async function inTurn<T>(name: string, seconds: number, fn: () => Promise<T>, maxWait = 30e3): Promise<T> {
+  const end = Date.now() + maxWait; for (;;) { let done = false; const r = await withLock(name, seconds, async () => { done = true; return fn(); }); if (done) return r as T; if (Date.now() > end) throw new Error("Een vorige opdracht is nog bezig. Probeer het over een minuut opnieuw"); await new Promise((ok) => setTimeout(ok, 120)); }
+}
