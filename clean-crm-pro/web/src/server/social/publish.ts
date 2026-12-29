@@ -5,7 +5,7 @@ import { ChannelError } from "../ads/channel";
 import { brand } from "../ads/campaign";
 import type { Profile } from "../ads/site";
 import { db } from "../db";
-import { bad, notFound, type Actor } from "../http";
+import { bad, notFound, type Actor, why } from "../http";
 import { publish, withLock } from "../redis";
 import { audit, managers, nlTime, notify, SYSTEM } from "../util";
 import { claims } from "./content";
@@ -55,11 +55,14 @@ async function oneStep(p: FullPost, t: FullPost["targets"][number], media: Await
   const upd = (data: any) => db.socialTarget.update({ where: { id: t.id }, data }); const job = { post: p, target: t, account: t.account, text: fullText(p, t.account.network), media, step: (t.step ?? {}) as any, save: async (s: any) => { job.step = s; await upd({ step: s, status: "BEZIG" }); } };
   // Was de vorige poging al verstuurd zonder dat er een antwoord kwam, dan nooit blind opnieuw plaatsen.
   if (job.step.sent && !job.step.id && !job.step.finished) { await upd({ status: "ONZEKER", error: "Het bericht is verstuurd, maar er kwam geen bevestiging. Kijk op het kanaal of het er staat." }); return; }
-  try { const r = await adapter(t.account).publish(job); if ("done" in r) await upd({ status: "GEPLAATST", externalId: r.done.id, url: r.done.url ?? null, format: p.format, text: p.text, publishedAt: new Date(), error: null, nextAt: null, step: {} }); else await upd({ status: "BEZIG", nextAt: new Date(Date.now() + r.wait * 1000) }); }
+  let r: Awaited<ReturnType<ReturnType<typeof adapter>["publish"]>>; try { r = await adapter(t.account).publish(job); }
   catch (e) {
-    const x = e instanceof ChannelError ? e : new ChannelError((e as Error).message, "intern"); const unknown = !!job.step.sent && !job.step.id && !job.step.finished && x.retry && !x.code; if (unknown) return void (await upd({ status: "ONZEKER", error: `${x.message}. Kijk op het kanaal of het bericht er staat.` }));
-    const step = { ...job.step }; delete step.sent; const n = t.attempts + 1; if (x.retry && n < MAX) await upd({ status: "BEZIG", step, attempts: n, nextAt: new Date(Date.now() + 2 ** n * 60e3), error: x.message }); else await upd({ status: "FOUT", step: {}, attempts: n, nextAt: null, error: x.message });
+    const x = e instanceof ChannelError ? e : new ChannelError(why(e), "intern"); const unknown = !!job.step.sent && !job.step.id && !job.step.finished && x.retry && !x.code; if (unknown) return void (await upd({ status: "ONZEKER", error: `${x.message}. Kijk op het kanaal of het bericht er staat.` }));
+    const step = { ...job.step }; delete step.sent; const n = t.attempts + 1; if (x.retry && n < MAX) await upd({ status: "BEZIG", step, attempts: n, nextAt: new Date(Date.now() + 2 ** n * 60e3), error: x.message }); else await upd({ status: "FOUT", step: {}, attempts: n, nextAt: null, error: x.message }); return;
   }
+  if (!("done" in r)) return void (await upd({ status: "BEZIG", nextAt: new Date(Date.now() + r.wait * 1000) }));
+  // Het bericht staat er. Lukt het vastleggen niet, dan mag het nooit nog een keer worden geplaatst.
+  await upd({ status: "GEPLAATST", externalId: r.done.id, url: r.done.url ?? null, format: p.format, text: p.text, publishedAt: new Date(), error: null, nextAt: null, step: {} }).catch(async (e) => { why(e); await upd({ status: "ONZEKER", nextAt: null, error: "Het bericht is geplaatst, maar het CRM kon het niet vastleggen. Kijk op het kanaal of het er staat." }); });
 }
 const tell = async (p: SocialPost, title: string) => notify(await managers(), { title, body: p.text.slice(0, 120), link: `/marketing/social/${p.id}` });
 /** Draait elke minuut: plaatst wat aan de beurt is en rondt af wat nog bezig was. */

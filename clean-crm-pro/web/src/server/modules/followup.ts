@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db } from "../db";
-import { type Actor, bad, notFound, plain, route } from "../http";
+import { type Actor, bad, notFound, plain, route, why } from "../http";
 import { activity, addDays, audit, dateOnly, managers, notify, SYSTEM } from "../util";
 import { getSetting } from "../settings";
 import { publish, withLock } from "../redis";
@@ -44,7 +44,7 @@ export async function processFollowUps(now = new Date()) {
       if (await db.followUp.findFirst({ where: { quoteId: f.quoteId, status: "UITGEVOERD", handledAt: { gt: new Date(now.getTime() - 48 * 3600e3) } } })) continue;
       if (f.kind === "EMAIL") {
         if (q.validUntil < dateOnly()) { await db.followUp.update({ where: { id: f.id }, data: { status: "OVERGESLAGEN", reason: "Offerte is verlopen", handledAt: new Date() } }); continue; } const d = await draft(f);
-        if (cfg.autoSend && inboxFresh && d.to) { try { await deliver(f, { to: [d.to], subject: d.subject, text: d.text, auto: true }, SYSTEM); out.verstuurd++; continue; } catch (e) { out.fouten++; await db.followUp.update({ where: { id: f.id }, data: { reason: `Automatisch versturen mislukt: ${(e as Error).message}`.slice(0, 300) } }); } }
+        if (cfg.autoSend && inboxFresh && d.to) { try { await deliver(f, { to: [d.to], subject: d.subject, text: d.text, auto: true }, SYSTEM); out.verstuurd++; continue; } catch (e) { out.fouten++; await db.followUp.update({ where: { id: f.id }, data: { reason: `Automatisch versturen mislukt: ${why(e)}`.slice(0, 300) } }); } }
         await db.followUp.update({ where: { id: f.id }, data: { status: "CONCEPT", ...(cfg.autoSend && !inboxFresh && { reason: "Inbox kon niet recent worden gecontroleerd, daarom niet automatisch verstuurd" }), ...(!d.to && { reason: "Geen e-mailadres bekend" }) } }); await notify([who, ...(who ? [] : await managers())], { title: `Herinnering klaar: ${q.customer.name}`, body: `Controleer en verstuur de herinnering voor ${q.number}`, link: "/opvolging" }); out.klaargezet++;
       } else { const bel = f.kind === "BELLEN"; const t = await db.task.create({ data: { title: bel ? `Bellen met ${q.customer.name} over offerte ${q.number}` : `Laatste controle offerte ${q.number} (${q.customer.name})`, kind: bel ? "BELLEN" : "OPVOLGING", priority: "HOOG", dueAt: new Date(now.getTime() + 8 * 3600e3), assigneeId: who, customerId: q.customerId, dealId: q.dealId, description: bel ? "Twee herinneringen zijn verstuurd zonder reactie. Bel om te vragen of de klant nog interesse heeft." : "Geen reactie ontvangen. Beslis of deze aanvraag wordt afgesloten of later wordt opgevolgd." } }); await db.followUp.update({ where: { id: f.id }, data: { status: "UITGEVOERD", taskId: t.id, handledAt: new Date() } }); await notify([who, ...(who ? [] : await managers())], { title: t.title, link: "/taken" }); await activity(db, SYSTEM, { type: "TAAK", title: `Taak aangemaakt: ${t.title}`, customerId: q.customerId, dealId: q.dealId }); out.taken++; }
     } await publish(["followups", "tasks", "dashboard"]); return out;

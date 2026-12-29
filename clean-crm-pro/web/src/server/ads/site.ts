@@ -3,7 +3,7 @@ import { z } from "zod";
 import { AD_SERVICES } from "@/shared/ads";
 import { aiConfig, completeJson } from "../ai/provider";
 import { db } from "../db";
-import { HttpError } from "../http";
+import { HttpError, why } from "../http";
 import { publish } from "../redis";
 import { get } from "./fetch";
 import { GEM, PLACES, PROV, findPlace } from "./geo";
@@ -92,9 +92,9 @@ export async function scanSite(id: string, limit = 45) {
     urls = urls.filter((u) => u !== h.url && allow(u) && kindOf(u) in RANK && kindOf(u) !== "HOME").sort((a, z) => RANK[kindOf(a)] - RANK[kindOf(z)]).slice(0, limit - 1); const raws: Raw[] = [home]; let done = 1; const q = [...urls]; const got = new Map<string, Raw>();
     await Promise.all([0, 1, 2, 3].map(async () => { for (let u = q.shift(); u; u = q.shift()) { const r = await get(u).catch(() => null); if (r && r.status === 200 && /html/.test(r.type)) got.set(u, read(r.url, r.buf.toString("utf8"))); if (++done % 4 === 0) await step(done, urls.length + 1, u); } })); for (const u of urls) if (got.has(u)) raws.push(got.get(u)!);
     await step(done, urls.length + 1, "Huisstijl herkennen"); const sheets = [...new Set(home.root.querySelectorAll('link[rel="stylesheet"]').map((l) => { try { return new URL(l.getAttribute("href")!, base).href; } catch { return ""; } }).filter((u) => u && !/plugins\/(woocommerce|wpforms|fluentform)|font-?awesome|swiper/i.test(u)))].slice(0, 14); const css = (await Promise.all(sheets.map((u) => get(u, { accept: "text/css,*/*", max: 1.5e6 }).then((r) => (r.status === 200 ? r.buf.toString("utf8") : "")).catch(() => "")))).join("\n");
-    const { profile, pages } = extract(base, raws, css); await refine(profile, raws).catch((e) => { profile.from!.ai = { by: "AI", url: (e as Error).message }; });
+    const { profile, pages } = extract(base, raws, css); await refine(profile, raws).catch((e) => { profile.from!.ai = { by: "AI", url: why(e) }; });
     const old = (b.profile ?? {}) as Profile; for (const k of EDITABLE) if (old.from?.[k]?.by === "GEBRUIKER") { (profile as any)[k] = (old as any)[k]; profile.from![k] = old.from[k]; }
     if (old.benefits && profile.benefits && profile.from!.benefits?.by !== "GEBRUIKER") profile.benefits = profile.benefits.map((x) => ({ ...x, ok: old.benefits!.some((y) => y.ok && y.text === x.text) }));
     return await db.adBrand.update({ where: { id }, data: { status: "KLAAR", error: null, profile: profile as any, pages: pages as any, scannedAt: new Date() } });
-  } catch (e) { return await db.adBrand.update({ where: { id }, data: { status: "FOUT", error: (e as Error).message, pages: (Array.isArray(b.pages) ? b.pages : []) as any } }); } finally { await publish(["ads"]); }
+  } catch (e) { return await db.adBrand.update({ where: { id }, data: { status: "FOUT", error: why(e), pages: (Array.isArray(b.pages) ? b.pages : []) as any } }); } finally { await publish(["ads"]); }
 }

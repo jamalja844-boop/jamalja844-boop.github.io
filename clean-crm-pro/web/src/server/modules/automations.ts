@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { db } from "../db";
-import { bad, notFound, plain, route } from "../http";
+import { bad, notFound, plain, route, why } from "../http";
 import { activity, addDays, appUrl, audit, managers, nlDate, notify, SYSTEM } from "../util";
 import { publish } from "../redis";
 import { euro } from "@/shared/calc";
@@ -44,7 +44,7 @@ export async function runAutomations(event: string, payload: Record<string, any>
   const list = await db.automation.findMany({ where: { trigger: event, active: true } }); if (!list.length) return; const ctx = await load({ ...payload, event });
   for (const a of list) {
     if (!matches(a.conditions as any, ctx)) continue; const key = dedupe ? `${event}:${dedupe}` : null; let run; try { run = await db.automationRun.create({ data: { automationId: a.id, status: "BEZIG", dedupeKey: key, entity: ctx.customer ? "customers" : null, entityId: ctx.customer?.id ?? null } }); } catch (e: any) { if (e.code === "P2002") continue; throw e; }
-    const log: { ok: boolean; text: string }[] = []; for (const x of a.actions as any[]) { try { log.push({ ok: true, text: await act(x, ctx) }); } catch (e) { log.push({ ok: false, text: `${ACTIONS.find((y) => y.key === x.type)?.label ?? x.type}: ${(e as Error).message}` }); } } const ok = log.every((l) => l.ok); await db.automationRun.update({ where: { id: run.id }, data: { status: ok ? "GELUKT" : "FOUT", log } }); if (!ok) await notify(await managers(), { title: `Automatisering "${a.name}" had een fout`, body: log.find((l) => !l.ok)?.text, link: `/automatiseringen?id=${a.id}` });
+    const log: { ok: boolean; text: string }[] = []; for (const x of a.actions as any[]) { try { log.push({ ok: true, text: await act(x, ctx) }); } catch (e) { log.push({ ok: false, text: `${ACTIONS.find((y) => y.key === x.type)?.label ?? x.type}: ${why(e)}` }); } } const ok = log.every((l) => l.ok); await db.automationRun.update({ where: { id: run.id }, data: { status: ok ? "GELUKT" : "FOUT", log } }); if (!ok) await notify(await managers(), { title: `Automatisering "${a.name}" had een fout`, body: log.find((l) => !l.ok)?.text, link: `/automatiseringen?id=${a.id}` });
   } await publish(["automations"]);
 }
 const body = z.object({ name: z.string().min(1, "Geef de automatisering een naam").max(120), active: z.boolean().default(false), trigger: z.enum(TRIGGERS.map((t) => t.key) as [string, ...string[]], { error: "Kies wanneer dit moet gebeuren" }), conditions: z.array(z.object({ field: z.string(), op: z.enum(["is", "not", "contains", "gt", "lt", "filled", "empty"]), value: z.string().max(200).default("") })).max(10).default([]), actions: z.array(z.object({ type: z.enum(ACTIONS.map((a) => a.key) as [string, ...string[]]), params: z.record(z.string(), z.any()).default({}) })).min(1, "Voeg minimaal één actie toe").max(10) });

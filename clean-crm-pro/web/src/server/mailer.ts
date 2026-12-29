@@ -3,7 +3,7 @@ import sanitizeHtml from "sanitize-html";
 import { db } from "./db";
 import { decrypt, encrypt, randomToken } from "./crypto";
 import { getSecret, getSetting } from "./settings";
-import { bad } from "./http";
+import { bad, why } from "./http";
 import { COMPANY } from "@/shared/constants";
 import type { Mailbox } from "@/generated/prisma/client";
 
@@ -57,7 +57,7 @@ export async function sendMail(o: SendOpts) {
     await t.sendMail({ from: { name: m.name, address: m.email }, to: o.to, cc: o.cc, subject: o.subject, text: o.text + (o.button ? `\n\n${o.button.label}: ${o.button.url}` : "") + (sig ? `\n\n${sig}` : ""), html: mailHtml(o.text, sig, o.button), messageId, inReplyTo: o.inReplyTo ?? undefined, references: o.inReplyTo ? [o.inReplyTo] : undefined, attachments: o.attachments, headers: o.auto ? { "Auto-Submitted": "auto-generated" } : undefined });
     return await db.email.update({ where: { id: row.id }, data: { status: "VERZONDEN", sentAt: new Date() } });
   } catch (e) {
-    const msg = (e as Error).message.slice(0, 400); await db.email.update({ where: { id: row.id }, data: { status: "MISLUKT", error: msg } });
+    const msg = why(e).slice(0, 400); await db.email.update({ where: { id: row.id }, data: { status: "MISLUKT", error: msg } });
     throw bad(`De e-mail is niet verzonden: ${msg}`);
   }
 }

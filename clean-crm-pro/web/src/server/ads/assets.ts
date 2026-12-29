@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import sharp from "sharp";
-import { bad } from "../http";
+import { bad, why } from "../http";
 import { db } from "../db";
 import { saveFile } from "../files";
 import { publish } from "../redis";
@@ -29,7 +29,7 @@ export async function storeAsset(o: { buf: Buffer; name: string; source: string;
 /** Haalt gekozen beelden van de eigen website op. De rechten blijven onbevestigd tot de gebruiker ze controleert. */
 export async function importFromSite(urls: string[], by: string) {
   const b = await db.adBrand.findFirst({ orderBy: { createdAt: "asc" } }); const imgs = ((b?.profile ?? {}) as Profile).images ?? []; const out = [], failed: { url: string; error: string }[] = [];
-  for (const u of [...new Set(urls)]) { const i = imgs.find((x) => x.url === u); if (!i) { failed.push({ url: u, error: "Dit beeld staat niet in het profiel van uw website" }); continue; } const old = await db.adAsset.findFirst({ where: { sourceUrl: u } }); if (old) { out.push(old); continue; } try { const r = await get(u, { accept: i.video ? "video/*,*/*" : "image/*,*/*", max: 120e6, timeout: 60000 }); if (r.status !== 200) throw new Error(`De website gaf melding ${r.status}`); const name = decodeURIComponent(new URL(u).pathname.split("/").pop() || "beeld"); out.push(await storeAsset({ buf: r.buf, name, source: "WEBSITE", sourceUrl: u, alt: i.alt, tags: STOCK.test(name) ? ["mogelijk stockfoto"] : [], by })); } catch (e) { failed.push({ url: u, error: (e as Error).message }); } }
+  for (const u of [...new Set(urls)]) { const i = imgs.find((x) => x.url === u); if (!i) { failed.push({ url: u, error: "Dit beeld staat niet in het profiel van uw website" }); continue; } const old = await db.adAsset.findFirst({ where: { sourceUrl: u } }); if (old) { out.push(old); continue; } try { const r = await get(u, { accept: i.video ? "video/*,*/*" : "image/*,*/*", max: 120e6, timeout: 60000 }); if (r.status !== 200) throw new Error(`De website gaf melding ${r.status}`); const name = decodeURIComponent(new URL(u).pathname.split("/").pop() || "beeld"); out.push(await storeAsset({ buf: r.buf, name, source: "WEBSITE", sourceUrl: u, alt: i.alt, tags: STOCK.test(name) ? ["mogelijk stockfoto"] : [], by })); } catch (e) { failed.push({ url: u, error: why(e) }); } }
   return { assets: out, failed };
 }
 const g = globalThis as unknown as { __thumbs?: Map<string, Buffer>; __bases?: Map<string, Promise<Buffer>> }; const thumbs = (g.__thumbs ??= new Map()), bases = (g.__bases ??= new Map());

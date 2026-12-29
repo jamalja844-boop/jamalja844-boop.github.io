@@ -2,7 +2,7 @@ import { z } from "zod";
 import { adOrigins } from "../ads/tracking";
 import { attribute, sendMetaLead } from "../ads/tracking";
 import { db, type Tx } from "../db";
-import { bad, type Actor, Ctx, file, forbidden, notFound, route } from "../http";
+import { bad, type Actor, Ctx, file, forbidden, notFound, route, why } from "../http";
 import { activity, addDays, audit, notify, managers, dateOnly } from "../util";
 import { nextNumber, getSetting } from "../settings";
 import { emit } from "../events";
@@ -49,7 +49,7 @@ export async function createLead(i: LeadInput, actor: Actor) {
   if (!dup && !i.customerId) await emit("customer.created", { customerId: r.customer.id }, r.customer.id);
   await emit("lead.created", { customerId: r.customer.id, dealId: r.deal.id }, r.deal.id);
   if ((await getSetting("mail")).notifyNewLead) await notify([...(await managers()), r.deal.ownerId].filter((x) => x !== actor.id), { title: `Nieuwe aanvraag: ${r.customer.name}`, body: r.deal.title, link: `/klanten/${r.customer.id}`, type: "LEAD" });
-  if (i.tracking?.consent === true) void sendMetaLead(r.deal.id).catch((e) => db.syncLog.create({ data: { integration: "ads-meta", ok: false, message: `Aanvraag terugmelden: ${(e as Error).message}`.slice(0, 480) } }));
+  if (i.tracking?.consent === true) void sendMetaLead(r.deal.id).catch((e) => db.syncLog.create({ data: { integration: "ads-meta", ok: false, message: `Aanvraag terugmelden: ${why(e)}`.slice(0, 480) } }));
   await publish(["deals", "customers", "dashboard", "ads"]); return { ...r, existing: !!dup, duplicateOf: dup ?? null };
 }
 /** Verplaatst een kans en voert de bijbehorende gevolgen uit. */

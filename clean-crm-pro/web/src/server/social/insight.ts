@@ -1,7 +1,7 @@
 import type { SocialAccount } from "@/generated/prisma/client";
 import { interactions, network, type SocialMetrics } from "@/shared/social";
 import { db } from "../db";
-import { bad } from "../http";
+import { bad, why } from "../http";
 import { publish, redis, withLock } from "../redis";
 import { getSetting } from "../settings";
 import { managers, notify } from "../util";
@@ -16,8 +16,8 @@ const log = (integration: string, ok: boolean, message: string) => db.syncLog.cr
 export async function syncAccounts(): Promise<{ found: number; errors: string[] }> {
   const errors: string[] = []; let found = 0; const m = await metaConfig(), c = await metricoolConfig();
   const store = async (via: string, l: { network: string; externalId: string; name: string; handle: string | null; meta: any }[]) => { const keep: string[] = []; for (const a of l) { const twin = via === "METRICOOL" ? await db.socialAccount.findFirst({ where: { via: "META", present: true, network: a.network, OR: [{ externalId: a.network === "FACEBOOK" ? a.meta.pageId || "-" : a.meta.igId || "-" }] } }) : null; const r = await db.socialAccount.upsert({ where: { via_network_externalId: { via, network: a.network, externalId: a.externalId } }, create: { via, ...a, enabled: !twin && a.meta?.may !== false, syncedAt: new Date() }, update: { name: a.name, handle: a.handle, meta: a.meta, present: true, syncedAt: new Date() } }); keep.push(r.id); } await db.socialAccount.updateMany({ where: { via, id: { notIn: keep } }, data: { present: false } }); found += l.length; };
-  if (m.sec?.token && m.enabled) try { await store("META", await metaAccounts()); } catch (e) { errors.push(`Meta: ${(e as Error).message}`); } else await db.socialAccount.updateMany({ where: { via: "META" }, data: { present: false } });
-  if (c.token && c.enabled) try { const b = await brands(); await store("METRICOOL", b.filter((x) => !c.brandIds.length || c.brandIds.includes(x.id)).flatMap((x) => x.accounts)); } catch (e) { errors.push(`Metricool: ${(e as Error).message}`); } else await db.socialAccount.updateMany({ where: { via: "METRICOOL" }, data: { present: false } });
+  if (m.sec?.token && m.enabled) try { await store("META", await metaAccounts()); } catch (e) { errors.push(`Meta: ${why(e)}`); } else await db.socialAccount.updateMany({ where: { via: "META" }, data: { present: false } });
+  if (c.token && c.enabled) try { const b = await brands(); await store("METRICOOL", b.filter((x) => !c.brandIds.length || c.brandIds.includes(x.id)).flatMap((x) => x.accounts)); } catch (e) { errors.push(`Metricool: ${why(e)}`); } else await db.socialAccount.updateMany({ where: { via: "METRICOOL" }, data: { present: false } });
   await publish(["social"]); return { found, errors };
 }
 const live = () => db.socialAccount.findMany({ where: { enabled: true, present: true } });
@@ -26,7 +26,7 @@ export async function syncResults(days = 90): Promise<{ posts: number; errors: s
   const since = new Date(Date.now() - days * DAY), errors: string[] = []; let posts = 0;
   for (const a of await live()) { if (a.via === "METRICOOL" && !HAS_HISTORY.includes(a.network)) continue; try {
     const l = await adapter(a).history(a, since); for (const x of l) { const v = { url: x.url, metrics: x.metrics as any, metricsAt: new Date() }; const own = await match(a, x); if (own) await db.socialTarget.update({ where: { id: own.id }, data: { ...v, ...(own.externalId !== x.externalId && { externalId: x.externalId }) } }); else await db.socialTarget.upsert({ where: { accountId_externalId: { accountId: a.id, externalId: x.externalId } }, create: { accountId: a.id, externalId: x.externalId, status: "GEPLAATST", text: x.text, format: x.format, publishedAt: x.at, ...v }, update: v }); } posts += l.length; await log(`social-${a.id}`, true, `${l.length} berichten bijgewerkt`);
-  } catch (e) { errors.push(`${a.name} (${network(a.network).label}): ${(e as Error).message}`); await log(`social-${a.id}`, false, (e as Error).message); } }
+  } catch (e) { errors.push(`${a.name} (${network(a.network).label}): ${why(e)}`); await log(`social-${a.id}`, false, why(e)); } }
   await publish(["social"]); return { posts, errors };
 }
 const norm = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 80).toLowerCase();
@@ -38,7 +38,7 @@ export async function syncComments(): Promise<{ added: number; errors: string[] 
   for (const a of await live()) try {
     const t = await db.socialTarget.findMany({ where: { accountId: a.id, externalId: { not: null }, publishedAt: { gte: since } }, orderBy: { publishedAt: "desc" }, take: 30 }); const l = await adapter(a).comments(a, t.map((x) => ({ externalId: x.externalId! }))); const first = !(await db.socialComment.count({ where: { accountId: a.id } }));
     for (const c of l) { const target = t.find((x) => x.externalId === c.targetExternalId); const old = await db.socialComment.findUnique({ where: { accountId_externalId: { accountId: a.id, externalId: c.externalId } } }); if (old) { if (old.text !== c.text || old.hidden !== c.hidden) await db.socialComment.update({ where: { id: old.id }, data: { text: c.text, hidden: c.hidden } }); continue; } const done = c.own || (first && Date.now() - +c.at > 7 * DAY); await db.socialComment.create({ data: { accountId: a.id, targetId: target?.id ?? null, externalId: c.externalId, parentId: c.parentId, author: c.author, own: c.own, text: c.text, url: c.url ?? target?.url ?? null, hidden: c.hidden, at: c.at, status: done ? "AFGEHANDELD" : "NIEUW" } }); if (!done) added++; }
-  } catch (e) { errors.push(`${a.name} (${network(a.network).label}): ${(e as Error).message}`); await log(`social-${a.id}`, false, `Reacties: ${(e as Error).message}`); }
+  } catch (e) { errors.push(`${a.name} (${network(a.network).label}): ${why(e)}`); await log(`social-${a.id}`, false, `Reacties: ${why(e)}`); }
   if (added) { await notify(await managers(), { title: added === 1 ? "Er is een nieuwe reactie op sociale media" : `Er zijn ${added} nieuwe reacties op sociale media`, link: "/marketing/social?tab=reacties" }); await publish(["social"]); } return { added, errors };
 }
 export async function insightJob() { await withLock("social-cijfers", 1700, async () => { if (!(await db.socialAccount.count({ where: { enabled: true, present: true } }))) return; await syncAccounts(); await syncResults(30); }); }

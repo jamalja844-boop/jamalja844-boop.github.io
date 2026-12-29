@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { AD_LIMITS, AD_OPTIONS, AD_PLATFORMS, AD_SERVICES, FORMATS, adService, regionLabel, type Format, type Region } from "@/shared/ads";
 import { db } from "../db";
-import { bad, file, forbidden, HttpError, notFound, route, type Ctx } from "../http";
+import { bad, file, forbidden, HttpError, notFound, route, type Ctx, why as reason } from "../http";
 import { publish } from "../redis";
 import { loadFile, removeFile } from "../files";
 import { getSetting } from "../settings";
@@ -36,7 +36,7 @@ const region = z.object({ kind: z.enum(["LAND", "PROVINCIE", "GEMEENTE", "PLAATS
 route("GET", "/ads/geo", "ads.read", async (c) => { const q = c.q("q") ?? ""; const m = /^\s*([1-9]\d{3})\s*([a-z]{2})?\s*$/i.exec(q); return m ? [{ kind: "POSTCODE", code: m[1], name: m[1], sub: "Postcodegebied" }] : searchGeo(q); }, "Provincie, gemeente, plaats of postcode zoeken");
 route("GET", "/ads/geo/map", "ads.read", async () => { const p = ((await brand())?.profile ?? {}) as Profile; return { provinces: PROV, area: p.provinces ?? [] }; }, "Provinciegrenzen en werkgebied");
 route("POST", "/ads/geo/estimate", "ads.read", async (c) => {
-  const b = await c.body(z.object({ regions: z.array(region).max(200), platforms: z.array(z.string()).max(10) })); const p = ((await brand())?.profile ?? {}) as Profile; const regs = b.regions as Region[]; const out: Record<string, unknown>[] = []; for (const k of channelsOf(b.platforms)) { const ch = CHANNELS[k]; if (!ch?.estimate) { out.push({ channel: k, value: null, why: "Dit platform is niet gekoppeld" }); continue; } const why = await ch.ready(); if (why) { out.push({ channel: k, value: null, why }); continue; } if (!regs.some((r) => !r.exclude)) { out.push({ channel: k, value: null, why: "Kies eerst een regio" }); continue; } try { const v = await ch.estimate(regs, b.platforms); out.push({ channel: k, value: v, why: v ? null : "Het platform heeft te weinig gegevens voor een schatting" }); } catch (e) { out.push({ channel: k, value: null, why: (e as Error).message }); } }
+  const b = await c.body(z.object({ regions: z.array(region).max(200), platforms: z.array(z.string()).max(10) })); const p = ((await brand())?.profile ?? {}) as Profile; const regs = b.regions as Region[]; const out: Record<string, unknown>[] = []; for (const k of channelsOf(b.platforms)) { const ch = CHANNELS[k]; if (!ch?.estimate) { out.push({ channel: k, value: null, why: "Dit platform is niet gekoppeld" }); continue; } const why = await ch.ready(); if (why) { out.push({ channel: k, value: null, why }); continue; } if (!regs.some((r) => !r.exclude)) { out.push({ channel: k, value: null, why: "Kies eerst een regio" }); continue; } try { const v = await ch.estimate(regs, b.platforms); out.push({ channel: k, value: v, why: v ? null : "Het platform heeft te weinig gegevens voor een schatting" }); } catch (e) { out.push({ channel: k, value: null, why: reason(e) }); } }
   return { estimates: out, outside: outsideArea(regs, p.provinces ?? []).map((r) => ({ code: r.code, label: regionLabel(r) })), provinces: [...new Set(regs.filter((r) => !r.exclude).flatMap(provincesOf))] };
 }, "Bereik schatten en werkgebied controleren");
 

@@ -4,7 +4,12 @@ import { decrypt, encrypt, hashPassword, totp, newTotpSecret, verifyPassword, ve
 import { AGREE, DECLINE, extractRequest, leadScore, STOP } from "@/server/extract";
 import { bestRoute, occurrences } from "@/server/modules/agenda";
 import { intent, known, onlyKnownNumbers, parsePeriod } from "@/server/modules/ai";
+import { bad, why } from "@/server/http";
 import { allows, ROLE_PERMISSIONS } from "@/shared/permissions";
+
+describe("foutmeldingen", () => {
+  it("toont gewone meldingen en verbergt technische", () => { const c = console.error; console.error = () => {}; expect(why(bad("Vul een naam in"))).toBe("Vul een naam in"); expect(why(new Error("De sleutel is geweigerd"))).toBe("De sleutel is geweigerd"); expect(why(new TypeError("x is not a function"))).toMatch(/^Er ging iets mis/); expect(why(new Error("Invalid `db.x.update()` invocation in /srv/a.js:1:2"))).toMatch(/^Er ging iets mis/); expect(why(new Error(""), "Niet gelukt")).toBe("Niet gelukt"); console.error = c; });
+});
 
 describe("berekeningen", () => {
   it("rekent gelijk aan het offertesjabloon", () => { const l = { hoursPerVisit: 2, rate: 31, visitsPerYear: 260 }; expect(lineYear(l)).toBe(16120); const q = calcQuote({ lines: [l], vatRate: 21 }); expect(q.totalMonth).toBe(1343.33); expect(q.totalYearIncl).toBe(19505.2); expect(q.totalWeek).toBe(310); expect(q.total4Weeks).toBe(1240); });

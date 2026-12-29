@@ -6,6 +6,13 @@ z.config(z.locales.nl());
 export class HttpError extends Error { constructor(public status: number, message: string, public extra?: Record<string, unknown>) { super(message); } }
 export const bad = (m: string, extra?: Record<string, unknown>) => new HttpError(400, m, extra);
 export const notFound = (m = "Niet gevonden") => new HttpError(404, m);
+/**
+ * De reden van een fout, geschikt om aan een gebruiker te tonen. Technische meldingen (database, programmafout) gaan naar het serverlogboek;
+ * de gebruiker ziet dan een gewone zin.
+ */
+export function why(e: unknown, instead = "Er ging iets mis in het CRM. Probeer het opnieuw"): string {
+  const x = e as Error, m = String(x?.message ?? e ?? "").trim(); if (!(e instanceof HttpError) && (!m || m.length > 600 || e instanceof TypeError || e instanceof RangeError || e instanceof ReferenceError || e instanceof SyntaxError || /prisma/i.test(`${x?.name} ${x?.constructor?.name}`) || /invocation|__TURBOPACK|\bat .+:\d+:\d+|ENOENT|EACCES|Command failed/.test(m))) { console.error("Onverwachte fout:", e); return instead; } return m;
+}
 export const forbidden = (m = "U heeft geen toegang tot dit onderdeel") => new HttpError(403, m);
 
 export type Actor = { id: string | null; name: string; email: string; role: string; customerId: string | null; employeeId: string | null; perms: string[]; sessionId?: string; apiKey?: boolean };

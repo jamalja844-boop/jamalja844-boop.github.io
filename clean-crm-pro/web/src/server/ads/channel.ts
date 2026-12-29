@@ -1,3 +1,4 @@
+import { why } from "../http";
 import { createHash } from "node:crypto";
 import type { Region } from "@/shared/ads";
 import { db } from "../db";
@@ -26,7 +27,7 @@ export const uuid = (s: string) => { const h = createHash("sha256").update(s).di
 export async function once(o: { campaignId: string; adId?: string; platform: string; level: string; tag?: string }, make: () => Promise<string>): Promise<string> {
   const key = [o.campaignId, o.platform, o.level, o.adId ?? "", o.tag ?? ""].join(":"); const old = await db.adPlacement.findUnique({ where: { key } }); if (old?.externalId) return old.externalId;
   await db.adPlacement.upsert({ where: { key }, create: { key, campaignId: o.campaignId, adId: o.adId, platform: o.platform, level: o.level, status: "BEZIG" }, update: { status: "BEZIG", error: null } });
-  try { const id = await make(); await db.adPlacement.update({ where: { key }, data: { externalId: id, status: "KLAAR", error: null } }); return id; } catch (e) { await db.adPlacement.update({ where: { key }, data: { status: "FOUT", error: (e as Error).message.slice(0, 900) } }); throw e; }
+  try { const id = await make(); await db.adPlacement.update({ where: { key }, data: { externalId: id, status: "KLAAR", error: null } }); return id; } catch (e) { await db.adPlacement.update({ where: { key }, data: { status: "FOUT", error: why(e).slice(0, 900) } }); throw e; }
 }
 export const external = async (campaignId: string, platform: string, level: string, adId?: string) => (await db.adPlacement.findFirst({ where: { campaignId, platform, level, ...(adId && { adId }), externalId: { not: null } }, orderBy: { createdAt: "asc" } }))?.externalId ?? null;
 /** Vaste meetcodes in de link: zo weet het CRM later precies welke advertentie een aanvraag opleverde. */

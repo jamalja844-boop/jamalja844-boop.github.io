@@ -1,5 +1,5 @@
 import { getSecret, getSetting } from "../settings";
-import { bad } from "../http";
+import { bad, why } from "../http";
 import { db } from "../db";
 import { UA } from "./fetch";
 
@@ -13,6 +13,6 @@ export async function wp<T = any>(method: "GET" | "POST" | "DELETE", path: strin
 }
 export type WpStatus = { ok: boolean; error?: string; plugin?: string; site?: string; crm?: boolean; seo?: string | null; consent?: string | null; tracking?: Record<string, boolean> };
 export async function wpStatus(log = false): Promise<WpStatus> {
-  let r: WpStatus; try { const s = await wp<any>("GET", "clean-crm/v1/status"); r = { ok: true, plugin: s.version, site: s.site, crm: !!s.crm, seo: s.seo ?? null, consent: s.consent ?? null, tracking: s.tracking ?? {} }; } catch (e) { r = { ok: false, error: (e as Error).message }; }
+  let r: WpStatus; try { const s = await wp<any>("GET", "clean-crm/v1/status"); r = { ok: true, plugin: s.version, site: s.site, crm: !!s.crm, seo: s.seo ?? null, consent: s.consent ?? null, tracking: s.tracking ?? {} }; } catch (e) { r = { ok: false, error: why(e) }; }
   if (log) await db.syncLog.create({ data: { integration: "wordpress", ok: r.ok, message: r.ok ? `Verbonden met ${r.site}` : r.error! } }); return r;
 }
